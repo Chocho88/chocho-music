@@ -45,7 +45,7 @@ for (const [vk, vp] of Object.entries(VP)) for (const theme of ['light', 'dark']
   if (theme === 'dark' || vk === 'm') {
     await p.goto(BASE + 'player/', { waitUntil: 'domcontentloaded' }); await sleep(4000);
     const W = vp.width, H = vp.height;
-    for (const [nm, x, y] of [['anime', .2, .5], ['anime-fast', .2, .3], ['photos', .8, .5], ['photos-bar', .8, .92]]) {
+    for (const [nm, x, y] of [['anime', .2, .45], ['anime-fast', .2, .25], ['photos', .8, .45], ['photos-bar', .8, .8]]) {
       if (vk === 'd') await p.mouse.move(W * x, H * y, { steps: 4 }); else await p.touchscreen.tap(W * x, H * y);
       await sleep(2600); await shot('4-player-' + nm);
     }

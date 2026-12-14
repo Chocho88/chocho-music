@@ -1,3 +1,7 @@
 _site/
 node_modules/
 .DS_Store
+
+# proposals with private pictures (baby pages, real lists, family faces): never in the public repo
+handoff/built-candidates/
+handoff/screens/8-built-candidates.jpg

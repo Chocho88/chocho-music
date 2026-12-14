@@ -12,6 +12,8 @@ It writes into <site repo>/clips/ :
   clips/p/<photo>.jpg   photo, 1280 px long edge          clips/t/<photo>.jpg   small copy, 420 px
   clips/a/<clip>.webp   an anime clip as one picture: up to 16 frames (10 per second), 4 across, each 240 px high
   clips/index.json      what every beat has (theme, mood, counts)
+  clips/gallery.json    the selected photos for the photos page, from BeatLife's data/share/selected_photos.json
+                        (theme, place, date, camera); their files are the same clips/p and clips/t copies
 
 Safe to run again and again: media that already exists is skipped, so after the photo bank grows
 (and BeatLife rebuilt its edits) a re-run only adds the new photos.
@@ -228,6 +230,16 @@ def main() -> int:
                     want_clips[c] = None
         per_beat[bid] = out
 
+    # the selected photos for the site's photos page (written by the BeatLife photo-bank session)
+    gallery = []
+    gp = BL / "data/share/selected_photos.json"
+    if gp.exists():
+        for ph in load(gp).get("photos", []):
+            if ph["id"] in private:
+                continue
+            want_photos[ph["id"]] = None
+            gallery.append(ph)
+
     # photos
     rows = {r["id"]: r for r in con.execute(
         f"SELECT id, root, rel_path FROM media WHERE id IN ({','.join('?' * len(want_photos))})", list(want_photos))} if want_photos else {}
@@ -297,6 +309,18 @@ def main() -> int:
             json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     with open(meta_path, "w") as f:
         json.dump(clip_meta, f, separators=(",", ":"))
+    from PIL import Image
+    out_gallery = []
+    for ph in gallery:
+        t = OUT / f"t/{ph['id']}.jpg"
+        if ph["id"] not in have_photos or not t.exists():
+            continue
+        with Image.open(t) as im:
+            tw, th = im.size
+        out_gallery.append({"id": ph["id"], "w": tw, "h": th, "theme": ph.get("theme"), "place": ph.get("place"),
+                            "date": ph.get("date"), "camera": ph.get("camera"), "tags": ph.get("tags") or []})
+    with open(OUT / "gallery.json", "w", encoding="utf-8") as f:
+        json.dump(out_gallery, f, ensure_ascii=False, separators=(",", ":"))
     with open(OUT / "index.json", "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, indent=0)
 
@@ -318,6 +342,7 @@ def main() -> int:
     print(f"beats: {len(per_beat)} (photos on {n_ph}, anime on {n_an}); not analysed: {missing or 'none'}")
     print(f"photos: {len(have_photos & set(want_photos))} files, {size('p'):.0f} MB + {size('t'):.0f} MB small")
     print(f"anime clips: {len(set(want_clips) & set(clip_meta))} files, {size('a'):.0f} MB")
+    print(f"photos page: {len(out_gallery)} selected photos")
     print(f"private photos left out: {len(private & set(want_photos))}")
     return 0
 

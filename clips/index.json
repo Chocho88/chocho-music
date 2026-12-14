@@ -74,7 +74,7 @@
 "photos": 194,
 "mood": "everyday",
 "look": "retro_cel",
-"clips": 48
+"clips": 49
 },
 "horin": {
 "theme": "stage",
@@ -108,7 +108,7 @@
 "theme": "street",
 "photos": 237,
 "mood": "moon",
-"look": "retro_cel",
+"look": "modern",
 "clips": 30
 },
 "machetta-2-0": {
@@ -207,7 +207,7 @@
 "photos": 197,
 "mood": "everyday",
 "look": "retro_cel",
-"clips": 48
+"clips": 50
 },
 "berishul2": {
 "theme": "night",
@@ -242,14 +242,14 @@
 "photos": 100,
 "mood": "everyday",
 "look": "retro_cel",
-"clips": 52
+"clips": 50
 },
 "cowbelz": {
 "theme": "sky",
 "photos": 69,
 "mood": "disco",
 "look": "retro_cel",
-"clips": 53
+"clips": 54
 },
 "davka": {
 "theme": "night",
@@ -263,7 +263,7 @@
 "photos": 46,
 "mood": "bedtime",
 "look": null,
-"clips": 47
+"clips": 46
 },
 "dochie-a-cao": {
 "theme": "stage",
@@ -276,7 +276,7 @@
 "theme": "street",
 "photos": 161,
 "mood": "moon",
-"look": "retro_cel",
+"look": "modern",
 "clips": 41
 },
 "eshak-lecha": {
@@ -388,7 +388,7 @@
 "theme": "nature",
 "photos": 189,
 "mood": "beach_summer",
-"look": "retro_cel",
+"look": "modern",
 "clips": 49
 },
 "koh-pangandump2": {
@@ -416,7 +416,7 @@
 "theme": "street",
 "photos": 149,
 "mood": "beach_summer",
-"look": "retro_cel",
+"look": "modern",
 "clips": 39
 },
 "mi-amar-ani-velo-kibel": {
@@ -459,7 +459,7 @@
 "photos": 213,
 "mood": "retro_tech",
 "look": "retro_cel",
-"clips": 51
+"clips": 54
 },
 "nokia-trap2": {
 "theme": "nature",
@@ -528,8 +528,8 @@
 "theme": "street",
 "photos": 110,
 "mood": "reveal_dance",
-"look": "modern",
-"clips": 29
+"look": "retro_cel",
+"clips": 56
 },
 "tet-for-example": {
 "theme": "stage",
@@ -563,7 +563,7 @@
 "theme": "architecture",
 "photos": 344,
 "mood": "city_walk",
-"look": "modern",
+"look": "retro_cel",
 "clips": 45
 },
 "yakir-li-melavski-beat": {
@@ -578,7 +578,7 @@
 "photos": 90,
 "mood": "everyday",
 "look": "retro_cel",
-"clips": 45
+"clips": 46
 },
 "why": {
 "theme": "street",
@@ -774,7 +774,7 @@
 "photos": 358,
 "mood": "rain_nature",
 "look": "retro_cel",
-"clips": 46
+"clips": 45
 },
 "sway": {
 "theme": "street",

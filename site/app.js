@@ -28,11 +28,11 @@ const clampI = (i, n) => Math.max(0, Math.min(n - 1, i));
 /* ---------- content ---------- */
 const SECTIONS = [
   { id: 'player', en: 'Player', he: 'נגן', tint: '#e39a2c', has: B.length },
-  { id: 'built', en: 'Things I built', he: 'דברים שבניתי', tint: '#6f62ee', has: D.built.length },
+  { id: 'built', en: 'Things', he: 'דברים', tint: '#6f62ee', has: D.built.length },
   { id: 'adam', en: 'Adam', he: 'אדם', tint: '#4f9be6', has: D.adam.length },
   { id: 'photos', en: 'Photos', he: 'תמונות', tint: '#2f9d63', has: P.length },
-  { id: 'projects', en: 'Sound projects', he: 'פרויקטים', tint: '#ea6f2e', has: D.projects.length },
-  { id: 'about', en: 'About', he: 'מה אני', tint: '#8d877c', has: D.about.en.length }
+  { id: 'projects', en: 'Music & sound', he: 'מוזיקה וסאונד', tint: '#ea6f2e', has: D.projects.length },
+  { id: 'about', en: 'About', he: 'מי אני', tint: '#8d877c', has: D.about.en.length }
 ].filter(s => s.has);
 const SEC = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
 const ART = D.articles || {};
@@ -41,7 +41,8 @@ const pageOf = id => SEC[id] && id !== 'player' ? SEC[id] : ART[id] || (id === '
 const pageRows = list => list.map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? u(r.x + '/') : r.url, ext: r.ext, x: r.x, art: r.art, peek: r.img }));
 const ROWS = {
   music: full => (full ? B : B.slice(0, 10)).map((b, i) => ({ t: b.t, m: [b.y, fmt(b.d)].filter(Boolean).join(' · '), beat: i, peek: b.c ? u(b.c) : null })),
-  built: () => pageRows(D.built), adam: () => pageRows(D.adam), projects: () => pageRows(D.projects)
+  built: () => pageRows(D.built), adam: () => pageRows(D.adam),
+  projects: full => pageRows(D.projects).concat(!full && D.produced ? [{ en: 'Productions', he: 'הפקות', href: u('projects/'), art: 'projects' }] : [])
 };
 function rows(id, full) {
   return '<div class="rows">' + ROWS[id](full).map((r, i) => {
@@ -51,12 +52,38 @@ function rows(id, full) {
     return `<${tag} class="li" ${at} ${r.peek ? `data-peek="${esc(r.peek)}"` : ''} style="--n:${Math.min(i, 14)}"><span class="lt lv" ${tx} data-d0="${60 + Math.min(i, 16) * 38}"></span>${r.m ? `<span class="lm">${r.m}</span>` : ''}${full && r.den ? `<span class="ld" ${bi(r.den, r.dhe)}></span>` : ''}</${tag}>`
   }).join('') + '</div>'
 }
-const pim = (p, th) => u('photos/img/' + encodeURIComponent(th ? p.th : p.f));
+const pim = (p, th) => { const f = th ? p.t : p.u; return (/^clips\/[pta]\//.test(f) ? D.media : PRE) + f.split('/').map(encodeURIComponent).join('/') };
 const order = [7, 19, 31, 44, 3, 58, 12, 26, 39, 51, 9, 22, 35, 47, 60, 16].map(i => i % Math.max(1, P.length));
+// photos page: quiet rows of words filter the wall. One choice per row (subject, place, camera, year); they add up.
+const PF = { g: null, p: null, c: null, y: null }; let PV = P.map((_, i) => i);
+const pMatch = p => (!PF.g || p.g.some(t => t[0] === PF.g)) && (!PF.p || (p.p && p.p[0] === PF.p)) && (!PF.c || p.c === PF.c) && (!PF.y || p.y === PF.y);
+function tagRows() {
+  const count = (get) => { const m = new Map(); for (const p of P) for (const v of get(p)) { const e = m.get(v[0]) || [v, 0]; e[1]++; m.set(v[0], e) } return [...m.values()].sort((a, b) => b[1] - a[1]) };
+  const row = (k, list, max) => list.length > 1 ? `<div class="tgs">${list.slice(0, max).map(([v]) => `<button class="tg${PF[k] === v[0] ? ' on' : ''}" data-k="${k}" data-v="${esc(v[0])}" aria-pressed="${PF[k] === v[0]}" ${bi(v[0], v[1])}></button>`).join('')}</div>` : '';
+  return row('g', count(p => p.g), 16) + row('p', count(p => p.p ? [p.p] : []), 12) + row('c', count(p => p.c ? [[p.c, p.c]] : []), 6)
+    + row('y', count(p => p.y ? [[p.y, String(p.y)]] : []).sort((a, b) => b[0][0] - a[0][0]), 12)
+}
+function grid() {
+  PV = P.map((_, i) => i).filter(i => pMatch(P[i]));
+  return PV.map((i, n) => `<button data-photo="${i}" aria-label="Photo ${n + 1}" style="--n:${Math.min(n, 14)}"><img src="${pim(P[i], 1)}" width="${P[i].w}" height="${P[i].h}" alt="" loading="lazy" decoding="async"></button>`).join('')
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.tg'); if (!b) return; const k = b.dataset.k, v = k === 'y' ? +b.dataset.v : b.dataset.v;
+  PF[k] = PF[k] === v ? null : v; const tg = $('#ptags'), g = $('#pgrid'); if (!tg || !g) return;
+  tg.innerHTML = tagRows(); fill(tg); g.innerHTML = grid(); sheet.scrollTop = Math.min(sheet.scrollTop, tg.offsetTop); const again = tg.querySelector(`.tg[data-k="${k}"][data-v="${CSS.escape(String(v))}"]`); if (again && keys) again.focus()
+});
+// the songs he produced for other artists, under the projects: the words are his, from the old site
+function productions() {
+  const R = D.produced, dark = matchMedia('(prefers-color-scheme:dark)').matches;
+  return `<div class="prod"><h2 class="lv" ${bi('Productions', 'הפקות')} data-b="560" data-a="200" data-st="30" data-d0="200"></h2>
+  <p class="ld"><span ${bi('Songs I produced for other artists', 'שירים שהפקתי לאמנים אחרים')}></span>${R.playlist ? ` · <a href="${esc(R.playlist)}" target="_blank" rel="noopener" ${bi('full playlist on Spotify', 'הפלייליסט המלא בספוטיפיי')}></a>` : ''}</p>
+  ${R.artists.map(a => `<h3 dir="auto">${esc(a.name)}</h3>${a.tracks.map(t => `<iframe class="sp" src="https://open.spotify.com/embed/track/${encodeURIComponent(t.id)}?theme=${dark ? 0 : 1}" title="${esc(t.title)}" height="80" loading="lazy" allow="encrypted-media; clipboard-write"></iframe>`).join('')}`).join('')}</div>`
+}
 function content(id, full) {
   if (id === 'player') return rows('music', false);
+  if (id === 'projects' && full && D.produced) return rows(id, full) + productions();
   if (ROWS[id]) return rows(id, full);
-  if (id === 'photos') return full ? `<div class="masonry">${P.map((p, i) => `<button data-photo="${i}" aria-label="Photo ${i + 1}" style="--n:${Math.min(i, 14)}"><img src="${pim(p, 1)}" width="${p.w}" height="${p.h}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>`
+  if (id === 'photos') return full ? `<div class="tags" id="ptags">${tagRows()}</div><div class="masonry" id="pgrid">${grid()}</div>`
     : `<div class="thumbs">${[...new Set(order)].slice(0, 9).map((i, n) => `<button data-photo="${i}" aria-label="Photo ${i + 1}" style="--n:${n}"><img src="${pim(P[i], 1)}" alt=""></button>`).join('')}</div>`;
   if (id === 'about') {
     const A = D.about;
@@ -188,7 +215,7 @@ addEventListener('keydown', e => { if (e.key !== 'Escape' || lb) return; if (vw)
 function applyLang() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
   fill(document); $('#lang').textContent = lang === 'he' ? 'EN' : 'עב'; $('#lang').setAttribute('aria-label', lang === 'he' ? 'English' : 'עברית');
-  LV.home = []; liven(index, 'home'); const f = focusId; focusId = null; setFocus(f); if (openId) renderSheet(); setTitle()
+  LV.home = []; liven(index, 'home'); const f = focusId; focusId = null; setFocus(f); if (openId) renderSheet(); setTitle(); miniPlace(false)
 }
 $('#lang').onclick = () => { lang = lang === 'he' ? 'en' : 'he'; try { localStorage.setItem('lang', lang) } catch (e) { } applyLang() };
 
@@ -202,9 +229,12 @@ function gridOf(i) {
   const b = B[i]; if (!b || !b.v || b.g || b.gp) return;
   b.gp = fetch(u('clips/b/' + encodeURIComponent(b.id) + '.json')).then(r => r.ok ? r.json() : null).then(d => { if (d && d.g && d.g.length > 8) b.g = d }).catch(() => { })
 }
-function load(i) { cur = i; audio.src = u(encodeURIComponent(B[i].f)); $('#plTitle').textContent = B[i].t; player.classList.add('show'); markBeat(); gridOf(i); XY.phKey = XY.anKey = null }
+function load(i) { cur = i; audio.src = u(encodeURIComponent(B[i].f)); $('#plTitle').textContent = B[i].t; if (!player.classList.contains('show')) { player.classList.add('show'); miniPlace(false) } markBeat(); gridOf(i); XY.phKey = XY.anKey = null; XY.phShown = ''; XY.anF = -1 }
 function play(i) { if (i !== cur) load(i); return audio.play().catch(() => { }) }
-function nextI() { if (!shuffle) return (cur + 1) % B.length; let n; do { n = Math.floor(Math.random() * B.length) } while (n === cur && B.length > 1); return n }
+// the player's own order of the beats: shuffled anew on every visit. The dial shows this order and "next" follows it.
+const ORD = B.map((_, i) => i); for (let i = ORD.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[ORD[i], ORD[j]] = [ORD[j], ORD[i]] }
+const POS = []; ORD.forEach((b, k) => POS[b] = k);
+function nextI(step = 1) { const n = B.length; if (!shuffle) return ((cur < 0 ? 0 : cur + step) + n) % n; return ORD[((cur < 0 ? n >> 1 : POS[cur] + step) + n * 2) % n] }   // a visit starts in the middle of the dial, so there are beats on both sides
 function toggle() { if (cur < 0) return play(shuffle ? nextI() : 0); audio.paused ? audio.play().catch(() => { }) : audio.pause() }
 function sync() {
   const p = !audio.paused, l = p ? 'Pause' : 'Play';
@@ -245,7 +275,7 @@ function loop() {
     } else beatPulse = 0;
     hdPlay.style.setProperty('--bp', beatPulse.toFixed(3));
     const pr = Math.min(1, t / (audio.duration || b.d || 1));
-    $('#plBar').style.transform = 'scaleX(' + pr + ')'; $('#plTime').textContent = fmt(t);
+    $('#plBar').style.transform = 'scaleX(' + pr + ')';
     const on = $('.li.on'); if (on) on.style.setProperty('--pr', pr.toFixed(4));
     if (!audio.paused) raf = requestAnimationFrame(tick);
   }; raf = requestAnimationFrame(tick);
@@ -299,6 +329,7 @@ function frame(t) {
     curPath.setAttribute('d', d); curEl.style.transform = `translate(${(cxp - 20).toFixed(1)}px,${(cyp - 10).toFixed(1)}px)`; curEl.classList.toggle('hot', hot && !XY.on)
   }
   if (XY.on) { xyFrame(t); return }
+  miniFrame();
   if (vw) return;
   if (!mark.classList.contains('cho') && (!calm || fc < 2)) drawLine(t);
   buf.unshift(beatPulse); buf.pop();
@@ -328,11 +359,13 @@ function frame(t) {
    Anime: the beat's own deck of clips in BeatLife's linked order; random only at 1/16. */
 const xy = $('#xy'), XY = { on: false, x: .75, y: .5, band: 2, t0: 0, phKey: null, phShown: '', anKey: null, an: null, anF: -1 };
 const RATES = [.25, .5, 1, 2, 4], RLBL = ['1/16', '1/8', '1/4', '1/2', '1'], LEAD = .014;
-const xan = $('#xan'), xph = $('#xph'), actx = xan.getContext('2d'), pctx = xph.getContext('2d');
+const xan = $('#xan'), xph = $('#xph'), actx = xan.getContext('2d'), pctx = xph.getContext('2d'), mcv = $('#miniCv');
+const TA = { c: xan, x: actx }, TP = { c: xph, x: pctx }, TM = { c: mcv, x: mcv.getContext('2d'), mini: true };
 function xySize() {
   const d2 = Math.min(devicePixelRatio || 1, 2);
-  for (const c of [xan, xph]) { c.width = Math.round(innerWidth * d2); c.height = Math.round(innerHeight * d2) }
-  XY.phShown = ''; XY.anF = -1
+  XY.h = Math.max(120, innerHeight - dial.offsetHeight);
+  for (const c of [xan, xph]) { c.width = Math.round(innerWidth * d2); c.height = Math.round(XY.h * d2) }
+  XY.phShown = ''; XY.anF = -1; dialSize()
 }
 addEventListener('resize', () => { if (XY.on) xySize() });
 
@@ -346,7 +379,7 @@ function pic(src, kind) {
   return im
 }
 const ok = im => im && im.complete && im.naturalWidth > 0;
-const pFull = id => u('clips/p/' + id + '.jpg'), pThumb = id => u('clips/t/' + id + '.jpg'), aSheet = id => u('clips/a/' + id + '.webp');
+const pFull = id => D.media + 'clips/p/' + id + '.jpg', pThumb = id => D.media + 'clips/t/' + id + '.jpg', aSheet = id => D.media + 'clips/a/' + id + '.webp';   // D.media: the site itself, or the pictures' own host
 
 // a soft, dark copy of a picture behind it: drawn tiny, then doubled in size a few times (a smooth blur in every browser, almost free)
 const SB = [8, 16, 32, 64, 128].map(w => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), w } });
@@ -363,11 +396,11 @@ function softBack(ctx, W, H, im, sx, sy, sw, sh) {
   ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H)
 }
 // the photo as a print: whole, never trimmed, a thin white frame that hugs it
-function drawPrint(im, w, h) {
-  const c = xph, W = c.width, H = c.height, k = W / innerWidth;
+function drawPrint(T, im, w, h) {
+  const c = T.c, pctx = T.x, W = c.width, H = c.height, k = W / (c.clientWidth || innerWidth);
   softBack(pctx, W, H, im, 0, 0, im.naturalWidth, im.naturalHeight);
-  const m = Math.round(Math.min(W, H) * .045), side = Math.max(Math.round(3 * k), Math.round(Math.min(W, H) * .012));
-  const top = m + (W < H ? 56 * k : 0), bot = Math.max(m, (player.classList.contains('show') ? 82 : 0) * k);
+  const m = Math.round(Math.min(W, H) * (T.mini ? .07 : .045)), side = Math.max(Math.round((T.mini ? 1.5 : 3) * k), Math.round(Math.min(W, H) * (T.mini ? .02 : .012)));
+  const top = m + (!T.mini && W < H ? 56 * k : 0), bot = m;
   const aw = W - 2 * m - 2 * side, ah = H - top - bot - 2 * side, s = Math.min(aw / w, ah / h), dw = Math.round(w * s), dh = Math.round(h * s);
   const x = Math.round((W - dw) / 2), y = Math.round(top + side + (ah - dh) / 2);
   pctx.fillStyle = '#f6f4ee'; pctx.fillRect(x - side, y - side, dw + 2 * side, dh + 2 * side);
@@ -382,20 +415,20 @@ function phPick(G, pos, rate) {
   let ix = (q[qi] + sub * Math.max(1, Math.floor(M / per)) + qi * 3) % M; if (ix === q[qi]) ix = (ix + 1) % M;
   return { key: 'p' + qi + ':' + sub, ix }
 }
-function xyPhotos(G, pos, rate) {
+function xyPhotos(G, pos, rate, T = TP) {
   const pk = phPick(G, pos, rate), id = G.ph.ids[pk.ix], fast = rate < 1;
   if (pk.key !== XY.phKey) {     // a cut: get the next ones ready
     XY.phKey = pk.key;
-    for (let k = 1; k <= (fast ? 4 : 3); k++) { const nx = G.ph.ids[phPick(G, pos + k * rate, rate).ix]; pic(pThumb(nx[0]), 't'); if (!fast && !saver && k < 3) pic(pFull(nx[0]), 'p') }
+    for (let k = 1; k <= (fast ? 4 : 3); k++) { const nx = G.ph.ids[phPick(G, pos + k * rate, rate).ix]; pic(pThumb(nx[0]), 't'); if (!fast && !saver && !T.mini && k < 3) pic(pFull(nx[0]), 'p') }
   }
-  const full = fast || saver ? null : pic(pFull(id[0]), 'p'), th = pic(pThumb(id[0]), 't');
-  const im = ok(full) ? full : ok(th) ? th : null, tag = im ? id[0] + (im === full ? 'f' : 't') : '';
-  if (im && tag !== XY.phShown) { XY.phShown = tag; drawPrint(im, id[1], id[2]) }
+  const full = fast || saver || T.mini ? null : pic(pFull(id[0]), 'p'), th = pic(pThumb(id[0]), 't');   // the small window only ever needs the small copies
+  const im = ok(full) ? full : ok(th) ? th : null, tag = im ? (T.mini ? 'm' : '') + id[0] + (im === full ? 'f' : 't') : '';
+  if (im && tag !== XY.phShown) { XY.phShown = tag; drawPrint(T, im, id[1], id[2]) }
 }
 // anime: one frame of one clip. It fills the screen when most of it stays visible, else it sits whole on its own soft dark copy
 const CELL = 240, COLS = 4;
-function drawClip(sheet, cw, f) {
-  const W = xan.width, H = xan.height, sx = (f % COLS) * cw + .5, sy = Math.floor(f / COLS) * CELL + .5, sw = cw - 1, sh = CELL - 1, ar = sw / sh, tr = W / H;
+function drawClip(T, sheet, cw, f) {
+  const actx = T.x, W = T.c.width, H = T.c.height, sx = (f % COLS) * cw + .5, sy = Math.floor(f / COLS) * CELL + .5, sw = cw - 1, sh = CELL - 1, ar = sw / sh, tr = W / H;
   actx.imageSmoothingEnabled = true; actx.imageSmoothingQuality = 'high';
   if (Math.min(ar / tr, tr / ar) >= .62) {
     if (ar > tr) { const w2 = sh * tr; actx.drawImage(sheet, sx + (sw - w2) / 2, sy, w2, sh, 0, 0, W, H) } else { const h2 = sw / tr; actx.drawImage(sheet, sx, sy + (sh - h2) / 2, sw, h2, 0, 0, W, H) }
@@ -405,7 +438,7 @@ function drawClip(sheet, cw, f) {
   }
 }
 const hash = n => { let x = (n | 0) * 2654435761 >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; return (x ^ x >>> 13) >>> 0 };
-function xyAnime(G, pos, rate, bpm) {
+function xyAnime(G, pos, rate, bpm, T = TA) {
   // in order through the deck; at 1/16 random, but inside a small window that moves along the deck, so the pictures are already loaded
   const C = G.an.clips, L = C.length, c = Math.floor((pos - G.q0) / rate), mod = k => ((k % L) + L) % L;
   const at = k => C[rate <= .25 ? mod(Math.floor(k / 32) * 4 + hash(k) % Math.min(10, L)) : mod(k)];
@@ -417,24 +450,116 @@ function xyAnime(G, pos, rate, bpm) {
   const A = XY.an; if (!A) return; const sheet = pic(aSheet(A.clip[0]), 'a'); if (!ok(sheet)) return;
   const n = A.clip[1]; let f = Math.max(0, Math.floor((pos - A.start) * 60 / bpm * 10));
   if (n > 1) { const per = 2 * (n - 1), k = f % per; f = k < n ? k : per - k } else f = 0;   // a short clip plays forward, then back
-  const tag = A.clip[0] + ':' + f; if (tag !== XY.anF) { XY.anF = tag; drawClip(sheet, A.clip[2], calm ? 0 : f) }
+  const tag = (T.mini ? 'm' : '') + A.clip[0] + ':' + f; if (tag !== XY.anF) { XY.anF = tag; drawClip(T, sheet, A.clip[2], calm ? 0 : f) }
 }
+/* ---------- the dial: pick a beat like tuning a radio, and see where the beat is ----------
+   Names slide sideways above a row of ticks (one per beat, in the player's shuffled order).
+   The tick of the beat in the middle opens into its loudness wave; the wave fills as the beat plays.
+   Drag the names or the ticks to tune, let go to play. Drag on the open wave to move inside the beat. */
+const dial = $('#dial'), dnames = $('#dialNames'), dcv = $('#dialCv'), dctx = dcv.getContext('2d');
+const DL = { pos: ORD.length >> 1, drag: null, wheel: 0, c: [], sp: 160, slots: [], hot: new Set(), w: 0, h: 0, k: 1 };
+dnames.innerHTML = ORD.map((b, k) => `<button class="dn-i" data-k="${k}" tabindex="-1" dir="auto">${esc(B[b].t)}</button>`).join('');
+const dItems = $$('.dn-i', dnames);
+dial.setAttribute('aria-valuemax', ORD.length);
+function dialSize() {
+  DL.k = Math.min(devicePixelRatio || 1, 2); DL.w = dcv.clientWidth; DL.h = dcv.clientHeight; dcv.width = Math.round(DL.w * DL.k); dcv.height = Math.round(DL.h * DL.k);
+  // every name gets the width it has at its heaviest, so it can swell without pushing its neighbours
+  for (const el of dItems) { el.style.width = ''; el.style.fontWeight = 760 }
+  const ws = dItems.map(el => el.offsetWidth); dItems.forEach((el, i) => { el.style.width = (ws[i] + 2) + 'px'; el.style.fontWeight = '' });
+  DL.c = dItems.map(el => el.offsetLeft + el.offsetWidth / 2); DL.sp = DL.c.length > 1 ? (DL.c[DL.c.length - 1] - DL.c[0]) / (DL.c.length - 1) : 160; DL.hot.clear()
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (XY.on) dialSize() });
+const dTarget = () => cur >= 0 ? POS[cur] : ORD.length >> 1;
+const TS = 9;                                   // a closed tick's room, in px
+function dialFrame() {
+  const n = ORD.length, W = DL.w, H = DL.h; if (!W) return;
+  if (!DL.drag || DL.drag.seek) { if (performance.now() - DL.wheel > 260) { const d = dTarget() - DL.pos; DL.pos = Math.abs(d) < .002 ? dTarget() : DL.pos + d * (calm ? 1 : .2) } }
+  const pos = Math.max(0, Math.min(n - 1, DL.pos)), a = Math.floor(pos), f = pos - a, bI = Math.min(n - 1, a + 1);
+  // names
+  const cx = DL.c[a] + (DL.c[bI] - DL.c[a]) * f; dnames.style.transform = `translateX(${(W / 2 - cx).toFixed(1)}px)`;
+  const hot = new Set(); for (let k = Math.max(0, a - 1); k <= Math.min(n - 1, a + 2); k++) hot.add(k);
+  for (const k of DL.hot) if (!hot.has(k)) { dItems[k].style.fontWeight = ''; dItems[k].style.opacity = '' }
+  for (const k of hot) { const e = Math.max(0, 1 - Math.abs(k - pos)), on = ORD[k] === cur; dItems[k].style.fontWeight = Math.round(260 + 420 * e + (on && e > .9 ? beatPulse * 80 : 0)); dItems[k].style.opacity = (.34 + .66 * e * (on && audio.paused ? .6 : 1)).toFixed(2) }
+  DL.hot = hot;
+  // ticks and the open wave
+  const PAD = 44, WW = Math.min(380, W * .62) + PAD * 2, wa = TS + (WW - TS) * (1 - f), wb = TS + (WW - TS) * f, xab = W / 2 + wa / 2 - f * (wa / 2 + wb / 2), k = DL.k;
+  const slots = [{ k: a, x0: xab - wa, x1: xab }]; if (bI !== a) slots.push({ k: bI, x0: xab, x1: xab + wb });
+  for (let i = a - 1, x = xab - wa; i >= 0 && x > -TS; i--, x -= TS) slots.push({ k: i, x0: x - TS, x1: x });
+  for (let i = bI + 1, x = xab + (bI !== a ? wb : 0); i < n && x < W + TS; i++, x += TS) slots.push({ k: i, x0: x, x1: x + TS });
+  DL.slots = slots;
+  dctx.setTransform(k, 0, 0, k, 0, 0); dctx.clearRect(0, 0, W, H); const mid = H * .46;
+  for (const s of slots) {
+    const w = s.x1 - s.x0, b = B[ORD[s.k]], on = ORD[s.k] === cur;
+    if (w < TS * 2.2) { dctx.fillStyle = on ? '#fff' : 'rgba(255,255,255,.36)'; dctx.fillRect((s.x0 + s.x1) / 2 - .75, mid - (on ? 9 : 5), 1.5, on ? 18 : 10); continue }
+    // the open tick: the beat's loudness wave with room on both sides for the two times
+    const open = (w - TS) / (WW - TS), pad = PAD * open, x0 = s.x0 + pad, ww = Math.max(4, w - pad * 2); s.w0 = x0; s.w1 = x0 + ww;
+    const pk = b.g && b.g.pk, bars = Math.max(3, Math.floor(ww / 4)), bw = ww / bars, pr = on ? Math.min(1, audio.currentTime / (audio.duration || b.d || 1)) : 0;
+    let lo = 1, hi = 0; if (pk) for (const v of pk) { if (v < lo) lo = v; if (v > hi) hi = v }
+    for (let i = 0; i < bars; i++) {
+      const v = pk ? .12 + .88 * Math.pow((pk[Math.min(pk.length - 1, Math.floor(i / bars * pk.length))] - lo) / Math.max(.05, hi - lo), 1.4) : .2;   // stretched between the beat's quietest and loudest moment
+      const hh = (3 + v * (H * .6)) * (.25 + .75 * open), done = on && (i + .5) / bars <= pr;
+      dctx.fillStyle = done ? '#fff' : `rgba(255,255,255,${on ? .34 : .22})`; dctx.fillRect(x0 + i * bw + .5, mid - hh / 2, Math.max(1, bw - 1.6), hh)
+    }
+    if (on && open > .8) {
+      dctx.globalAlpha = (open - .8) * 5 * .62; dctx.fillStyle = '#fff'; dctx.font = '500 11px "Bricolage Grotesque",system-ui,sans-serif'; dctx.textBaseline = 'middle';
+      dctx.textAlign = 'right'; dctx.fillText(fmt(audio.currentTime), x0 - 9, mid); dctx.textAlign = 'left'; dctx.fillText(fmt(audio.duration || b.d || 0), x0 + ww + 9, mid); dctx.globalAlpha = 1
+    }
+  }
+  const tk = ORD[Math.round(pos)]; if (DL.said !== tk) { DL.said = tk; dial.setAttribute('aria-valuenow', Math.round(pos) + 1); dial.setAttribute('aria-valuetext', B[tk].t) }
+}
+const dSlot = x => DL.slots.find(s => x >= s.x0 && x < s.x1);
+function dSeek(x, s) { const b = B[cur], d = audio.duration || b.d, a = s.w0 != null ? s.w0 : s.x0, z = s.w1 != null ? s.w1 : s.x1; if (d) audio.currentTime = Math.max(0, Math.min(d - .05, (x - a) / (z - a) * d)) }
+function dTune() { const k = Math.max(0, Math.min(ORD.length - 1, Math.round(DL.pos))); if (ORD[k] !== cur) play(ORD[k]) }
+dial.addEventListener('pointerdown', e => {
+  if (e.button) return; const r = dcv.getBoundingClientRect(), x = e.clientX - r.left, onWave = e.target === dcv, s = onWave ? dSlot(x) : null;
+  const seek = !!(s && ORD[s.k] === cur && s.x1 - s.x0 > TS * 4);
+  DL.drag = { x0: e.clientX, p0: DL.pos, moved: 0, seek, s, el: e.target }; if (seek) dSeek(x, s);
+  try { dial.setPointerCapture(e.pointerId) } catch (_) { }
+});
+dial.addEventListener('pointermove', e => {
+  const d = DL.drag; if (!d) return; const dx = e.clientX - d.x0; d.moved = Math.max(d.moved, Math.abs(dx));
+  if (d.seek) { dSeek(e.clientX - dcv.getBoundingClientRect().left, d.s); return }
+  if (d.moved > 5) DL.pos = Math.max(0, Math.min(ORD.length - 1, d.p0 - dx / (d.el === dcv ? 30 : DL.sp)))
+});
+const dEnd = e => {
+  const d = DL.drag; if (!d) return; DL.drag = null;
+  if (d.seek) return;
+  if (d.moved > 5) return dTune();
+  const nm = d.el.closest && d.el.closest('.dn-i');       // a plain tap
+  if (nm) { const k = +nm.dataset.k; if (ORD[k] === cur) toggle(); else play(ORD[k]); return }
+  const s = d.el === dcv ? dSlot(e.clientX - dcv.getBoundingClientRect().left) : null; if (s && ORD[s.k] !== cur) play(ORD[s.k])
+};
+dial.addEventListener('pointerup', dEnd); dial.addEventListener('pointercancel', () => { DL.drag = null });
+dial.addEventListener('wheel', e => {
+  e.preventDefault(); const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  DL.pos = Math.max(0, Math.min(ORD.length - 1, DL.pos + d / 120)); DL.wheel = performance.now();
+  clearTimeout(DL.wt); DL.wt = setTimeout(dTune, 240)
+}, { passive: false });
+dial.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || !trail.length) return; const now = performance.now(); let old = trail[0]; for (const p of trail) if (now - p[0] >= 320) old = p; XY.x = old[1]; XY.y = old[2] });
 function xyOpen() {
-  if (XY.on) return; XY.on = true; shuffle = true; xy.hidden = false; home.inert = true; peekOff(); reveal(xy); xySize(); XY.t0 = performance.now(); XY.phKey = XY.anKey = null;
+  if (XY.on) return; XY.on = true; shuffle = true; xy.hidden = false; home.inert = true; document.body.classList.add('xyon'); peekOff(); reveal(xy); xySize(); XY.t0 = performance.now(); XY.phKey = XY.anKey = null;
   const want = decodeURIComponent(location.hash.slice(1)), wi = want ? B.findIndex(b => b.id === want) : -1;
   if (wi >= 0) play(wi); else if (audio.paused) play(cur < 0 ? nextI() : cur);
   setTimeout(() => { if (XY.on && audio.paused) $('#xyGo').hidden = false }, 600);
   focusOn($('#xyBack'));
 }
-function xyClose() { if (!XY.on) return; XY.on = false; shuffle = false; home.inert = false; act(); conceal(xy, 'player', () => { if (!XY.on) { xy.hidden = true; xy.style.clipPath = '' } }) }
+function xyClose() { if (!XY.on) return; XY.on = false; shuffle = false; home.inert = false; document.body.classList.remove('xyon'); XY.phShown = ''; XY.anF = -1; act(); conceal(xy, 'player', () => { if (!XY.on) { xy.hidden = true; xy.style.clipPath = '' } }) }
 $('#xyBack').onclick = () => up('');
-const xyPt = e => { XY.x = e.clientX / innerWidth; XY.y = e.clientY / innerHeight };
+// the pointer sets the spot, but only over the picture. Reaching down for the dial must not drag the spot along:
+// when the pointer enters the dial the spot goes back to where it was a moment before the reach.
+const trail = [];
+const xyPt = e => {
+  if (e.target.closest('.dial')) return;
+  XY.x = e.clientX / innerWidth; XY.y = Math.min(.999, e.clientY / XY.h);
+  const now = performance.now(); trail.push([now, XY.x, XY.y]); while (trail.length > 2 && now - trail[1][0] > 450) trail.shift()   // always keeps one point from before the last half second
+};
 xy.addEventListener('pointermove', xyPt); xy.addEventListener('pointerdown', xyPt);
 addEventListener('keydown', e => {
   if (!XY.on || vw || lb) return; const k = e.key;
-  if (k === 'ArrowLeft') XY.x = .25; else if (k === 'ArrowRight') XY.x = .75;
+  if (k === 'ArrowLeft') play(nextI(-1)); else if (k === 'ArrowRight' || k === 'n' || k === 'N' || k === 'מ') play(nextI());
+  else if (k === '1') XY.x = .25; else if (k === '2') XY.x = .75;
   else if (k === 'ArrowUp') XY.y = Math.max(.1, (XY.band - 1) * .2 + .1); else if (k === 'ArrowDown') XY.y = Math.min(.9, (XY.band + 1) * .2 + .1);
-  else if (k === 'n' || k === 'N' || k === 'מ') play(nextI()); else return; e.preventDefault()
+  else return; e.preventDefault()
 });
 function xyFrame(t) {
   const band = Math.min(4, Math.max(0, Math.floor(XY.y * 5))), rate = RATES[band]; XY.band = band;
@@ -444,18 +569,66 @@ function xyFrame(t) {
   xan.style.opacity = hasAn && XY.an ? (hasPh ? an : 1).toFixed(3) : 0; xph.style.opacity = hasPh && XY.phShown ? (hasAn ? ph : 1).toFixed(3) : 0;
   if (hasAn && (an > 0 || !hasPh)) xyAnime(G, pos, rate, bpm);
   if (hasPh && (ph > 0 || !hasAn)) xyPhotos(G, pos, rate);
-  const X_ = XY.x * innerWidth, Y_ = XY.y * innerHeight, hr = $('#hr');
+  dialFrame();
+  const X_ = XY.x * innerWidth, Y_ = XY.y * XY.h, hr = $('#hr');
   $('#hx').style.transform = `translateY(${Y_.toFixed(0)}px)`; $('#hy').style.transform = `translateX(${X_.toFixed(0)}px)`;
   if (hr.textContent !== RLBL[band]) hr.textContent = RLBL[band];
   hr.style.transform = `translate(${Math.min(X_, innerWidth - 70).toFixed(0)}px,${Math.max(0, Y_ - 36).toFixed(0)}px)`;
 }
 
+/* ---------- the floating player: on every page, small, out of the way ----------
+   A little window with the picture (the same GIFs / photos, cut on the beat), play, the name and next.
+   Drag it anywhere: it snaps to the nearest corner. Push it over a side edge and it tucks away, leaving a sliver; tap the sliver to bring it back.
+   Tap the picture to open the full player. Before anything was played it is only a small round play button. */
+const MP = { corner: null, tuck: null, x: 0, y: 0, drag: null, moved: false };
+try { const sv = JSON.parse(localStorage.getItem('mini') || 'null'); if (sv) { MP.corner = sv.c || null; MP.tuck = sv.t || null } } catch (e) { }
+const safe = (() => { const p = document.createElement('i'); p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(p); return () => { const c = getComputedStyle(p); return [parseFloat(c.paddingTop) || 0, parseFloat(c.paddingRight) || 0, parseFloat(c.paddingBottom) || 0, parseFloat(c.paddingLeft) || 0] } })();
+function miniPlace(anim) {
+  const W = innerWidth, H = innerHeight, w = player.offsetWidth, h = player.offsetHeight, m = 14, [st, sr, sb, sl] = safe();
+  const c = MP.corner || (lang === 'he' ? 'bl' : 'br');
+  let x = c[1] === 'l' ? m + sl : W - w - m - sr; const y = c[0] === 't' ? m + st : H - h - m - sb;
+  if (MP.tuck && player.classList.contains('show')) x = MP.tuck === 'l' ? 26 - w : W - 26; else if (MP.tuck) MP.tuck = null;
+  MP.x = x; MP.y = y; player.classList.toggle('snap', !!anim && !calm); player.classList.toggle('tuck', !!MP.tuck);
+  player.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+  const d = Math.min(devicePixelRatio || 1, 2), cw = Math.round(mcv.clientWidth * d), ch = Math.round(mcv.clientHeight * d);
+  if (cw && (mcv.width !== cw || mcv.height !== ch)) { mcv.width = cw; mcv.height = ch; XY.phShown = ''; XY.anF = -1 }
+}
+addEventListener('resize', () => miniPlace(false));
+player.addEventListener('pointerdown', e => { if (e.button) return; MP.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, px: MP.x, py: MP.y, on: false } });
+// move and release are followed on the window, so a quick flick that leaves the little window is still a drag
+addEventListener('pointermove', e => {
+  const d = MP.drag; if (!d || d.id !== e.pointerId) return; const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+  if (!d.on) { if (Math.hypot(dx, dy) < 7) return; d.on = true; MP.tuck = null; player.classList.remove('snap', 'tuck') }
+  MP.x = d.px + dx; MP.y = Math.max(4, Math.min(innerHeight - player.offsetHeight - 4, d.py + dy)); player.style.transform = `translate(${MP.x.toFixed(0)}px,${MP.y.toFixed(0)}px)`
+});
+const miniDrop = e => {
+  const d = MP.drag; MP.drag = null; if (!d || !d.on) return;
+  const W = innerWidth, w = player.offsetWidth, cx = MP.x + w / 2, cy = MP.y + player.offsetHeight / 2;
+  MP.tuck = player.classList.contains('show') ? (cx < w * .28 ? 'l' : cx > W - w * .28 ? 'r' : null) : null;
+  MP.corner = (cy < innerHeight / 2 ? 't' : 'b') + (cx < W / 2 ? 'l' : 'r');
+  try { localStorage.setItem('mini', JSON.stringify({ c: MP.corner, t: MP.tuck })) } catch (_) { }
+  MP.moved = true; setTimeout(() => { MP.moved = false }, 80); miniPlace(true)
+};
+addEventListener('pointerup', miniDrop); addEventListener('pointercancel', miniDrop);
+addEventListener('click', e => { if (MP.moved) { e.stopPropagation(); e.preventDefault() } }, true);      // the click that ends a drag does nothing, wherever it lands
+player.addEventListener('click', e => {       // a drag is not a click; a tap on the tucked sliver only brings the window back
+  if (MP.moved) { e.stopPropagation(); e.preventDefault(); return }
+  if (MP.tuck) { e.stopPropagation(); e.preventDefault(); MP.tuck = null; try { localStorage.setItem('mini', JSON.stringify({ c: MP.corner, t: null })) } catch (_) { } miniPlace(true) }
+}, true);
+$('#plOpen').onclick = () => go('player');
+function miniFrame() {
+  if (cur < 0 || MP.tuck || vw) return; const b = B[cur], G = b.g; if (!G) return;
+  if (audio.paused && (XY.phShown[0] === 'm' || (typeof XY.anF === 'string' && XY.anF[0] === 'm'))) return;     // paused: the last picture stays
+  const rate = RATES[XY.band], pos = beatPos(audio.currentTime + LEAD, G.g);
+  if (G.ph && (XY.x >= .5 || !G.an)) xyPhotos(G, pos, rate, TM); else if (G.an) xyAnime(G, pos, rate, G.bpm, TM)
+}
+
 /* ---------- lightbox ---------- */
-let lb = null, li = 0, lbFrom = null;
-function lbShow(i) { li = (i + P.length) % P.length; $('img', lb).src = pim(P[li], 0) }
+let lb = null, li = 0, lbFrom = null, lbL = [];
+function lbShow(at) { const n = lbL.length; li = ((at % n) + n) % n; $('img', lb).src = pim(P[lbL[li]], 0) }   // walks the wall as it is filtered now
 function lbOpen(i, from) {
   lbFrom = from; lb = h(`<div class="lb" role="dialog" aria-modal="true"><img alt=""><button class="x glass" aria-label="Close">${I.x}</button><button class="pv glass" aria-label="Previous">${I.l}</button><button class="nx glass" aria-label="Next">${I.r}</button></div>`);
-  document.body.appendChild(lb); lbShow(i); requestAnimationFrame(() => lb && lb.classList.add('show')); $('.x', lb).focus();
+  document.body.appendChild(lb); lbL = openId === 'photos' && PV.includes(i) ? PV.slice() : P.map((_, k) => k); lbShow(lbL.indexOf(i)); requestAnimationFrame(() => lb && lb.classList.add('show')); $('.x', lb).focus();
   lb.onclick = e => { if (e.target.closest('.pv')) lbShow(li - 1); else if (e.target.closest('.nx')) lbShow(li + 1); else if (e.target.tagName !== 'IMG') lbClose() };
 }
 function lbClose() { if (!lb) return; const el = lb; lb = null; el.classList.remove('show'); setTimeout(() => el.remove(), 250); if (lbFrom && lbFrom.isConnected) lbFrom.focus() }
@@ -463,5 +636,5 @@ addEventListener('keydown', e => { if (!lb) return; if (e.key === 'Escape') { e.
 async function copyMail(e) { const b = e.currentTarget; try { await navigator.clipboard.writeText(D.about.mail); b.innerHTML = I.ok; setTimeout(() => b.innerHTML = I.copy, 1400) } catch (_) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r) } }
 
 applyLang(); fromRoute(); requestAnimationFrame(frame);
-window.__chocho = { XY, B, audio, play, go };   // for the QA scripts
+window.__chocho = { XY, B, audio, play, go, DL, ORD };   // for the QA scripts
 })();

@@ -43,6 +43,9 @@ const photosIn = json('content/photos/photos.json', []);
 const ai = json('content/ai/ai.json', []);
 const registry = json('content/pages.json', []);
 const clipsIndex = json('clips/index.json', {});
+// The pictures of the player and the photos page (clips/p, clips/t, clips/a) can live on another host.
+// Set "media_base" in content/site.json to its address (for example "https://media.chocho.lol/"); empty = served from the site itself.
+const MEDIA = String(json('content/site.json', {}).media_base || '').trim().replace(/\/?$/, '/').replace(/^\/$/, '');
 
 // width and height of a JPEG or PNG, read from its header
 function imageSize(file) {
@@ -65,16 +68,31 @@ const tracks = beats.tracks.map((t, i) => ({
 })).sort((a, b) => (b.c ? 1 : 0) - (a.c ? 1 : 0) || (b.y || 0) - (a.y || 0) || a.i - b.i)
   .map(({ i, ...t }) => t);
 
-const photos = photosIn.filter((p) => exists(`content/photos/img/${p.file}`)).map((p) => {
-  const th = exists(`content/photos/img/thumb-${p.file}`) ? `thumb-${p.file}` : p.file;
-  return { f: p.file, th, ...imageSize(`content/photos/img/${th}`) };
-});
+// photos: the ones he published through the publish app, then the selected photos that BeatLife hands over (clips/gallery.json).
+// u = full picture, t = small picture, g = tags (subject), p = place [en, he], c = camera, y = year
+const cap = (s) => String(s).trim().replace(/^./, (c) => c.toUpperCase());
+const THEME_HE = { street: 'רחוב', nature: 'טבע', architecture: 'ארכיטקטורה', sea: 'ים', home: 'בית', sky: 'שמיים', stage: 'במה', night: 'לילה' };
+const photos = [
+  ...photosIn.filter((p) => exists(`content/photos/img/${p.file}`)).map((p) => {
+    const th = exists(`content/photos/img/thumb-${p.file}`) ? `thumb-${p.file}` : p.file;
+    const place = p.loc ? cap(p.loc.split(',').pop()) : null;
+    return { u: `photos/img/${p.file}`, t: `photos/img/${th}`, ...imageSize(`content/photos/img/${th}`),
+      g: (p.tags || []).map((t) => [String(t), String(t)]), p: place ? [place, place] : null, c: null, y: p.date ? +String(p.date).slice(0, 4) : null };
+  }),
+  ...json('clips/gallery.json', []).filter((p) => exists(`clips/p/${p.id}.jpg`)).map((p) => ({
+    u: `clips/p/${p.id}.jpg`, t: `clips/t/${p.id}.jpg`, w: p.w, h: p.h,
+    g: [...(p.theme ? [[p.theme, THEME_HE[p.theme] || p.theme]] : []), ...(p.tags || []).map((t) => [String(t), String(t)])],
+    p: p.place ? [p.place.en, p.place.he || p.place.en] : null,
+    c: p.camera ? (/^dazz/i.test(p.camera) ? 'Dazz' : p.camera) : null, y: p.date ? +String(p.date).slice(0, 4) : null,
+  })),
+];
 
 /* pages registry: his own pages served under chocho.lol/<slug>/ */
 const ACCESS = ['public', 'link', 'password', 'claude'];
 const pages = registry.map((p) => ({ access: 'link', ...p })).filter((p) => p.slug && ACCESS.includes(p.access));
 const listed = (p) => (p.access === 'public' || p.listed === true);
 const pageRow = (p) => ({
+  img: p.img ? u(p.img) : null,
   en: p.title_en || p.slug, he: p.title_he || p.title_en || p.slug, den: p.desc_en || '', dhe: p.desc_he || p.desc_en || '',
   ...(p.access === 'claude' ? { url: p.url, ext: 1 } : { x: p.slug }),
 });
@@ -130,7 +148,7 @@ if (artlistMd) {
 }
 
 const DATA = {
-  prefix: PREFIX, beats: tracks, photos, built, adam, projects, about, articles,
+  prefix: PREFIX, media: MEDIA || PREFIX, produced: json('content/beats/produced.json', null), beats: tracks, photos, built, adam, projects, about, articles,
   x: Object.fromEntries(pages.filter((p) => p.access !== 'claude').map((p) => [p.slug, p.title_en || p.slug])),
   clips: Object.keys(clipsIndex).length > 0,
 };
@@ -140,7 +158,7 @@ const CHO = exists('site/logo/cho-block-animated.svg') ? read('site/logo/cho-blo
 
 /* ---------- the shell, written at every route ---------- */
 const ROUTES = ['', 'player', 'music', 'built', 'adam', 'photos', 'projects', 'about', ...Object.keys(articles)];
-const TITLES = { player: 'Player', music: 'Player', built: 'Things I built', adam: 'Adam', photos: 'Photos', projects: 'Sound projects', about: 'About' };
+const TITLES = { player: 'Player', music: 'Player', built: 'Things', adam: 'Adam', photos: 'Photos', projects: 'Music & sound', about: 'About' };
 const template = read('site/template.html');
 const inline = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 const stamp = crypto.createHash('sha1').update(read('site/app.js') + read('site/style.css')).digest('hex').slice(0, 8);
@@ -203,7 +221,7 @@ fs.cpSync('site/fonts', path.join(OUT, 'fonts'), { recursive: true });
 for (const f of ['style.css', 'app.js', 'publish.css', 'favicon.svg']) if (exists(`site/${f}`)) fs.copyFileSync(`site/${f}`, path.join(OUT, f));
 if (exists('covers')) fs.cpSync('covers', path.join(OUT, 'covers'), { recursive: true });
 if (exists('content/photos/img')) fs.cpSync('content/photos/img', path.join(OUT, 'photos/img'), { recursive: true });
-if (exists('clips')) fs.cpSync('clips', path.join(OUT, 'clips'), { recursive: true });
+if (exists('clips')) fs.cpSync('clips', path.join(OUT, 'clips'), { recursive: true, filter: (src) => !(MEDIA && /clips\/(p|t|a)(\/|$)/.test(src.replace(/\\/g, '/'))) });
 for (const f of fs.readdirSync('.')) {
   if (/\.(mp3|m4a|png|jpe?g|webp)$/i.test(f)) fs.copyFileSync(f, path.join(OUT, f));
 }
