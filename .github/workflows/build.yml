@@ -19,12 +19,30 @@ jobs:
     env:
       PATH_PREFIX: /
     steps:
+      # the live site: always built from main
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm install marked gray-matter --no-audit --no-fund
       - run: node build.js
+      # the redesign, on trial at chocho.lol/new/ (not linked, not indexed). It reuses the live site's audio files.
+      # If this part fails the live site is still published.
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: redesign
+          path: redesign
+      - name: build the trial copy into /new/
+        continue-on-error: true
+        run: |
+          cd redesign
+          npm install marked gray-matter --no-audit --no-fund
+          PATH_PREFIX=/new/ AUDIO_BASE=/ NOINDEX=1 node build.js
+          rm -rf ../_site/new && mv _site ../_site/new
+          du -sh ../_site ../_site/new
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
