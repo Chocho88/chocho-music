@@ -1,0 +1,38 @@
+[
+  {
+    "slug": "dairy-fat",
+    "file": "site/x/dairy-fat.html",
+    "title_en": "Fat in dairy",
+    "title_he": "אחוזי שומן בחלב",
+    "desc_en": "What the research says",
+    "desc_he": "מה המחקר אומר",
+    "section": "built",
+    "access": "public"
+  },
+  {
+    "slug": "hanukkiah",
+    "file": "site/x/hanukkiah.html",
+    "title_en": "Our hanukkiah",
+    "title_he": "החנוכייה שלנו",
+    "section": "adam",
+    "access": "link"
+  },
+  {
+    "slug": "hello-world",
+    "url": "https://claude.ai/artifact/1CqFfYaJ78dYq2JgJ5HjVK",
+    "title_en": "Hello world",
+    "title_he": "שלום עולם",
+    "section": "adam",
+    "access": "claude",
+    "listed": false
+  },
+  {
+    "slug": "baby-name",
+    "url": "https://claude.ai/artifact/HnuaT1a2pi3rCEweuGXj36",
+    "title_en": "A name for the baby",
+    "title_he": "שם לתינוק",
+    "section": "adam",
+    "access": "claude",
+    "listed": false
+  }
+]

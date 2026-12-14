@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="quiet">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
+<link rel="icon" type="image/svg+xml" href="{{PREFIX}}favicon.svg">
+<link rel="preload" href="{{PREFIX}}fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{PREFIX}}style.css?{{V}}">
+<script>try{var l=localStorage.getItem('lang')||((navigator.language||'').indexOf('he')===0?'he':'en');document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr'}catch(e){}</script>
+</head>
+<body data-route="{{ROUTE}}">
+<div class="glow" id="glow"></div>
+<main class="home gut" id="home">
+  <div class="top">
+    <button class="mark" id="mark" aria-label="Chocho"><svg class="mk-line" id="mkLine" aria-hidden="true"><path pathLength="1"/></svg><span class="mk-cho">/*CHO*/</span></button>
+    <button class="dot" id="hdPlay" aria-label="Play"></button>
+    <button class="lang" id="lang"></button>
+  </div>
+  <p class="make" data-en="i make things" data-he="אני עושה דברים">i make things</p>
+  <div class="hg"><nav class="index" id="index"></nav><div class="rev" id="rev"></div></div>
+</main>
+<div class="peek" id="peek" aria-hidden="true"><img alt=""></div>
+<div class="sheet" id="sheet" hidden><div class="sheet-in gut">
+  <button class="back" id="back" aria-label="Back"></button>
+  <h1 class="lv" id="sheetTitle" data-b="640" data-a="160" data-st="38" data-d0="90"></h1>
+  <div id="sheetBody"></div>
+</div></div>
+<div class="xy" id="xy" hidden>
+  <canvas class="lay" id="xan"></canvas>
+  <canvas class="lay" id="xph"></canvas>
+  <i class="hx" id="hx"></i><i class="hy" id="hy"></i><span class="hr" id="hr"></span>
+  <button class="back" id="xyBack" aria-label="Back"></button>
+  <button class="go" id="xyGo" aria-label="Play" hidden></button>
+</div>
+<div class="player glass" id="player">
+  <button id="plPlay" aria-label="Play"></button>
+  <button class="pt" id="plTitle" dir="auto"></button>
+  <span class="pm" id="plTime"></span>
+  <button id="plNext" aria-label="Next"></button>
+  <i class="bar" id="plBar"></i>
+</div>
+<div class="cur" id="cur" aria-hidden="true"><svg width="40" height="20" viewBox="0 0 40 20"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<script>window.D=/*DATA*/;window.LINE=/*LINE*/;</script>
+<script src="{{PREFIX}}app.js?{{V}}"></script>
+</body>
+</html>

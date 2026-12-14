@@ -1,334 +1,467 @@
-/* chocho.lol garden engine v2
-   - instant navigation: prefetch on hover, fetch-swap <main>, view transitions
-   - shared audio: the player survives page changes (now-playing pill)
-   - resizable grids: pinch / ctrl+wheel / slider, persisted
-   - drag-resizable sidebar
-   - hover previews for garden links (garden.json) */
-(function () {
-  'use strict';
-  var d = document, root = d.documentElement;
-  var PREFIX = (d.body.getAttribute('data-prefix') || '/');
-  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* chocho.lol - one page: living letters, reveal on hover, sheets, the player, the XY clips page.
+   Data comes from build.js (window.D), the line logo from site/logo/chocho-line.json (window.LINE).
+   Per-beat files (clips/b/<beat>.json) come from BeatLife via tools/beatlife/export.py. */
+(() => {
+'use strict';
+const D = window.D, LINE = window.LINE, B = D.beats, P = D.photos, PRE = D.prefix;
+const u = p => PRE + p;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild };
+const I = {
+  play: '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M5 2.8v12.4L15.2 9z" fill="currentColor"/></svg>',
+  pause: '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M4.5 3h3v12h-3zM10.5 3h3v12h-3z" fill="currentColor"/></svg>',
+  next: '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3.2v11.6L11 9zM12.5 3h2.2v12h-2.2z" fill="currentColor"/></svg>',
+  x: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l10 10M14 4 4 14"/></svg>',
+  l: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 6 9l5 5"/></svg>',
+  r: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"/></svg>',
+  back: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>',
+  copy: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-1h-8v8h1"/></svg>',
+  ok: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>'
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const bi = (en, he) => `data-en="${esc(en)}" data-he="${esc(he)}"`;
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) };
+const clampI = (i, n) => Math.max(0, Math.min(n - 1, i));
 
-  /* ---------- shared audio + now-playing pill ---------- */
-  var audio = window.gardenAudio || (window.gardenAudio = new Audio());
-  audio.preload = audio.preload || 'none';
-  var pill = d.createElement('a');
-  pill.className = 'np-pill';
-  pill.href = PREFIX + 'music/';
-  pill.innerHTML = '<span class="eq"><i></i><i></i><i></i></span><span class="t"></span>';
-  d.body.appendChild(pill);
-  function onMusicPage() { return !!d.getElementById('player'); }
-  function updatePill() {
-    var playing = !audio.paused && audio.src;
-    d.body.classList.toggle('is-playing', !!playing);
-    pill.querySelector('.t').textContent = window.gardenNow || '';
-    pill.classList.toggle('show', !!(playing && !onMusicPage()));
+/* ---------- content ---------- */
+const SECTIONS = [
+  { id: 'player', en: 'Player', he: 'נגן', tint: '#e39a2c', has: B.length },
+  { id: 'built', en: 'Things I built', he: 'דברים שבניתי', tint: '#6f62ee', has: D.built.length },
+  { id: 'adam', en: 'Adam', he: 'אדם', tint: '#4f9be6', has: D.adam.length },
+  { id: 'photos', en: 'Photos', he: 'תמונות', tint: '#2f9d63', has: P.length },
+  { id: 'projects', en: 'Sound projects', he: 'פרויקטים', tint: '#ea6f2e', has: D.projects.length },
+  { id: 'about', en: 'About', he: 'מה אני', tint: '#8d877c', has: D.about.en.length }
+].filter(s => s.has);
+const SEC = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
+const ART = D.articles || {};
+// the list of all beats is a page of the player (opened from the title in the player pill); it carries the player's name
+const pageOf = id => SEC[id] && id !== 'player' ? SEC[id] : ART[id] || (id === 'music' ? SEC.player : null);
+const pageRows = list => list.map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? u(r.x + '/') : r.url, ext: r.ext, x: r.x, art: r.art, peek: r.img }));
+const ROWS = {
+  music: full => (full ? B : B.slice(0, 10)).map((b, i) => ({ t: b.t, m: [b.y, fmt(b.d)].filter(Boolean).join(' · '), beat: i, peek: b.c ? u(b.c) : null })),
+  built: () => pageRows(D.built), adam: () => pageRows(D.adam), projects: () => pageRows(D.projects)
+};
+function rows(id, full) {
+  return '<div class="rows">' + ROWS[id](full).map((r, i) => {
+    const tag = r.href ? 'a' : 'button';
+    const at = r.href ? `href="${esc(r.href)}"${r.ext ? ' target="_blank" rel="noopener"' : ''}${r.x ? ` data-x="${esc(r.x)}"` : ''}${r.art ? ` data-go="${esc(r.art)}"` : ''}` : `data-beat="${r.beat}"`;
+    const tx = r.t != null ? `data-t="${esc(r.t)}"` : bi(r.en, r.he);
+    return `<${tag} class="li" ${at} ${r.peek ? `data-peek="${esc(r.peek)}"` : ''} style="--n:${Math.min(i, 14)}"><span class="lt lv" ${tx} data-d0="${60 + Math.min(i, 16) * 38}"></span>${r.m ? `<span class="lm">${r.m}</span>` : ''}${full && r.den ? `<span class="ld" ${bi(r.den, r.dhe)}></span>` : ''}</${tag}>`
+  }).join('') + '</div>'
+}
+const pim = (p, th) => u('photos/img/' + encodeURIComponent(th ? p.th : p.f));
+const order = [7, 19, 31, 44, 3, 58, 12, 26, 39, 51, 9, 22, 35, 47, 60, 16].map(i => i % Math.max(1, P.length));
+function content(id, full) {
+  if (id === 'player') return rows('music', false);
+  if (ROWS[id]) return rows(id, full);
+  if (id === 'photos') return full ? `<div class="masonry">${P.map((p, i) => `<button data-photo="${i}" aria-label="Photo ${i + 1}" style="--n:${Math.min(i, 14)}"><img src="${pim(p, 1)}" width="${p.w}" height="${p.h}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>`
+    : `<div class="thumbs">${[...new Set(order)].slice(0, 9).map((i, n) => `<button data-photo="${i}" aria-label="Photo ${i + 1}" style="--n:${n}"><img src="${pim(P[i], 1)}" alt=""></button>`).join('')}</div>`;
+  if (id === 'about') {
+    const A = D.about;
+    return full ? `<div class="about">${A.en.map((_, i) => `<p class="ap lv" ${bi(A.en[i], A.he[i] || A.en[i])} data-b="320" data-a="380" data-st="3" data-d0="${120 + i * 120}" style="--n:${i}"></p>`).join('')}
+    ${A.mail ? `<div class="mail" style="--n:4"><span>${esc(A.mail)}</span><button class="copy" id="copy" aria-label="Copy email">${I.copy}</button></div>` : ''}
+    <div class="links" style="--n:5">${A.links.map(l => `<a href="${esc(l[2])}" target="_blank" rel="noopener" ${bi(l[0], l[1])}></a>`).join('')}</div></div>`
+      : `<p class="ap lv" ${bi(A.en[0], A.he[0] || A.en[0])} data-b="320" data-a="380" data-st="5" data-d0="60"></p>`;
   }
-  audio.addEventListener('play', updatePill);
-  audio.addEventListener('pause', updatePill);
-  audio.addEventListener('ended', updatePill);
+  if (ART[id]) return `<div class="art" dir="${lang === 'he' && ART[id].htmlHe ? 'rtl' : 'ltr'}">${lang === 'he' && ART[id].htmlHe ? ART[id].htmlHe : ART[id].html}</div>`;
+  return '';
+}
 
-  /* ---------- instant navigation ---------- */
-  var cache = new Map(); // url -> {t, p:Promise<text>}
-  function cacheGet(url) {
-    var e = cache.get(url);
-    if (e && Date.now() - e.t < 60000) return e.p; // fresh enough for this session
-    if (cache.size > 40) cache.delete(cache.keys().next().value);
-    // no-cache = always revalidate with the server (etag 304 keeps it instant),
-    // so a fresh publish shows up on the next click instead of 10 minutes later
-    var p = fetch(url, { credentials: 'same-origin', cache: 'no-cache' }).then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      return r.text();
-    }).catch(function (err) { cache.delete(url); throw err; });
-    cache.set(url, { t: Date.now(), p: p });
-    return p;
-  }
-  function linkFor(el) {
-    var a = el && el.closest ? el.closest('a') : null;
-    if (!a) return null;
-    if (a.target || a.hasAttribute('download')) return null;
-    var href = a.getAttribute('href');
-    if (!href || href.slice(0, 1) === '#') return null;
-    var url;
-    try { url = new URL(a.href, location.href); } catch (e) { return null; }
-    if (url.origin !== location.origin) return null;
-    if (/\.(mp3|jpe?g|png|webp|zip|pdf)$/i.test(url.pathname)) return null;
-    return url;
-  }
-  d.addEventListener('mouseover', function (e) {
-    var url = linkFor(e.target);
-    if (url && url.pathname !== location.pathname) { try { cacheGet(url.pathname + url.search); } catch (err) {} }
+/* ---------- living letters ---------- */
+let lang = 'en'; try { lang = localStorage.getItem('lang') || ((navigator.language || '').startsWith('he') ? 'he' : 'en') } catch (e) { lang = (navigator.language || '').startsWith('he') ? 'he' : 'en' }
+const LV = { home: [], rev: [], sheet: [] }; let ACT = [], dirty = true, awake = 0;
+const wake = () => { awake = performance.now() };
+const HEB = /[֐-׿]/, LAT = /[A-Za-zÀ-ɏ0-9]/;
+function fill(root) { $$('[data-en]', root).forEach(el => { if (!el.classList.contains('lv')) el.textContent = el.dataset[lang] }) }
+function liven(root, key) {
+  $$('.lv', root).forEach(el => {
+    const text = el.dataset.t != null ? el.dataset.t : el.dataset[lang]; if (text == null) return;
+    const b = +el.dataset.b || 300, a = +el.dataset.a || 440, ix = el.dataset.ix != null ? +el.dataset.ix : -1, st = +el.dataset.st || 9, d0 = +el.dataset.d0 || 100; let n = 0;
+    // a title in the other script keeps its own reading direction, but stays on the page's side
+    const strong = (text.match(/[֐-׿A-Za-z]/) || [''])[0], ed = strong ? (HEB.test(strong) ? 'rtl' : 'ltr') : null;
+    if (ed && ed !== document.documentElement.dir) { el.dir = ed; el.style.textAlign = document.documentElement.dir === 'rtl' ? 'right' : 'left' } else { el.removeAttribute('dir'); el.style.textAlign = '' }
+    el.textContent = ''; el.appendChild(h(`<span class="sr">${esc(text)}</span>`));
+    text.split(' ').forEach((wd, wi, arr) => {
+      const w = document.createElement('span'); w.className = 'wd'; w.setAttribute('aria-hidden', 'true');
+      const wdir = HEB.test(wd) ? 'rtl' : LAT.test(wd) ? 'ltr' : null; if (wdir) w.dir = wdir;   // letters are separate boxes: each word needs its own direction
+      for (const c of wd) { const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; s.style.setProperty('--d', d0 + (n++) * st); w.appendChild(s); LV[key].push({ el: s, b, a, ix, w: 100, cx: 0, cy: 0, last: 0 }) }
+      el.appendChild(w); if (wi < arr.length - 1) el.appendChild(document.createTextNode(' '))
+    })
   });
-  d.addEventListener('touchstart', function (e) {
-    var url = linkFor(e.target);
-    if (url && url.pathname !== location.pathname) { try { cacheGet(url.pathname + url.search); } catch (err) {} }
-  }, { passive: true });
+  act()
+}
+function act() { ACT = openId ? LV.sheet : LV.home.concat(LV.rev); dirty = true; wake() }
+function measure() { dirty = false; for (const l of ACT) { const r = l.el.getBoundingClientRect(); l.cx = r.left + r.width / 2; l.cy = r.top + r.height / 2 } }
+addEventListener('resize', () => { dirty = true; wake() }); addEventListener('scroll', () => { dirty = true; wake() }, { passive: true });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; wake() });
 
-  function swapDoc(html, url, push) {
-    var doc = new DOMParser().parseFromString(html, 'text/html');
-    var newMain = doc.querySelector('main');
-    var newSide = doc.querySelector('.sidebar');
-    if (!newMain || !newSide) { location.assign(url); return; }
-    function apply() {
-      d.title = doc.title;
-      root.lang = doc.documentElement.lang || 'en';
-      var oldMain = d.querySelector('main');
-      oldMain.replaceWith(d.adoptNode(newMain));
-      // sidebar: sync active states + open groups without losing scroll
-      var cur = d.querySelector('.sidebar');
-      if (cur) {
-        var map = {};
-        newSide.querySelectorAll('a').forEach(function (a) { map[a.getAttribute('href')] = a.className; });
-        cur.querySelectorAll('a').forEach(function (a) {
-          var c = map[a.getAttribute('href')]; if (c !== undefined) a.className = c;
-        });
-        var newDet = newSide.querySelector('details'), curDet = cur.querySelector('details');
-        if (newDet && curDet) curDet.open = newDet.open;
-      }
-      // swap page-scoped extras (lightbox markup, player script...) and run their scripts
-      d.querySelectorAll('.page-extra').forEach(function (el) { el.remove(); });
-      var extra = doc.querySelector('.page-extra');
-      if (extra) {
-        var host = d.adoptNode(extra);
-        d.body.appendChild(host);
-        host.querySelectorAll('script').forEach(function (s) {
-          if (s.src || s.hasAttribute('data-keep')) return;
-          var el = d.createElement('script');
-          el.textContent = s.textContent;
-          s.replaceWith(el);
-        });
-      }
-      d.body.classList.remove('nav-open');
-      initPage();
-      updatePill();
+/* ---------- home: index and reveal ---------- */
+const index = $('#index'), rev = $('#rev'), sheet = $('#sheet'), sbody = $('#sheetBody'), home = $('#home'), glow = $('#glow');
+SECTIONS.forEach((s, i) => index.appendChild(h(`<a class="ix lv" href="${u(s.id + '/')}" data-id="${s.id}" data-ix="${i}" data-b="280" data-a="520" data-st="17" data-d0="${140 + i * 75}" ${bi(s.en, s.he)}></a>`)));
+const ixs = $$('.ix', index); let focusId = null, focusIx = -1, lastPT = 'mouse', keys = false;
+addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Escape') { keys = true; document.documentElement.classList.remove('quiet') } }, true);
+addEventListener('pointerdown', () => { keys = false; document.documentElement.classList.add('quiet') }, true);
+const focusOn = el => { if (el) el.focus({ preventScroll: true }) };
+function setFocus(id) {
+  if (focusId === id) return; focusId = id; focusIx = SECTIONS.findIndex(s => s.id === id);
+  ixs.forEach(a => a.classList.toggle('foc', a.dataset.id === id));
+  rev.innerHTML = id ? content(id, false) : ''; fill(rev); LV.rev = []; liven(rev, 'rev'); markBeat();
+  if (id) { glow.style.setProperty('--t', SEC[id].tint); glow.classList.add('on') } else glow.classList.remove('on');
+}
+ixs.forEach(el => {
+  el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') setFocus(el.dataset.id) });
+  el.addEventListener('focus', () => { if (lastPT !== 'touch') setFocus(el.dataset.id) });
+  el.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault();
+    if (lastPT === 'touch' && focusId !== el.dataset.id) { setFocus(el.dataset.id); setTimeout(() => rev.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' }), 120); return }
+    go(el.dataset.id)
+  });
+});
+
+/* ---------- routes: real paths (/music/, /clips/ ...), moved between without a reload so the music keeps playing ---------- */
+const routeOf = () => { let p = location.pathname; if (p.startsWith(PRE)) p = p.slice(PRE.length); return decodeURIComponent(p.replace(/\/+$/, '').split('/')[0] || '') };
+let depth = 0;
+function go(id) { if (routeOf() !== id) { try { history.pushState({ n: ++depth }, '', u(id ? id + '/' : '')) } catch (e) { location.href = u(id ? id + '/' : ''); return } } fromRoute() }
+function up(parent) { if (history.state && history.state.n) history.back(); else { try { history.replaceState(null, '', u(parent ? parent + '/' : '')) } catch (e) { } fromRoute() } }
+function fromRoute() {
+  const id = routeOf(), hash = decodeURIComponent(location.hash.slice(1));
+  if (D.x[hash]) vwOpen(hash); else vwClose();
+  if (id === 'player') { closeSheet(true); xyOpen() } else { xyClose(); if (pageOf(id)) openSheet(id); else closeSheet() }
+  setTitle()
+}
+function setTitle() {
+  const id = routeOf(), me = lang === 'he' ? "צ'וצ'ו" : 'Chocho', s = SEC[id] || pageOf(id);
+  document.title = s ? s[lang] + ' - ' + me : me
+}
+addEventListener('popstate', fromRoute); addEventListener('hashchange', fromRoute);
+document.addEventListener('click', e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.defaultPrevented) return;
+  const a = e.target.closest('a[data-go],a[data-x]'); if (!a) return; e.preventDefault();
+  if (a.dataset.x) { try { history.pushState({ n: ++depth, x: 1 }, '', location.pathname + '#' + a.dataset.x) } catch (_) { } vwOpen(a.dataset.x) } else go(a.dataset.go)
+});
+
+/* ---------- page: opens from the point that was touched, closes back into its word ---------- */
+let openId = null, origin = [innerWidth / 2, innerHeight / 2], mx = -1e4, my = -1e4, pact = false;
+addEventListener('pointerdown', e => { lastPT = e.pointerType; origin = [e.clientX, e.clientY]; mx = e.clientX; my = e.clientY; pact = true; wake() }, true);
+const circle = r => `circle(${r}px at ${origin[0]}px ${origin[1]}px)`;
+function reveal(el) { if (calm) return; el.style.transition = 'none'; el.style.clipPath = circle(0); void el.offsetWidth; el.style.transition = ''; el.style.clipPath = circle(Math.hypot(innerWidth, innerHeight)); setTimeout(() => { if (!el.hidden) el.style.clipPath = '' }, 700) }
+function conceal(el, id, done) {
+  if (calm) return done(); const w = index.querySelector(`[data-id="${id}"]`);
+  if (w) { const r = w.getBoundingClientRect(); origin = [lang === 'he' ? r.right - 40 : r.left + 40, r.top + r.height / 2] } else origin = [innerWidth / 2, innerHeight / 2];
+  el.style.transition = 'none'; el.style.clipPath = circle(Math.hypot(innerWidth, innerHeight)); void el.offsetWidth; el.style.transition = ''; el.style.clipPath = circle(0); setTimeout(done, 660)
+}
+function renderSheet() {
+  const t = $('#sheetTitle'), s = pageOf(openId); t.dataset.en = s.en; t.dataset.he = s.he; sbody.innerHTML = content(openId, true); fill(sbody); LV.sheet = []; liven(sheet, 'sheet'); markBeat();
+  const c = $('#copy'); if (c) c.onclick = copyMail
+}
+function openSheet(id) {
+  if (openId === id) return; const first = !openId; openId = id; renderSheet();
+  sheet.hidden = false; sheet.scrollTop = 0; home.inert = true; peekOff(); if (first) reveal(sheet);
+  focusOn($('#back'));
+}
+function closeSheet(now) {
+  if (!openId) return; const id = ART[openId] ? ART[openId].back : openId === 'music' ? 'player' : openId; openId = null; home.inert = false; act();
+  const end = () => { if (!openId) { sheet.hidden = true; sheet.style.clipPath = ''; sbody.innerHTML = ''; LV.sheet = [] } };
+  if (now) end(); else conceal(sheet, id, end);
+  const el = index.querySelector(`[data-id="${id}"]`); if (el && !now) focusOn(el);
+}
+sheet.addEventListener('scroll', () => { dirty = true; wake() }, { passive: true });
+$('#back').innerHTML = $('#xyBack').innerHTML = I.back;
+$('#back').onclick = () => up(ART[openId] ? ART[openId].back : '');
+
+/* ---------- in-site viewer: his own pages, each also lives at chocho.lol/<slug>/ ---------- */
+let vw = null;
+function vwOpen(id) {
+  if (vw && vw.dataset.id === id) return; vwClose(); try { audio.pause() } catch (e) { }
+  document.documentElement.classList.remove('hascur');
+  vw = h(`<div class="vw" role="dialog" aria-modal="true" data-id="${esc(id)}"><div class="vw-bar"><button aria-label="Close">${I.x}</button><span class="vw-url">chocho.lol/<b>${esc(id)}</b></span></div><iframe src="${u(encodeURIComponent(id) + '/')}" title="${esc(D.x[id] || id)}" allow="fullscreen"></iframe></div>`);
+  document.body.appendChild(vw); requestAnimationFrame(() => vw && vw.classList.add('show'));
+  $('button', vw).onclick = () => { if (history.state && history.state.x) history.back(); else { try { history.replaceState(history.state, '', location.pathname + location.search) } catch (e) { } vwClose() } };
+  $('button', vw).focus();
+}
+function vwClose() { if (!vw) return; const el = vw; vw = null; el.classList.remove('show'); setTimeout(() => el.remove(), 300); if (fine) document.documentElement.classList.add('hascur') }
+addEventListener('keydown', e => { if (e.key !== 'Escape' || lb) return; if (vw) $('button', vw).click(); else if (XY.on) $('#xyBack').click(); else if (openId) $('#back').click(); else if (focusId) setFocus(null) });
+
+/* ---------- language ---------- */
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+  fill(document); $('#lang').textContent = lang === 'he' ? 'EN' : 'עב'; $('#lang').setAttribute('aria-label', lang === 'he' ? 'English' : 'עברית');
+  LV.home = []; liven(index, 'home'); const f = focusId; focusId = null; setFocus(f); if (openId) renderSheet(); setTitle()
+}
+$('#lang').onclick = () => { lang = lang === 'he' ? 'en' : 'he'; try { localStorage.setItem('lang', lang) } catch (e) { } applyLang() };
+
+/* ---------- audio ---------- */
+const audio = new Audio(); audio.preload = 'none'; let cur = -1, beatPulse = 0, shuffle = false;
+const player = $('#player'), plPlay = $('#plPlay'), hdPlay = $('#hdPlay');
+plPlay.innerHTML = hdPlay.innerHTML = $('#xyGo').innerHTML = I.play; $('#plNext').innerHTML = I.next;
+function markBeat() { $$('.li[data-beat]').forEach(r => { const on = +r.dataset.beat === cur; r.classList.toggle('on', on); if (!on) r.style.removeProperty('--pr') }) }
+// the beat's own file from BeatLife: the grid on its real drum hits, loudness, the photo order and the anime deck
+function gridOf(i) {
+  const b = B[i]; if (!b || !b.v || b.g || b.gp) return;
+  b.gp = fetch(u('clips/b/' + encodeURIComponent(b.id) + '.json')).then(r => r.ok ? r.json() : null).then(d => { if (d && d.g && d.g.length > 8) b.g = d }).catch(() => { })
+}
+function load(i) { cur = i; audio.src = u(encodeURIComponent(B[i].f)); $('#plTitle').textContent = B[i].t; player.classList.add('show'); markBeat(); gridOf(i); XY.phKey = XY.anKey = null }
+function play(i) { if (i !== cur) load(i); return audio.play().catch(() => { }) }
+function nextI() { if (!shuffle) return (cur + 1) % B.length; let n; do { n = Math.floor(Math.random() * B.length) } while (n === cur && B.length > 1); return n }
+function toggle() { if (cur < 0) return play(shuffle ? nextI() : 0); audio.paused ? audio.play().catch(() => { }) : audio.pause() }
+function sync() {
+  const p = !audio.paused, l = p ? 'Pause' : 'Play';
+  [plPlay, hdPlay].forEach(b => { b.innerHTML = p ? I.pause : I.play; b.setAttribute('aria-label', l) }); hdPlay.classList.toggle('on', p); if (p) { $('#xyGo').hidden = true; loop() } else beatPulse = 0
+}
+audio.addEventListener('play', sync); audio.addEventListener('pause', sync);
+audio.addEventListener('ended', () => play(nextI()));
+audio.addEventListener('error', () => { if (cur >= 0 && !audio.paused) play(nextI()) });
+plPlay.onclick = hdPlay.onclick = $('#xyGo').onclick = toggle; $('#plNext').onclick = () => play(nextI());
+$('#plTitle').onclick = () => { if (routeOf() === 'music') up('player'); else go('music') };
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-beat]'); if (r) { const i = +r.dataset.beat; if (i === cur) toggle(); else play(i); return }
+  const p = e.target.closest('[data-photo]'); if (p) lbOpen(+p.dataset.photo, p);
+});
+// Space plays and pauses. Only when someone is moving through the page with the keyboard does Space press the focused button instead.
+let spaceUsed = false;
+addEventListener('keydown', e => {
+  if (e.code !== 'Space' || e.isComposing || vw || e.target.closest('input,textarea,select,[contenteditable]')) return;
+  if (!(cur >= 0 || XY.on) || (keys && e.target.closest('button,a'))) return;
+  e.preventDefault(); spaceUsed = true; if (!e.repeat) toggle()
+});
+addEventListener('keyup', e => { if (e.code === 'Space' && spaceUsed) { spaceUsed = false; e.preventDefault() } });
+// position in beats (quarter notes) on the beat's real grid; g holds one time per 1/16
+function beatPos(t, g) {
+  const n = g.length; if (n < 2) return 0; if (t < g[0]) return (t - g[0]) / (g[1] - g[0]) / 4;
+  let lo = 0, hi = n - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (g[m] <= t) lo = m; else hi = m - 1 }
+  const d = lo < n - 1 ? g[lo + 1] - g[lo] : g[lo] - g[lo - 1]; return (lo + (t - g[lo]) / (d || 1)) / 4;
+}
+let raf = 0, lastBar = null;
+function loop() {
+  cancelAnimationFrame(raf);
+  const tick = () => {
+    if (cur < 0) return; const b = B[cur], t = audio.currentTime, G = b.g;
+    if (G) {
+      const pos = beatPos(t, G.g), fr = pos - Math.floor(pos), lvl = G.pk[Math.min(G.pk.length - 1, Math.floor(t / (G.d || b.d || 1) * G.pk.length))] || 0;
+      beatPulse = audio.paused || calm ? 0 : Math.exp(-5 * fr) * (.45 + .55 * lvl);
+      if (!calm && !audio.paused && cho) { const bar = Math.floor((pos - G.q0) / 4); if (bar !== lastBar) { if (lastBar !== null) cho.classList.toggle('play'); lastBar = bar } }
+    } else beatPulse = 0;
+    hdPlay.style.setProperty('--bp', beatPulse.toFixed(3));
+    const pr = Math.min(1, t / (audio.duration || b.d || 1));
+    $('#plBar').style.transform = 'scaleX(' + pr + ')'; $('#plTime').textContent = fmt(t);
+    const on = $('.li.on'); if (on) on.style.setProperty('--pr', pr.toFixed(4));
+    if (!audio.paused) raf = requestAnimationFrame(tick);
+  }; raf = requestAnimationFrame(tick);
+}
+
+/* ---------- logo: his line, drawn as one stroke, moving like a sound wave around its own shape; click swaps it with the CHO block ---------- */
+const mark = $('#mark'), mkLine = $('#mkLine'), mkPath = $('path', mkLine), cho = $('.mk-cho svg');
+mkLine.setAttribute('viewBox', `0 0 ${LINE.w} ${LINE.h}`); mkPath.setAttribute('stroke-width', LINE.sw * 1.15);
+const LP = LINE.p, wx0 = LINE.w * .5, wpts = LP.filter(p => p[0] > wx0), wyb = wpts.reduce((s, p) => s + p[1], 0) / Math.max(1, wpts.length);
+function drawLine(t) {
+  let d = ''; const k = calm ? 0 : 1;
+  for (let i = 0; i < LP.length; i++) {
+    const x = LP[i][0], y0 = LP[i][1], e = sstep(wx0 - 40, wx0 + 140, x);
+    const y = wyb + (y0 - wyb) * (1 + k * e * (.2 * Math.sin(t * .0026 - x * .016) + .6 * beatPulse)) + k * e * 5 * Math.sin(t * .004 - x * .03);
+    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)
+  }
+  mkPath.setAttribute('d', d)
+}
+drawLine(0);
+let rip = -1e9;
+mark.addEventListener('click', () => { const toCho = !mark.classList.contains('cho'); mark.classList.toggle('cho', toCho); if (cho) cho.classList.remove('play'); rip = performance.now() / 1000; wake() });
+if (!calm && cho) setInterval(() => { if (!mark.classList.contains('cho') || beatPulse || document.hidden) return; cho.classList.add('play'); setTimeout(() => { if (!beatPulse) cho.classList.remove('play') }, 1400) }, 8000);
+
+/* ---------- peek image for rows that have one ---------- */
+const peek = $('#peek'), peekImg = $('img', peek); let peekOn = false, px = 0, py = 0, pr = 0;
+function peekOff() { peekOn = false; peek.classList.remove('on') }
+if (fine) {
+  document.addEventListener('pointerover', e => {
+    const li = e.target.closest && e.target.closest('[data-peek]');
+    if (li) { if (peekImg.getAttribute('src') !== li.dataset.peek) peekImg.src = li.dataset.peek; if (!peekOn) { px = mx; py = my } peekOn = true; peek.classList.add('on') } else if (peekOn) peekOff()
+  })
+}
+
+/* ---------- pointer, cursor and the frame loop ---------- */
+const curEl = $('#cur'), curPath = $('path', curEl); let cxp = 0, cyp = 0, camp = 0, hot = false, gx = innerWidth / 2, gy = innerHeight / 2, fc = 0, started = performance.now();
+const buf = new Array(48).fill(0);
+if (fine) document.documentElement.classList.add('hascur');
+addEventListener('pointermove', e => {
+  lastPT = e.pointerType; mx = e.clientX; my = e.clientY; pact = true; wake();
+  if (fine) { hot = !!(e.target.closest && e.target.closest('a,button')); curEl.classList.add('show') }
+}, { passive: true });
+const rest = e => { if (e.pointerType !== 'mouse') { pact = false; wake() } };
+addEventListener('pointerup', rest); addEventListener('pointercancel', rest);
+document.documentElement.addEventListener('mouseleave', () => { pact = false; curEl.classList.remove('show'); wake() });
+function frame(t) {
+  requestAnimationFrame(frame); if (document.hidden) return;
+  const now = t / 1000, rtl = lang === 'he', W = innerWidth, H = innerHeight;
+  if (fine && !vw) {
+    const dx = mx - cxp, dy = my - cyp; cxp += dx * .5; cyp += dy * .5; camp += ((Math.min(8, Math.hypot(dx, dy) * .4) + beatPulse * 6 + (calm ? 0 : 1)) - camp) * .2;
+    let d = ''; for (let i = 0; i <= 16; i++) { d += (i ? 'L' : 'M') + (i * 2.5) + ' ' + (10 + camp * Math.sin(i * .85 - t * .012) * Math.sin(Math.PI * i / 16)).toFixed(2) }
+    curPath.setAttribute('d', d); curEl.style.transform = `translate(${(cxp - 20).toFixed(1)}px,${(cyp - 10).toFixed(1)}px)`; curEl.classList.toggle('hot', hot && !XY.on)
+  }
+  if (XY.on) { xyFrame(t); return }
+  if (vw) return;
+  if (!mark.classList.contains('cho') && (!calm || fc < 2)) drawLine(t);
+  buf.unshift(beatPulse); buf.pop();
+  if (!calm && !pact && !beatPulse && !openId && t - started > 2800 && now - rip > 7.5) rip = now;
+  if (beatPulse || now - rip < 2.6) wake();
+  if (t - awake < 2600) {
+    if (dirty || ++fc % 24 === 0) measure();
+    const fsz = ixs.length ? parseFloat(getComputedStyle(ixs[0]).fontSize) : 60;
+    for (const l of ACT) {
+      const big = l.ix >= 0, R = big ? fsz * 1.02 : 44, uu = rtl ? 1 - l.cx / W : l.cx / W; let g = l.b + (big && l.ix === focusIx ? 260 : 0);
+      if (pact) { const dy = (l.cy - my) * 1.15; if (dy < R * 3 && dy > -R * 3) { const dx = l.cx - mx; g += l.a * Math.exp(-(dx * dx + dy * dy) / (2 * R * R)) } }
+      if (!calm) { g += buf[Math.max(0, Math.min(47, Math.round(uu * 16 + l.cy / H * 14)))] * (big ? 340 : 200); if (!openId) { const dd = now - rip - (uu * .6 + l.cy / H * .8); g += (big ? 290 : 170) * Math.exp(-dd * dd * 13) } }
+      l.w += (Math.min(800, g) - l.w) * .2; const v = Math.round(l.w); if (v !== l.last) { l.last = v; l.el.style.fontWeight = v }
     }
-    if (push) history.pushState({ garden: true }, '', url);
-    if (!reduceMotion && d.startViewTransition) d.startViewTransition(apply);
-    else apply();
   }
-  function go(url, push) {
-    var key = url.pathname + url.search;
-    cacheGet(key).then(function (html) {
-      swapDoc(html, key + (url.hash || ''), push);
-      if (url.hash) {
-        var t = d.getElementById(url.hash.slice(1));
-        if (t) t.scrollIntoView(); else window.scrollTo(0, 0);
-      } else window.scrollTo(0, 0);
-    }).catch(function () { location.assign(url.href); });
+  if (fine && pact) { gx += (mx - gx) * .1; gy += (my - gy) * .1; glow.style.setProperty('--mx', gx.toFixed(0) + 'px'); glow.style.setProperty('--my', gy.toFixed(0) + 'px') }
+  if (peekOn) {
+    const ox = px; px += (mx - px) * .16; py += (my - py) * .16; pr += ((px - ox) * .9 - pr) * .2; const w = peek.offsetWidth, hh = peek.offsetHeight;
+    let x = rtl ? px - w - 40 : px + 40; x = Math.max(12, Math.min(W - w - 12, x)); const y = Math.max(12, Math.min(H - hh - 12, py - hh / 2));
+    peek.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${Math.max(-9, Math.min(9, pr)).toFixed(2)}deg)`
   }
-  d.addEventListener('click', function (e) {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    var url = linkFor(e.target);
-    if (!url) return;
-    if (url.pathname === location.pathname && url.hash) return; // same-page anchor
-    if (url.pathname === location.pathname && !url.hash) { e.preventDefault(); window.scrollTo(0, 0); return; }
-    e.preventDefault();
-    history.replaceState({ garden: true, scroll: window.scrollY }, '');
-    go(url, true);
-  });
-  window.addEventListener('popstate', function (e) {
-    var scroll = (e.state && e.state.scroll) || 0;
-    var url = new URL(location.href);
-    cacheGet(url.pathname + url.search).then(function (html) {
-      swapDoc(html, null, false);
-      window.scrollTo(0, scroll);
-    }).catch(function () { location.reload(); });
-  });
+}
 
-  /* ---------- persisted size vars ---------- */
-  function setVar(name, val, key) {
-    root.style.setProperty(name, val + 'px');
-    try { localStorage.setItem(key, val); } catch (e) {}
-  }
-  function getPref(key, fallback) {
-    try { var v = parseInt(localStorage.getItem(key)); return isNaN(v) ? fallback : v; } catch (e) { return fallback; }
-  }
-  var sizes = {
-    beat:  { cssVar: '--beat-min',  key: 'gardenBeatMin',  min: 110, max: 260, val: 0, sel: '.beat-grid',    slider: 'beatSize' },
-    photo: { cssVar: '--photo-col', key: 'gardenPhotoCol', min: 160, max: 420, val: 0, sel: '.photo-stream', slider: 'photoSize' },
-    sb:    { cssVar: '--sb-w',      key: 'gardenSbW',      min: 170, max: 360, val: 0 }
-  };
-  sizes.beat.val = getPref(sizes.beat.key, 150);
-  sizes.photo.val = getPref(sizes.photo.key, 250);
-  sizes.sb.val = getPref(sizes.sb.key, 232);
-  Object.keys(sizes).forEach(function (k) { root.style.setProperty(sizes[k].cssVar, sizes[k].val + 'px'); });
+/* ---------- the player: the screen is an XY pad, fed by BeatLife ----------
+   x: anime clips on the left half, his photos on the right half.   y: a cut every 1/16, 1/8, 1/4, 1/2 or whole bar.
+   Photos: the beat's own BeatLife edit - at 1/4 it is that edit photo for photo. Every photo whole, in a thin white frame.
+   Anime: the beat's own deck of clips in BeatLife's linked order; random only at 1/16. */
+const xy = $('#xy'), XY = { on: false, x: .75, y: .5, band: 2, t0: 0, phKey: null, phShown: '', anKey: null, an: null, anF: -1 };
+const RATES = [.25, .5, 1, 2, 4], RLBL = ['1/16', '1/8', '1/4', '1/2', '1'], LEAD = .014;
+const xan = $('#xan'), xph = $('#xph'), actx = xan.getContext('2d'), pctx = xph.getContext('2d');
+function xySize() {
+  const d2 = Math.min(devicePixelRatio || 1, 2);
+  for (const c of [xan, xph]) { c.width = Math.round(innerWidth * d2); c.height = Math.round(innerHeight * d2) }
+  XY.phShown = ''; XY.anF = -1
+}
+addEventListener('resize', () => { if (XY.on) xySize() });
 
-  function bump(s, delta) {
-    s.val = Math.max(s.min, Math.min(s.max, s.val + delta));
-    setVar(s.cssVar, s.val, s.key);
-    var el = d.getElementById(s.slider); if (el) el.value = s.val;
-  }
-  // sliders (re-bound per page via delegation)
-  d.addEventListener('input', function (e) {
-    var t = e.target;
-    if (t.id === 'beatSize') { sizes.beat.val = +t.value; setVar('--beat-min', t.value, sizes.beat.key); }
-    if (t.id === 'photoSize') { sizes.photo.val = +t.value; setVar('--photo-col', t.value, sizes.photo.key); }
-  });
-  // ctrl/cmd + wheel over the grids
-  d.addEventListener('wheel', function (e) {
-    if (!e.ctrlKey && !e.metaKey) return;
-    var over = e.target.closest && (e.target.closest('.beat-grid') ? sizes.beat : e.target.closest('.photo-stream') ? sizes.photo : null);
-    if (!over) return;
-    e.preventDefault();
-    bump(over, e.deltaY < 0 ? 10 : -10);
-  }, { passive: false });
-  // touch pinch over the grids
-  var pinch = null;
-  d.addEventListener('touchstart', function (e) {
-    if (e.touches.length !== 2) return;
-    var s = e.target.closest && (e.target.closest('.beat-grid') ? sizes.beat : e.target.closest('.photo-stream') ? sizes.photo : null);
-    if (!s) return;
-    pinch = { s: s, dist: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) };
-  }, { passive: true });
-  d.addEventListener('touchmove', function (e) {
-    if (!pinch || e.touches.length !== 2) return;
-    e.preventDefault();
-    var nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-    var delta = nd - pinch.dist;
-    if (Math.abs(delta) > 8) { bump(pinch.s, delta > 0 ? 8 : -8); pinch.dist = nd; }
-  }, { passive: false });
-  d.addEventListener('touchend', function () { pinch = null; });
-  // safari trackpad pinch
-  var gestScale = 1;
-  d.addEventListener('gesturestart', function (e) {
-    var s = e.target.closest && (e.target.closest('.beat-grid') ? sizes.beat : e.target.closest('.photo-stream') ? sizes.photo : null);
-    if (!s) return; e.preventDefault(); gestScale = e.scale; pinch = { s: s };
-  });
-  d.addEventListener('gesturechange', function (e) {
-    if (!pinch) return; e.preventDefault();
-    var delta = e.scale - gestScale;
-    if (Math.abs(delta) > 0.06) { bump(pinch.s, delta > 0 ? 10 : -10); gestScale = e.scale; }
-  });
-  d.addEventListener('gestureend', function () { pinch = null; });
+// small caches of pictures, oldest out first. An anime sheet or a full photo is several MB once opened, so few are kept (fewer on a phone)
+const small = matchMedia('(pointer:coarse)').matches, saver = !!(navigator.connection && navigator.connection.saveData);
+const CACHE = { a: [new Map(), small ? 14 : 26], p: [new Map(), small ? 6 : 10], t: [new Map(), 48] };
+function pic(src, kind) {
+  const [m, cap] = CACHE[kind]; let im = m.get(src); if (im) { m.delete(src); m.set(src, im); return im }
+  im = new Image(); im.decoding = 'async'; im.src = src; m.set(src, im);
+  while (m.size > cap) { const k = m.keys().next().value, old = m.get(k); m.delete(k); old.src = '' }
+  return im
+}
+const ok = im => im && im.complete && im.naturalWidth > 0;
+const pFull = id => u('clips/p/' + id + '.jpg'), pThumb = id => u('clips/t/' + id + '.jpg'), aSheet = id => u('clips/a/' + id + '.webp');
 
-  /* ---------- sidebar drag resize ---------- */
-  var handle = d.querySelector('.sb-handle');
-  if (handle) {
-    handle.addEventListener('pointerdown', function (e) {
-      e.preventDefault();
-      handle.classList.add('dragging');
-      handle.setPointerCapture(e.pointerId);
-      function move(ev) {
-        var w = root.dir === 'rtl' ? window.innerWidth - ev.clientX : ev.clientX;
-        sizes.sb.val = Math.max(sizes.sb.min, Math.min(sizes.sb.max, w));
-        root.style.setProperty('--sb-w', sizes.sb.val + 'px');
-      }
-      function up() {
-        handle.classList.remove('dragging');
-        try { localStorage.setItem(sizes.sb.key, sizes.sb.val); } catch (err) {}
-        handle.removeEventListener('pointermove', move);
-        handle.removeEventListener('pointerup', up);
-      }
-      handle.addEventListener('pointermove', move);
-      handle.addEventListener('pointerup', up);
-    });
+// a soft, dark copy of a picture behind it: drawn tiny, then doubled in size a few times (a smooth blur in every browser, almost free)
+const SB = [8, 16, 32, 64, 128].map(w => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), w } });
+function softBack(ctx, W, H, im, sx, sy, sw, sh) {
+  const ar = sw / sh, tr = W / H; let cx = sx, cy = sy, cw = sw, chh = sh, prev = null;
+  if (ar > tr) { cw = sh * tr; cx = sx + (sw - cw) / 2 } else { chh = sw / tr; cy = sy + (sh - chh) / 2 }
+  for (const s of SB) {
+    const hh = Math.max(4, Math.round(s.w / tr)); if (s.c.width !== s.w || s.c.height !== hh) { s.c.width = s.w; s.c.height = hh }
+    s.x.imageSmoothingEnabled = true; s.x.imageSmoothingQuality = 'high';
+    if (prev) s.x.drawImage(prev, 0, 0, s.c.width, s.c.height); else s.x.drawImage(im, cx, cy, cw, chh, 0, 0, s.c.width, s.c.height);
+    prev = s.c
   }
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(prev, 0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H)
+}
+// the photo as a print: whole, never trimmed, a thin white frame that hugs it
+function drawPrint(im, w, h) {
+  const c = xph, W = c.width, H = c.height, k = W / innerWidth;
+  softBack(pctx, W, H, im, 0, 0, im.naturalWidth, im.naturalHeight);
+  const m = Math.round(Math.min(W, H) * .045), side = Math.max(Math.round(3 * k), Math.round(Math.min(W, H) * .012));
+  const top = m + (W < H ? 56 * k : 0), bot = Math.max(m, (player.classList.contains('show') ? 82 : 0) * k);
+  const aw = W - 2 * m - 2 * side, ah = H - top - bot - 2 * side, s = Math.min(aw / w, ah / h), dw = Math.round(w * s), dh = Math.round(h * s);
+  const x = Math.round((W - dw) / 2), y = Math.round(top + side + (ah - dh) / 2);
+  pctx.fillStyle = '#f6f4ee'; pctx.fillRect(x - side, y - side, dw + 2 * side, dh + 2 * side);
+  pctx.drawImage(im, x, y, dw, dh)
+}
+// which photo plays now: at 1/4 and slower straight from BeatLife's edit; faster cuts add photos of the same beat in between
+function phPick(G, pos, rate) {
+  const q = G.ph.q, N = q.length, M = G.ph.ids.length, qi = clampI(Math.floor(pos), N);
+  if (rate >= 1) { const k = Math.floor((qi - G.q0) / rate) * rate + G.q0; return { key: 'p' + k, ix: q[clampI(k, N)] } }
+  const per = Math.round(1 / rate), sub = Math.max(0, Math.min(per - 1, Math.floor((pos - Math.floor(pos)) * per)));
+  if (!sub || M < 3) return { key: 'p' + qi + ':0', ix: q[qi] };
+  let ix = (q[qi] + sub * Math.max(1, Math.floor(M / per)) + qi * 3) % M; if (ix === q[qi]) ix = (ix + 1) % M;
+  return { key: 'p' + qi + ':' + sub, ix }
+}
+function xyPhotos(G, pos, rate) {
+  const pk = phPick(G, pos, rate), id = G.ph.ids[pk.ix], fast = rate < 1;
+  if (pk.key !== XY.phKey) {     // a cut: get the next ones ready
+    XY.phKey = pk.key;
+    for (let k = 1; k <= (fast ? 4 : 3); k++) { const nx = G.ph.ids[phPick(G, pos + k * rate, rate).ix]; pic(pThumb(nx[0]), 't'); if (!fast && !saver && k < 3) pic(pFull(nx[0]), 'p') }
+  }
+  const full = fast || saver ? null : pic(pFull(id[0]), 'p'), th = pic(pThumb(id[0]), 't');
+  const im = ok(full) ? full : ok(th) ? th : null, tag = im ? id[0] + (im === full ? 'f' : 't') : '';
+  if (im && tag !== XY.phShown) { XY.phShown = tag; drawPrint(im, id[1], id[2]) }
+}
+// anime: one frame of one clip. It fills the screen when most of it stays visible, else it sits whole on its own soft dark copy
+const CELL = 240, COLS = 4;
+function drawClip(sheet, cw, f) {
+  const W = xan.width, H = xan.height, sx = (f % COLS) * cw + .5, sy = Math.floor(f / COLS) * CELL + .5, sw = cw - 1, sh = CELL - 1, ar = sw / sh, tr = W / H;
+  actx.imageSmoothingEnabled = true; actx.imageSmoothingQuality = 'high';
+  if (Math.min(ar / tr, tr / ar) >= .62) {
+    if (ar > tr) { const w2 = sh * tr; actx.drawImage(sheet, sx + (sw - w2) / 2, sy, w2, sh, 0, 0, W, H) } else { const h2 = sw / tr; actx.drawImage(sheet, sx, sy + (sh - h2) / 2, sw, h2, 0, 0, W, H) }
+  } else {
+    softBack(actx, W, H, sheet, sx, sy, sw, sh);
+    const s = Math.min(W / sw, H / sh), dw = sw * s, dh = sh * s; actx.drawImage(sheet, sx, sy, sw, sh, (W - dw) / 2, (H - dh) / 2, dw, dh)
+  }
+}
+const hash = n => { let x = (n | 0) * 2654435761 >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; return (x ^ x >>> 13) >>> 0 };
+function xyAnime(G, pos, rate, bpm) {
+  // in order through the deck; at 1/16 random, but inside a small window that moves along the deck, so the pictures are already loaded
+  const C = G.an.clips, L = C.length, c = Math.floor((pos - G.q0) / rate), mod = k => ((k % L) + L) % L;
+  const at = k => C[rate <= .25 ? mod(Math.floor(k / 32) * 4 + hash(k) % Math.min(10, L)) : mod(k)];
+  const key = rate + ':' + c;
+  if (key !== XY.anKey) {
+    const want = at(c), sh = pic(aSheet(want[0]), 'a');
+    if (ok(sh) || !XY.an) { XY.anKey = key; XY.an = { clip: want, start: c * rate + G.q0 }; XY.anF = -1; for (let k = 1; k <= 6; k++) pic(aSheet(at(c + k)[0]), 'a') }
+  }
+  const A = XY.an; if (!A) return; const sheet = pic(aSheet(A.clip[0]), 'a'); if (!ok(sheet)) return;
+  const n = A.clip[1]; let f = Math.max(0, Math.floor((pos - A.start) * 60 / bpm * 10));
+  if (n > 1) { const per = 2 * (n - 1), k = f % per; f = k < n ? k : per - k } else f = 0;   // a short clip plays forward, then back
+  const tag = A.clip[0] + ':' + f; if (tag !== XY.anF) { XY.anF = tag; drawClip(sheet, A.clip[2], calm ? 0 : f) }
+}
+function xyOpen() {
+  if (XY.on) return; XY.on = true; shuffle = true; xy.hidden = false; home.inert = true; peekOff(); reveal(xy); xySize(); XY.t0 = performance.now(); XY.phKey = XY.anKey = null;
+  const want = decodeURIComponent(location.hash.slice(1)), wi = want ? B.findIndex(b => b.id === want) : -1;
+  if (wi >= 0) play(wi); else if (audio.paused) play(cur < 0 ? nextI() : cur);
+  setTimeout(() => { if (XY.on && audio.paused) $('#xyGo').hidden = false }, 600);
+  focusOn($('#xyBack'));
+}
+function xyClose() { if (!XY.on) return; XY.on = false; shuffle = false; home.inert = false; act(); conceal(xy, 'player', () => { if (!XY.on) { xy.hidden = true; xy.style.clipPath = '' } }) }
+$('#xyBack').onclick = () => up('');
+const xyPt = e => { XY.x = e.clientX / innerWidth; XY.y = e.clientY / innerHeight };
+xy.addEventListener('pointermove', xyPt); xy.addEventListener('pointerdown', xyPt);
+addEventListener('keydown', e => {
+  if (!XY.on || vw || lb) return; const k = e.key;
+  if (k === 'ArrowLeft') XY.x = .25; else if (k === 'ArrowRight') XY.x = .75;
+  else if (k === 'ArrowUp') XY.y = Math.max(.1, (XY.band - 1) * .2 + .1); else if (k === 'ArrowDown') XY.y = Math.min(.9, (XY.band + 1) * .2 + .1);
+  else if (k === 'n' || k === 'N' || k === 'מ') play(nextI()); else return; e.preventDefault()
+});
+function xyFrame(t) {
+  const band = Math.min(4, Math.max(0, Math.floor(XY.y * 5))), rate = RATES[band]; XY.band = band;
+  const b = cur >= 0 ? B[cur] : null, G = b && b.g, playing = b && !audio.paused;
+  const bpm = G ? G.bpm : 100, pos = playing && G ? beatPos(audio.currentTime + LEAD, G.g) : (t - XY.t0) / 1000 * bpm / 60;
+  const ph = sstep(.44, .56, XY.x), an = 1 - ph, hasAn = !!(G && G.an), hasPh = !!(G && G.ph);
+  xan.style.opacity = hasAn && XY.an ? (hasPh ? an : 1).toFixed(3) : 0; xph.style.opacity = hasPh && XY.phShown ? (hasAn ? ph : 1).toFixed(3) : 0;
+  if (hasAn && (an > 0 || !hasPh)) xyAnime(G, pos, rate, bpm);
+  if (hasPh && (ph > 0 || !hasAn)) xyPhotos(G, pos, rate);
+  const X_ = XY.x * innerWidth, Y_ = XY.y * innerHeight, hr = $('#hr');
+  $('#hx').style.transform = `translateY(${Y_.toFixed(0)}px)`; $('#hy').style.transform = `translateX(${X_.toFixed(0)}px)`;
+  if (hr.textContent !== RLBL[band]) hr.textContent = RLBL[band];
+  hr.style.transform = `translate(${Math.min(X_, innerWidth - 70).toFixed(0)}px,${Math.max(0, Y_ - 36).toFixed(0)}px)`;
+}
 
-  /* ---------- hover previews (garden.json) ---------- */
-  var peek = d.createElement('div');
-  peek.className = 'peek';
-  d.body.appendChild(peek);
-  var gardenIndex = null, gardenLoading = null, peekTimer = null, peekFor = null;
-  function loadIndex() {
-    if (gardenIndex) return Promise.resolve(gardenIndex);
-    if (!gardenLoading) {
-      gardenLoading = fetch(PREFIX + 'garden.json').then(function (r) { return r.json(); }).then(function (j) {
-        gardenIndex = {};
-        j.nodes.forEach(function (n) { gardenIndex[n.url] = n; });
-        return gardenIndex;
-      });
-    }
-    return gardenLoading;
-  }
-  function nodeForLink(a) {
-    if (!gardenIndex) return null;
-    var url; try { url = new URL(a.href, location.href); } catch (e) { return null; }
-    return gardenIndex[url.pathname + url.hash] || gardenIndex[url.pathname] || null;
-  }
-  function hidePeek() { peek.classList.remove('show'); peekFor = null; clearTimeout(peekTimer); }
-  d.addEventListener('mouseover', function (e) {
-    var a = e.target.closest ? e.target.closest('a') : null;
-    if (!a || a === peekFor) return;
-    if (!(a.classList.contains('wiki') || a.closest('.index-list, .backlinks, .sidebar details, .project-toc'))) return;
-    var url; try { url = new URL(a.href, location.href); } catch (err) { return; }
-    if (url.origin !== location.origin) return;
-    if (url.pathname + url.hash === location.pathname + location.hash) return;
-    clearTimeout(peekTimer);
-    peekTimer = setTimeout(function () {
-      loadIndex().then(function () {
-        var n = nodeForLink(a);
-        if (!n) return;
-        peekFor = a;
-        var rtl = n.lang === 'he';
-        peek.innerHTML = '<span class="pk-type"></span><span class="pk-title"' + (rtl ? ' dir="rtl"' : '') + '></span>' +
-          (n.excerpt ? '<span class="pk-ex"' + (rtl ? ' dir="rtl"' : '') + '></span>' : '') +
-          (n.date ? '<span class="pk-date"></span>' : '');
-        peek.querySelector('.pk-type').textContent = n.type;
-        peek.querySelector('.pk-title').textContent = n.title;
-        if (n.excerpt) peek.querySelector('.pk-ex').textContent = n.excerpt;
-        if (n.date) peek.querySelector('.pk-date').textContent = n.date;
-        var r = a.getBoundingClientRect();
-        var x = Math.min(Math.max(8, r.left), window.innerWidth - 316);
-        var below = r.bottom + 12;
-        peek.style.left = x + 'px';
-        if (below + 150 > window.innerHeight) { peek.style.top = ''; peek.style.bottom = (window.innerHeight - r.top + 10) + 'px'; }
-        else { peek.style.bottom = ''; peek.style.top = below + 'px'; }
-        peek.classList.add('show');
-      }).catch(function () {});
-    }, 280);
-  });
-  d.addEventListener('mouseout', function (e) {
-    var a = e.target.closest ? e.target.closest('a') : null;
-    if (a && (a === peekFor || !peekFor)) hidePeek();
-    if (!a) clearTimeout(peekTimer);
-  });
-  d.addEventListener('scroll', hidePeek, { passive: true, capture: true });
-  d.addEventListener('click', hidePeek);
+/* ---------- lightbox ---------- */
+let lb = null, li = 0, lbFrom = null;
+function lbShow(i) { li = (i + P.length) % P.length; $('img', lb).src = pim(P[li], 0) }
+function lbOpen(i, from) {
+  lbFrom = from; lb = h(`<div class="lb" role="dialog" aria-modal="true"><img alt=""><button class="x glass" aria-label="Close">${I.x}</button><button class="pv glass" aria-label="Previous">${I.l}</button><button class="nx glass" aria-label="Next">${I.r}</button></div>`);
+  document.body.appendChild(lb); lbShow(i); requestAnimationFrame(() => lb && lb.classList.add('show')); $('.x', lb).focus();
+  lb.onclick = e => { if (e.target.closest('.pv')) lbShow(li - 1); else if (e.target.closest('.nx')) lbShow(li + 1); else if (e.target.tagName !== 'IMG') lbClose() };
+}
+function lbClose() { if (!lb) return; const el = lb; lb = null; el.classList.remove('show'); setTimeout(() => el.remove(), 250); if (lbFrom && lbFrom.isConnected) lbFrom.focus() }
+addEventListener('keydown', e => { if (!lb) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); lbClose() } if (e.key === 'ArrowLeft') lbShow(li - 1); if (e.key === 'ArrowRight') lbShow(li + 1) }, true);
+async function copyMail(e) { const b = e.currentTarget; try { await navigator.clipboard.writeText(D.about.mail); b.innerHTML = I.ok; setTimeout(() => b.innerHTML = I.copy, 1400) } catch (_) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r) } }
 
-  /* ---------- hero rotating sign (mechanical word flipper) ---------- */
-  var rollerTimer = null;
-  function initRoller() {
-    var mark = d.querySelector('.hero-mark[data-words]');
-    if (rollerTimer) { clearInterval(rollerTimer); rollerTimer = null; }
-    if (!mark) return;
-    var words = mark.getAttribute('data-words').split(',').filter(Boolean);
-    if (words.length < 2) return;
-    mark.innerHTML = '<span class="hm-win"><span class="hm-roll">' +
-      words.map(function (w) { return '<span class="hm-word"></span>'; }).join('') + '</span></span>';
-    var roll = mark.querySelector('.hm-roll'), win = mark.querySelector('.hm-win');
-    var slots = roll.children;
-    for (var i = 0; i < words.length; i++) slots[i].textContent = words[i];
-    var idx = 0, h = 0;
-    function fit(instant) {
-      h = slots[0].offsetHeight;
-      var w = Math.ceil(slots[idx].getBoundingClientRect().width);
-      if (instant) win.style.transition = 'none';
-      win.style.width = w + 'px';
-      if (instant) { void win.offsetWidth; win.style.transition = ''; }
-      roll.style.transform = 'translateY(' + (-idx * h) + 'px)';
-    }
-    fit(true);
-    rollerTimer = setInterval(function () {
-      if (!mark.isConnected) { clearInterval(rollerTimer); rollerTimer = null; return; }
-      if (d.hidden) return;
-      idx = (idx + 1) % words.length;
-      if (reduceMotion) { fit(true); return; }
-      mark.classList.add('ticking');           // the mechanism engages...
-      setTimeout(function () {
-        fit(false);                            // ...the sign rolls...
-        setTimeout(function () { mark.classList.remove('ticking'); }, 170); // ...and releases
-      }, 110);
-    }, 1000);
-    window.addEventListener('resize', function () { if (mark.isConnected) fit(true); });
-  }
-
-  /* ---------- per-page init ---------- */
-  function initPage() {
-    var b = d.getElementById('beatSize'); if (b) b.value = sizes.beat.val;
-    var p = d.getElementById('photoSize'); if (p) p.value = sizes.photo.val;
-    initRoller();
-  }
-  initPage();
-  updatePill();
+applyLang(); fromRoute(); requestAnimationFrame(frame);
+window.__chocho = { XY, B, audio, play, go };   // for the QA scripts
 })();

@@ -1,0 +1,326 @@
+"""BeatLife -> chocho.lol. Turns BeatLife's per-beat files into what the clips page plays.
+
+Run it with BeatLife's own Python (it has OpenCV and Pillow):
+
+  ../beatlife/.venv/bin/python tools/beatlife/export.py            # from the site repo root
+  ../beatlife/.venv/bin/python tools/beatlife/export.py --prune    # also delete media no beat uses any more
+
+It only READS BeatLife (data/analysis, data/edits, data/anime/sequences, the photo database in read-only mode).
+It writes into <site repo>/clips/ :
+
+  clips/b/<beat>.json   the beat grid (real drum hits), 64 loudness peaks, the photo order and the anime deck
+  clips/p/<photo>.jpg   photo, 1280 px long edge          clips/t/<photo>.jpg   small copy, 420 px
+  clips/a/<clip>.webp   an anime clip as one picture: up to 16 frames (10 per second), 4 across, each 240 px high
+  clips/index.json      what every beat has (theme, mood, counts)
+
+Safe to run again and again: media that already exists is skipped, so after the photo bank grows
+(and BeatLife rebuilt its edits) a re-run only adds the new photos.
+A photo that BeatLife marks private is never exported.
+"""
+from __future__ import annotations
+
+import argparse
+import bisect
+import json
+import os
+import sqlite3
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SITE = HERE.parent.parent
+
+FULL_EDGE, FULL_Q = 1280, 78
+THUMB_EDGE, THUMB_Q = 420, 70
+SHEET_H, SHEET_FPS, SHEET_MAX, SHEET_COLS, SHEET_Q = 240, 10, 16, 4, 45
+DECK_MAX = 56            # anime clips per beat on the web; the page walks this deck in order and wraps
+SNAP_16TH = 0.025        # a 1/16 between two grid points moves onto a drum hit this close (seconds), like BeatLife
+
+
+def load(p: Path):
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+# ---------- the grid ----------
+def grid_of(a: dict) -> dict:
+    g = a["grid"]
+    e = [float(x) for x in g["eighths"]]
+    hits = sorted(float(h[0]) for k in ("kick", "snare") for h in a.get("onsets", {}).get(k, []))
+    out = []
+    for i, t in enumerate(e):
+        out.append(t)
+        nxt = e[i + 1] if i + 1 < len(e) else t + (t - e[i - 1] if i else 0.25)
+        mid = (t + nxt) / 2
+        j = bisect.bisect_left(hits, mid)
+        best = min((hits[k] for k in (j - 1, j) if 0 <= k < len(hits)), key=lambda h: abs(h - mid), default=None)
+        if best is not None and abs(best - mid) <= SNAP_16TH and t < best < nxt:
+            mid = best
+        out.append(mid)
+    vals = a.get("energy", {}).get("values") or [0]
+    n = 64
+    pk = []
+    for i in range(n):
+        seg = vals[int(i * len(vals) / n): max(int((i + 1) * len(vals) / n), int(i * len(vals) / n) + 1)]
+        pk.append(max(seg) if seg else 0)
+    m = max(pk) or 1
+    return {
+        "bpm": round(float(a["tempo"]["bpm"]), 1),
+        "d": round(float(a["duration"]), 2),
+        "g": [round(t, 3) for t in out],                         # every 1/16; every 4th entry is a beat
+        "q0": int(g.get("first_downbeat_index", 0)) % int(g.get("beats_per_bar", 4)),   # the beat a bar starts on
+        "pk": [round(p / m, 2) for p in pk],
+    }
+
+
+# ---------- photos ----------
+def photo_part(edit: dict, n_beats: int, grid16: list[float], private: set[str]) -> dict | None:
+    cuts = [c for c in edit.get("cuts", []) if c.get("photo") and c["photo"] not in private
+            and not edit["photos"].get(c["photo"], {}).get("private")]
+    if not cuts:
+        return None
+    ids: list[str] = []
+    pos: dict[str, int] = {}
+    times = [c["t"] for c in cuts]
+    q = []
+    for b in range(n_beats):
+        t = grid16[b * 4] + 0.012
+        k = max(0, bisect.bisect_right(times, t) - 1)
+        pid = cuts[k]["photo"]
+        if pid not in pos:
+            pos[pid] = len(ids)
+            ids.append(pid)
+        q.append(pos[pid])
+    return {
+        "theme": edit.get("theme"),
+        "ids": [[i, edit["photos"][i]["w"], edit["photos"][i]["h"]] for i in ids],
+        "q": q,                                                    # the photo on every beat, as BeatLife cut it
+    }
+
+
+def export_photo(job):
+    pid, src, full, thumb = job
+    from PIL import Image, ImageOps
+    try:
+        im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+        if not full.exists():
+            a = im.copy(); a.thumbnail((FULL_EDGE, FULL_EDGE), Image.LANCZOS)
+            a.save(full, "JPEG", quality=FULL_Q, progressive=True, optimize=True)
+        if not thumb.exists():
+            b = im.copy(); b.thumbnail((THUMB_EDGE, THUMB_EDGE), Image.LANCZOS)
+            b.save(thumb, "JPEG", quality=THUMB_Q, progressive=True, optimize=True)
+        return pid, None
+    except Exception as ex:  # noqa: BLE001
+        return pid, str(ex)
+
+
+# ---------- anime ----------
+def deck_of(seq: dict) -> list[str]:
+    """The slowest-to-fastest fixed cut that still fits the deck: its clips in order, links between neighbours kept."""
+    best: list[str] = []
+    for name in ("8", "4", "2", "1"):
+        v = seq.get("variants", {}).get(name)
+        if not v:
+            continue
+        order = list(dict.fromkeys(c["clip"] for c in v["cuts"] if c.get("clip")))
+        if len(order) <= DECK_MAX:
+            if len(order) > len(best):
+                best = order
+        elif not best:
+            best = order[:DECK_MAX]
+    if len(best) < 12:                                             # a very short beat: take what the automatic cut used too
+        auto = seq.get("variants", {}).get("auto", {}).get("cuts", [])
+        best = list(dict.fromkeys(best + [c["clip"] for c in auto if c.get("clip")]))[:DECK_MAX]
+    return best
+
+
+def export_clip(job):
+    cid, src, dst = job
+    import cv2
+    import numpy as np
+    try:
+        cap = cv2.VideoCapture(str(src))
+        fps = cap.get(cv2.CAP_PROP_FPS) or 10.0
+        need = int(SHEET_MAX / SHEET_FPS * fps) + 2
+        frames = []
+        while len(frames) < need:
+            ok, f = cap.read()
+            if not ok:
+                break
+            frames.append(f)
+        cap.release()
+        if not frames:
+            return cid, None, "no frames"
+        dur = len(frames) / fps
+        n = max(2, min(SHEET_MAX, int(round(dur * SHEET_FPS))))
+        pick = [frames[min(len(frames) - 1, int(i / SHEET_FPS * fps))] for i in range(n)]
+        h, w = pick[0].shape[:2]
+        W = max(2, min(SHEET_H * 2, int(round(SHEET_H * w / h / 2)) * 2))
+        rows = (n + SHEET_COLS - 1) // SHEET_COLS
+        sheet = np.zeros((SHEET_H * rows, W * SHEET_COLS, 3), np.uint8)
+        for i, f in enumerate(pick):
+            y, x = (i // SHEET_COLS) * SHEET_H, (i % SHEET_COLS) * W
+            sheet[y:y + SHEET_H, x:x + W] = cv2.resize(f, (W, SHEET_H), interpolation=cv2.INTER_AREA)
+        tmp = dst.with_suffix(".part.webp")
+        if not cv2.imwrite(str(tmp), sheet, [cv2.IMWRITE_WEBP_QUALITY, SHEET_Q]):
+            return cid, None, "could not write"
+        tmp.replace(dst)
+        return cid, [n, W], None
+    except Exception as ex:  # noqa: BLE001
+        return cid, None, str(ex)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--beatlife", default=str(SITE.parent / "beatlife"))
+    ap.add_argument("--out", default=str(SITE / "clips"))
+    ap.add_argument("--prune", action="store_true", help="delete photos and clips that no beat uses any more")
+    args = ap.parse_args()
+    BL, OUT = Path(args.beatlife), Path(args.out)
+    for d in "bpta":
+        (OUT / d).mkdir(parents=True, exist_ok=True)
+
+    tracks = load(SITE / "content/beats/beats.json")["tracks"]
+    beat_ids = [os.path.splitext(t["file"])[0] for t in tracks]
+
+    # the photo database, read-only (another session may be writing to it)
+    con = sqlite3.connect(f"file:{BL / 'data/db/beatlife.sqlite'}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    sys.path.insert(0, str(BL / "src"))
+    private: set[str] = set()
+    try:
+        from beatlife import db as bldb
+        rules = bldb.private_rules(con)
+        if rules:
+            private = {r["id"] for r in con.execute("SELECT id, people, lat, lon, taken_at FROM media") if bldb.is_private(r, rules)}
+    except Exception as ex:  # noqa: BLE001
+        print("could not read the private rules, stopping:", ex)
+        return 1
+
+    clip_files = {p.stem: p for p in (BL / "data/anime/clips").rglob("*.mp4")}
+    meta_path = OUT / "a/meta.json"
+    clip_meta: dict[str, list] = load(meta_path) if meta_path.exists() else {}
+
+    index, want_photos, want_clips, missing = {}, {}, {}, []
+    per_beat = {}
+    for bid in beat_ids:
+        ap_ = BL / f"data/analysis/{bid}.json"
+        if not ap_.exists():
+            missing.append(bid)
+            continue
+        out = grid_of(load(ap_))
+        n_beats = len(out["g"]) // 4
+        ep = BL / f"data/edits/{bid}.json"
+        if ep.exists():
+            ph = photo_part(load(ep), n_beats, out["g"], private)
+            if ph:
+                out["ph"] = ph
+                for pid, _, _ in ph["ids"]:
+                    want_photos[pid] = None
+        sp = BL / f"data/anime/sequences/{bid}.json"
+        if sp.exists():
+            seq = load(sp)
+            deck = [c for c in deck_of(seq) if c in clip_files]
+            if deck:
+                out["an"] = {"mood": seq.get("mood") or seq.get("theme"), "look": seq.get("look"), "deck": deck}
+                for c in deck:
+                    want_clips[c] = None
+        per_beat[bid] = out
+
+    # photos
+    rows = {r["id"]: r for r in con.execute(
+        f"SELECT id, root, rel_path FROM media WHERE id IN ({','.join('?' * len(want_photos))})", list(want_photos))} if want_photos else {}
+    jobs = []
+    for pid in want_photos:
+        full, thumb = OUT / f"p/{pid}.jpg", OUT / f"t/{pid}.jpg"
+        if full.exists() and thumb.exists():
+            continue
+        r = rows.get(pid)
+        src = Path(r["root"]) / r["rel_path"] if r else None
+        proxy = BL / f"data/proxies/1600/{pid[:2]}/{pid}.jpg"
+        if proxy.exists():
+            src = proxy
+        if src is None or not src.exists():
+            print("photo file not found:", pid)
+            continue
+        jobs.append((pid, src, full, thumb))
+    bad_photos = set()
+    if jobs:
+        print(f"photos to make: {len(jobs)}")
+        with ThreadPoolExecutor(6) as ex:
+            for pid, err in ex.map(export_photo, jobs):
+                if err:
+                    bad_photos.add(pid); print("photo failed:", pid, err)
+    have_photos = {p.stem for p in (OUT / "p").glob("*.jpg")} & {p.stem for p in (OUT / "t").glob("*.jpg")}
+
+    # anime clips
+    jobs = [(c, clip_files[c], OUT / f"a/{c}.webp") for c in want_clips
+            if not ((OUT / f"a/{c}.webp").exists() and c in clip_meta)]
+    if jobs:
+        print(f"anime clips to make: {len(jobs)}")
+        with ThreadPoolExecutor(6) as ex:
+            for cid, m, err in ex.map(export_clip, jobs):
+                if err:
+                    print("clip failed:", cid, err)
+                else:
+                    clip_meta[cid] = m
+    clip_meta = {c: m for c, m in clip_meta.items() if (OUT / f"a/{c}.webp").exists()}
+
+    # per-beat files
+    for bid, out in per_beat.items():
+        entry = {}
+        ph = out.get("ph")
+        if ph:
+            keep = [i for i, (pid, _, _) in enumerate(ph["ids"]) if pid in have_photos]
+            if len(keep) != len(ph["ids"]):
+                remap = {old: new for new, old in enumerate(keep)}
+                last = 0
+                q = []
+                for x in ph["q"]:
+                    last = remap.get(x, last)
+                    q.append(last)
+                ph["ids"], ph["q"] = [ph["ids"][i] for i in keep], q
+            if ph["ids"]:
+                entry.update(theme=ph["theme"], photos=len(ph["ids"]))
+            else:
+                out.pop("ph")
+        an = out.get("an")
+        if an:
+            an["clips"] = [[c, *clip_meta[c]] for c in an.pop("deck") if c in clip_meta]
+            if an["clips"]:
+                entry.update(mood=an["mood"], look=an["look"], clips=len(an["clips"]))
+            else:
+                out.pop("an")
+        index[bid] = entry
+        with open(OUT / f"b/{bid}.json", "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    with open(meta_path, "w") as f:
+        json.dump(clip_meta, f, separators=(",", ":"))
+    with open(OUT / "index.json", "w", encoding="utf-8") as f:
+        json.dump(index, f, ensure_ascii=False, indent=0)
+
+    if args.prune:
+        gone = 0
+        for d, keep in (("p", want_photos), ("t", want_photos), ("a", want_clips)):
+            for p in (OUT / d).iterdir():
+                if p.suffix in (".jpg", ".webp") and p.stem not in keep:
+                    p.unlink(); gone += 1
+        for p in (OUT / "b").glob("*.json"):
+            if p.stem not in per_beat:
+                p.unlink(); gone += 1
+        print("pruned files:", gone)
+
+    def size(d):
+        return sum(p.stat().st_size for p in (OUT / d).iterdir()) / 1e6
+    n_ph = sum(1 for e in index.values() if e.get("photos"))
+    n_an = sum(1 for e in index.values() if e.get("clips"))
+    print(f"beats: {len(per_beat)} (photos on {n_ph}, anime on {n_an}); not analysed: {missing or 'none'}")
+    print(f"photos: {len(have_photos & set(want_photos))} files, {size('p'):.0f} MB + {size('t'):.0f} MB small")
+    print(f"anime clips: {len(set(want_clips) & set(clip_meta))} files, {size('a'):.0f} MB")
+    print(f"private photos left out: {len(private & set(want_photos))}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
