@@ -72,6 +72,19 @@ document.addEventListener('click', e => {
   PF[k] = PF[k] === v ? null : v; const tg = $('#ptags'), g = $('#pgrid'); if (!tg || !g) return;
   tg.innerHTML = tagRows(); fill(tg); g.innerHTML = grid(); sheet.scrollTop = Math.min(sheet.scrollTop, tg.offsetTop); const again = tg.querySelector(`.tg[data-k="${k}"][data-v="${CSS.escape(String(v))}"]`); if (again && keys) again.focus()
 });
+// a demo: a short silent video of the thing running on sample data; the lines beside it follow the video, and a line jumps the video to its moment
+function demoView(d) {
+  return `<div class="demo${d.h > d.w ? ' tall' : ''}"><button class="dv" id="demoV" aria-label="Play" style="aspect-ratio:${d.w}/${d.h}"><video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ''} muted playsinline loop autoplay preload="metadata"></video></button>
+  <ol class="steps" id="demoS">${d.steps.map((st, i) => `<li><button class="st" data-t="${+st.t || 0}" ${bi(st.en, st.he || st.en)} style="--n:${i}"></button></li>`).join('')}</ol></div>`
+}
+function demoInit() {
+  const b = $('#demoV'), v = b && $('video', b), list = $('#demoS'); if (!v) return; const st = $$('.st', list);
+  const mark = () => { let on = -1; st.forEach((el, i) => { if (v.currentTime + .05 >= +el.dataset.t) on = i }); st.forEach((el, i) => el.classList.toggle('on', i === on)) };
+  v.addEventListener('timeupdate', mark); mark();
+  b.onclick = () => { v.paused ? v.play().catch(() => { }) : v.pause() };
+  list.onclick = e => { const el = e.target.closest('.st'); if (!el) return; v.currentTime = +el.dataset.t; v.play().catch(() => { }) };
+  if (calm) { v.removeAttribute('autoplay'); v.pause() }
+}
 // the songs he produced for other artists, under the projects: the words are his, from the old site
 function productions() {
   const R = D.produced, dark = matchMedia('(prefers-color-scheme:dark)').matches;
@@ -92,6 +105,7 @@ function content(id, full) {
     <div class="links" style="--n:5">${A.links.map(l => `<a href="${esc(l[2])}" target="_blank" rel="noopener" ${bi(l[0], l[1])}></a>`).join('')}</div></div>`
       : `<p class="ap lv" ${bi(A.en[0], A.he[0] || A.en[0])} data-b="320" data-a="380" data-st="5" data-d0="60"></p>`;
   }
+  if (ART[id] && ART[id].demo) return demoView(ART[id].demo);
   if (ART[id]) return `<div class="art" dir="${lang === 'he' && ART[id].htmlHe ? 'rtl' : 'ltr'}">${lang === 'he' && ART[id].htmlHe ? ART[id].htmlHe : ART[id].html}</div>`;
   return '';
 }
@@ -181,7 +195,7 @@ function conceal(el, id, done) {
 }
 function renderSheet() {
   const t = $('#sheetTitle'), s = pageOf(openId); t.dataset.en = s.en; t.dataset.he = s.he; sbody.innerHTML = content(openId, true); fill(sbody); LV.sheet = []; liven(sheet, 'sheet'); markBeat();
-  const c = $('#copy'); if (c) c.onclick = copyMail
+  const c = $('#copy'); if (c) c.onclick = copyMail; demoInit()
 }
 function openSheet(id) {
   if (openId === id) return; const first = !openId; openId = id; renderSheet();

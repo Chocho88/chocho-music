@@ -107,6 +107,16 @@ const built = [
 ];
 const adam = pages.filter((p) => p.section === 'adam' && listed(p)).map(pageRow);
 
+/* demos: private things shown as a short video made with sample data (content/demos/<slug>/demo.json + demo.mp4 + poster.jpg) */
+const demos = (exists('content/demos') ? fs.readdirSync('content/demos') : [])
+  .filter((d) => exists(`content/demos/${d}/demo.json`) && exists(`content/demos/${d}/demo.mp4`))
+  .map((d) => ({ dir: d, ...json(`content/demos/${d}/demo.json`, {}) })).map((d) => ({ ...d, slug: d.slug || d.dir }))
+  .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+for (const d of demos) {
+  built.push({ en: d.title_en, he: d.title_he || d.title_en, den: d.line_en || '', dhe: d.line_he || d.line_en || '',
+    img: exists(`content/demos/${d.dir}/poster.jpg`) ? u(`demos/${d.slug}/poster.jpg`) : null, url: u(`${d.slug}/`), ext: 0, art: d.slug });
+}
+
 const ytOf = (md) => (md.match(/\{\{yt\s+([\w-]+)\}\}/) || [])[1];
 const artlistMd = pagesMd.find((p) => p.slug === 'artlist');
 const projects = [
@@ -145,6 +155,11 @@ if (artlistMd) {
     en: artlistMd.title, he: artlistMd.titleHe || artlistMd.title, back: 'projects',
     html: marked.parse(yt(artlistMd.body)), htmlHe: artlistMd.bodyHe ? marked.parse(yt(artlistMd.bodyHe)) : null,
   };
+}
+
+for (const d of demos) {
+  articles[d.slug] = { en: d.title_en, he: d.title_he || d.title_en, back: 'built',
+    demo: { src: u(`demos/${d.slug}/demo.mp4`), poster: exists(`content/demos/${d.dir}/poster.jpg`) ? u(`demos/${d.slug}/poster.jpg`) : '', w: d.w || 1280, h: d.h || 800, steps: d.steps || [] } };
 }
 
 const DATA = {
@@ -221,10 +236,11 @@ fs.cpSync('site/fonts', path.join(OUT, 'fonts'), { recursive: true });
 for (const f of ['style.css', 'app.js', 'publish.css', 'favicon.svg']) if (exists(`site/${f}`)) fs.copyFileSync(`site/${f}`, path.join(OUT, f));
 if (exists('covers')) fs.cpSync('covers', path.join(OUT, 'covers'), { recursive: true });
 if (exists('content/photos/img')) fs.cpSync('content/photos/img', path.join(OUT, 'photos/img'), { recursive: true });
+for (const d of demos) for (const f of ['demo.mp4', 'poster.jpg']) if (exists(`content/demos/${d.dir}/${f}`)) { fs.mkdirSync(path.join(OUT, 'demos', d.slug), { recursive: true }); fs.copyFileSync(`content/demos/${d.dir}/${f}`, path.join(OUT, 'demos', d.slug, f)); }
 if (exists('clips')) fs.cpSync('clips', path.join(OUT, 'clips'), { recursive: true, filter: (src) => !(MEDIA && /clips\/(p|t|a)(\/|$)/.test(src.replace(/\\/g, '/'))) });
 for (const f of fs.readdirSync('.')) {
   if (/\.(mp3|m4a|png|jpe?g|webp)$/i.test(f)) fs.copyFileSync(f, path.join(OUT, f));
 }
 if (exists('CNAME')) fs.copyFileSync('CNAME', path.join(OUT, 'CNAME'));
 
-console.log(`built ok: ${tracks.length} beats (${tracks.filter((t) => t.v).length} with clips), ${photos.length} photos, ${built.length} built, ${adam.length} adam, ${projects.length} projects, ${pages.length} pages`);
+console.log(`built ok: ${demos.length} demos, ${tracks.length} beats (${tracks.filter((t) => t.v).length} with clips), ${photos.length} photos, ${built.length} built, ${adam.length} adam, ${projects.length} projects, ${pages.length} pages`);

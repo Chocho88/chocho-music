@@ -1,0 +1,43 @@
+{
+  "slug": "dich-boch",
+  "order": 1,
+  "title_en": "the dich & boch dashboard",
+  "title_he": "הדשבורד של דיך ובוך",
+  "line_en": "one board for everything to buy, pack and sort out before a baby.",
+  "line_he": "לוח אחד לכל מה שצריך לקנות, לארוז ולסדר לפני תינוק.",
+  "w": 1280,
+  "h": 800,
+  "seconds": 33.8,
+  "steps": [
+    {
+      "t": 0,
+      "en": "one board. three tabs, and how far along each one is.",
+      "he": "לוח אחד. שלושה טאבים, וכמה כל אחד מהם כבר סגור."
+    },
+    {
+      "t": 2.2,
+      "en": "you write a line the way you would text it.",
+      "he": "כותבים שורה כמו שכותבים הודעה."
+    },
+    {
+      "t": 5.3,
+      "en": "claude reads it and files it under the right tab.",
+      "he": "קלוד קורא אותה ומתייק אותה בטאב הנכון."
+    },
+    {
+      "t": 8.9,
+      "en": "on the next round claude goes looking and comes back with options and prices.",
+      "he": "בסבב הבא קלוד יוצא לחפש וחוזר עם אפשרויות ומחירים."
+    },
+    {
+      "t": 14.1,
+      "en": "you swipe. right keeps an option, left drops it.",
+      "he": "עושים סווייפ. ימינה משאיר אפשרות, שמאלה מוריד אותה."
+    },
+    {
+      "t": 21.3,
+      "en": "pick one, mark it ordered, and the list is the same for both of you.",
+      "he": "בוחרים אחת, מסמנים שהוזמן, והרשימה זהה אצל שניכם."
+    }
+  ]
+}

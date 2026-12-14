@@ -1,0 +1,43 @@
+{
+  "slug": "feedings",
+  "order": 2,
+  "title_en": "our boy",
+  "title_he": "הילד שלנו",
+  "line_en": "a shared baby log. one tap starts a feeding, and the page says when the next one is.",
+  "line_he": "יומן תינוק משותף. נגיעה אחת מתחילה האכלה, והעמוד אומר מתי הבאה.",
+  "w": 720,
+  "h": 1280,
+  "seconds": 28.9,
+  "steps": [
+    {
+      "t": 0,
+      "en": "one screen. when he last ate, and by when the next feeding is due.",
+      "he": "מסך אחד. מתי הוא אכל בפעם האחרונה, ועד מתי ההאכלה הבאה."
+    },
+    {
+      "t": 3.1,
+      "en": "tap a side and a clock runs. the page marks which side is next.",
+      "he": "נוגעים בצד והשעון רץ. העמוד מסמן איזה צד עכשיו בתור."
+    },
+    {
+      "t": 7.3,
+      "en": "switch sides with one tap.",
+      "he": "מחליפים צד בנגיעה אחת."
+    },
+    {
+      "t": 10.8,
+      "en": "finish. the feeding is logged and the next one is worked out.",
+      "he": "מסיימים. ההאכלה נרשמת והעמוד מחשב את הבאה."
+    },
+    {
+      "t": 14.1,
+      "en": "a diaper is one sheet: pee, poop, how much, what color.",
+      "he": "חיתול הוא גיליון אחד: פיפי, קקי, כמה ובאיזה צבע."
+    },
+    {
+      "t": 22.0,
+      "en": "the last 24 hours in one strip, with counts and averages. the log sits under it.",
+      "he": "24 השעות האחרונות ברצועה אחת, עם ספירות וממוצעים. היומן נמצא מתחת."
+    }
+  ]
+}

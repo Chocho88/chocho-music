@@ -118,6 +118,16 @@ html.hascur,html.hascur *{cursor:none!important}
 .links a{padding-block:8px}
 .links a:hover,.art a:hover{color:var(--ink);text-decoration-color:var(--ink)}
 
+/* demos: a framed silent video and the lines that explain it */
+.demo{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.dv{display:block;width:100%;border:4px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring),var(--lift);background:#000;overflow:hidden;cursor:pointer}
+.dv video{display:block;width:100%;height:100%;object-fit:cover}
+.demo.tall{grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:start;gap:34px}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-width:56ch}
+.st{display:block;width:100%;padding-block:7px;color:var(--muted);font-size:clamp(17px,1.6vw,20px);line-height:1.4;font-weight:340;cursor:pointer;transition:color .3s;text-wrap:pretty;animation:secIn .7s var(--ease) backwards;animation-delay:calc(var(--n,0)*60ms + 240ms)}
+.st:hover{color:var(--ink)}.st.on{color:var(--ink);font-weight:480}
+@media (max-width:700px){.demo.tall{grid-template-columns:minmax(0,1fr)}.demo.tall .dv{max-width:260px}}
+
 /* productions: songs he produced, as Spotify players under the projects */
 .prod{margin-top:54px;max-width:640px}
 .prod h2{font-size:clamp(28px,5vw,44px);line-height:1.1;letter-spacing:-.03em;font-weight:560;margin:0 0 6px}
