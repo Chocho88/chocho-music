@@ -83,7 +83,7 @@ const photos = [
     return { u: `photos/img/${p.file}`, t: `photos/img/${th}`, ...imageSize(`content/photos/img/${th}`),
       g: (p.tags || []).map((t) => [String(t), String(t)]), p: place ? [place, place] : null, c: null, y: p.date ? +String(p.date).slice(0, 4) : null };
   }),
-  ...json('clips/gallery.json', []).filter((p) => exists(`clips/p/${p.id}.jpg`)).map((p) => ({
+  ...json('clips/gallery.json', []).filter((p) => MEDIA || exists(`clips/p/${p.id}.jpg`)).map((p) => ({   // with another picture host the files are not in the repo
     u: `clips/p/${p.id}.jpg`, t: `clips/t/${p.id}.jpg`, w: p.w, h: p.h,
     g: [...(p.theme ? [[p.theme, THEME_HE[p.theme] || p.theme]] : []), ...(p.tags || []).map((t) => [String(t), String(t)])],
     p: p.place ? [p.place.en, p.place.he || p.place.en] : null,

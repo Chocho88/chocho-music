@@ -67,6 +67,13 @@ Pictures on another host (Cloudflare R2, live for the trial since 2026-12-14)
 - `tools/media/set-r2-key.sh` + `tools/media/upload.sh` are the older rclone route with an R2 API key; not used, `rclone` is not installed.
 - Still open: a custom address on chocho.lol (not needed now that the Worker carries the load); the bigger photo set (about 1,700) waits for his external drive and the BeatLife photo session, then the export and the same upload. Uploading new pictures publishes them: his yes first.
 
+Photo batches (2026-12-14)
+- Batch 1 (Dazz, from his external drive): the photo session grew `selected_photos.json` to 986 and, at my request, gated the edits too: `beatlife/data/share/public_pool.json` (1,139 vetted ids) and `only_ids` in BeatLife's `beat_choices.yaml`, so the 112 edits use 1,096 photos, all vetted (checked here: 0 outside the pool). Before that fix the rebuilt edits drew on 2,946 photos, most of them never selected; those were not published. Lesson: after every bank change, check that every photo id in `clips/b/*.json` is in `public_pool.json` before uploading.
+- The pictures are no longer in git: `clips/p`, `clips/t`, `clips/a` are ignored (the bucket is their home; the export writes them locally only to upload them). `clips/b/*.json`, `clips/gallery.json` and `clips/index.json` stay in git. With `media_base` set, `build.js` lists gallery photos without needing the files locally.
+- Upload: `bash tools/media/upload-wrangler.sh --go` (only new or changed files); `ONLY_IDS=<file>` limits a run to listed picture ids. The bucket is never pruned, so old addresses keep working.
+- State: photos page 1,049 (63 published + 986 selected), 1,131 photo files and 1,203 anime clips in use. A second batch (Fuji / iPhone picks, about 800) needs another album from him.
+- All 112 files in BeatLife's `data/anime/sequences/` were rewritten on 2026-12-14 at 14:50 by another session (not the photo session; probably the anime one). Moods are the same, 137 clips are new; looked at them, same retro style.
+
 Open, waiting for him
 - His OK on the screenshots (`handoff/screens/`), then commit, push `redesign`, later merge to `main`.
 - Publishing the 577 personal photos and the 1,113 anime GIFs (other people's films) on the public site is his call; nothing is pushed.

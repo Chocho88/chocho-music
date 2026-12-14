@@ -6,6 +6,7 @@
 #   bash tools/media/upload-wrangler.sh --go       really uploads them (8 at a time)
 # It remembers what went up in ~/.config/chocho/r2-uploaded.txt (path, size, date), so a second run sends only new or changed files.
 # It does not delete anything from the bucket.
+# ONLY_IDS=/path/to/ids.txt limits a run to the pictures whose names are listed there (one id per line).
 set -u
 HERE="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$HERE" || exit 1
 BUCKET="${R2_BUCKET:-chocho-media}"
@@ -15,6 +16,7 @@ TODO="$(mktemp)"; trap 'rm -f "$TODO"' EXIT
 for d in p t a; do
   for f in clips/$d/*.jpg clips/$d/*.webp; do
     [ -f "$f" ] || continue
+    if [ -n "${ONLY_IDS:-}" ]; then n="$(basename "$f")"; grep -qxF "${n%.*}" "$ONLY_IDS" || continue; fi   # ONLY_IDS=<file with one picture id per line>: send only those
     line="$f $(stat -f '%z %m' "$f")"
     grep -qxF "$line" "$STATE" || echo "$f" >> "$TODO"
   done
