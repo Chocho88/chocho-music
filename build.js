@@ -10,6 +10,10 @@ import matter from 'gray-matter';
 const PREFIX = (process.env.PATH_PREFIX || '/').replace(/\/?$/, '/');
 const u = (p) => PREFIX + String(p).replace(/^\//, '');
 const OUT = '_site';
+// A trial copy under another path (for example chocho.lol/new/):  PATH_PREFIX=/new/ AUDIO_BASE=/ NOINDEX=1 node build.js
+// AUDIO_BASE: the beats are loaded from there and not copied again (the live site already serves them). NOINDEX: search engines are told to stay out.
+const AUDIO = process.env.AUDIO_BASE ? process.env.AUDIO_BASE.replace(/\/?$/, '/') : '';
+const NOINDEX = !!process.env.NOINDEX;
 const read = (f) => fs.readFileSync(f, 'utf8');
 const exists = (f) => fs.existsSync(f);
 const json = (f, d) => (exists(f) ? JSON.parse(read(f)) : d);
@@ -163,7 +167,7 @@ for (const d of demos) {
 }
 
 const DATA = {
-  prefix: PREFIX, media: MEDIA || PREFIX, produced: json('content/beats/produced.json', null), beats: tracks, photos, built, adam, projects, about, articles,
+  prefix: PREFIX, audio: AUDIO || PREFIX, media: MEDIA || PREFIX, produced: json('content/beats/produced.json', null), beats: tracks, photos, built, adam, projects, about, articles,
   x: Object.fromEntries(pages.filter((p) => p.access !== 'claude').map((p) => [p.slug, p.title_en || p.slug])),
   clips: Object.keys(clipsIndex).length > 0,
 };
@@ -180,13 +184,13 @@ const stamp = crypto.createHash('sha1').update(read('site/app.js') + read('site/
 for (const r of ROUTES) {
   const title = r ? `${articles[r]?.en || TITLES[r]} - Chocho` : 'Chocho';
   write(r ? `${r}/index.html` : 'index.html', template
-    .replaceAll('{{PREFIX}}', PREFIX).replaceAll('{{V}}', stamp)
+    .replaceAll('{{PREFIX}}', PREFIX).replaceAll('{{V}}', stamp).replace('{{ROBOTS}}', NOINDEX ? '<meta name="robots" content="noindex, nofollow">' : '')
     .replace('{{TITLE}}', esc(title)).replace('{{ROUTE}}', r)
     .replace('{{DESC}}', esc(json('content/site.json', {}).description || ''))
     .replace('/*CHO*/', () => CHO).replace('/*DATA*/', () => inline(DATA)).replace('/*LINE*/', () => inline(LINE)));
 }
 write('404.html', template
-  .replaceAll('{{PREFIX}}', PREFIX).replaceAll('{{V}}', stamp).replace('{{TITLE}}', 'Chocho').replace('{{ROUTE}}', '').replace('{{DESC}}', '')
+  .replaceAll('{{PREFIX}}', PREFIX).replaceAll('{{V}}', stamp).replace('{{ROBOTS}}', NOINDEX ? '<meta name="robots" content="noindex, nofollow">' : '').replace('{{TITLE}}', 'Chocho').replace('{{ROUTE}}', '').replace('{{DESC}}', '')
   .replace('/*CHO*/', () => CHO).replace('/*DATA*/', () => inline(DATA)).replace('/*LINE*/', () => inline(LINE)));
 
 /* ---------- old addresses keep working ---------- */
@@ -239,7 +243,7 @@ if (exists('content/photos/img')) fs.cpSync('content/photos/img', path.join(OUT,
 for (const d of demos) for (const f of ['demo.mp4', 'poster.jpg']) if (exists(`content/demos/${d.dir}/${f}`)) { fs.mkdirSync(path.join(OUT, 'demos', d.slug), { recursive: true }); fs.copyFileSync(`content/demos/${d.dir}/${f}`, path.join(OUT, 'demos', d.slug, f)); }
 if (exists('clips')) fs.cpSync('clips', path.join(OUT, 'clips'), { recursive: true, filter: (src) => !(MEDIA && /clips\/(p|t|a)(\/|$)/.test(src.replace(/\\/g, '/'))) });
 for (const f of fs.readdirSync('.')) {
-  if (/\.(mp3|m4a|png|jpe?g|webp)$/i.test(f)) fs.copyFileSync(f, path.join(OUT, f));
+  if (/\.(mp3|m4a|png|jpe?g|webp)$/i.test(f) && !(AUDIO && /\.(mp3|m4a)$/i.test(f))) fs.copyFileSync(f, path.join(OUT, f));
 }
 if (exists('CNAME')) fs.copyFileSync('CNAME', path.join(OUT, 'CNAME'));
 

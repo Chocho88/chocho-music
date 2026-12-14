@@ -243,7 +243,7 @@ function gridOf(i) {
   const b = B[i]; if (!b || !b.v || b.g || b.gp) return;
   b.gp = fetch(u('clips/b/' + encodeURIComponent(b.id) + '.json')).then(r => r.ok ? r.json() : null).then(d => { if (d && d.g && d.g.length > 8) b.g = d }).catch(() => { })
 }
-function load(i) { cur = i; audio.src = u(encodeURIComponent(B[i].f)); $('#plTitle').textContent = B[i].t; if (!player.classList.contains('show')) { player.classList.add('show'); miniPlace(false) } markBeat(); gridOf(i); XY.phKey = XY.anKey = null; XY.phShown = ''; XY.anF = -1 }
+function load(i) { cur = i; audio.src = D.audio + encodeURIComponent(B[i].f); $('#plTitle').textContent = B[i].t; if (!player.classList.contains('show')) { player.classList.add('show'); miniPlace(false) } markBeat(); gridOf(i); XY.phKey = XY.anKey = null; XY.phShown = ''; XY.anF = -1 }
 function play(i) { if (i !== cur) load(i); return audio.play().catch(() => { }) }
 // the player's own order of the beats: shuffled anew on every visit. The dial shows this order and "next" follows it.
 const ORD = B.map((_, i) => i); for (let i = ORD.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[ORD[i], ORD[j]] = [ORD[j], ORD[i]] }

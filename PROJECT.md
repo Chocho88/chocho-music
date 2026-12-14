@@ -14,6 +14,13 @@ Music portfolio site ("ChoHog") for chocho.lol. Beats, projects, productions, ph
 ## Redesign "quiet with magic" (branch `redesign`, started 2026-12-13 — NOT live, waiting for his OK)
 Brief and scope: `handoff/SPEC.md`, prototype `handoff/prototype/`. Working copy on this Mac: `~/Desktop/chocho claudet/chocho-music-redesign` (git worktree on `redesign`). `main` and the live site are untouched. **Do not push to `main` or deploy until he approves the screenshots** (this overrides the standing push approval below, for the redesign only). Nothing of the redesign is committed yet.
 
+On trial at https://chocho.lol/new/ (2026-12-14, his choice: "כתובת נסתרת")
+- He asked to have the redesign on his domain to play with it and chose the hidden address over replacing the live site. The live site at chocho.lol is still the old one, built from `main`.
+- How: `.github/workflows/build.yml` (the same file on `main` and on `redesign`) builds the live site from `main`, then checks out `redesign` and builds it with `PATH_PREFIX=/new/ AUDIO_BASE=/ NOINDEX=1` into `_site/new`. `AUDIO_BASE=/` makes the trial copy play the beats from the live site and not copy them again (otherwise the two sites together pass GitHub Pages' 1 GB); `NOINDEX=1` adds a "stay out" tag for search engines. If the trial part fails, the live site is still published.
+- The workflow only runs on a push to `main` (or by hand). **After pushing `redesign`, run it:** `gh workflow run gardener --ref main`. GitHub Pages may show the old copy for up to 10 minutes.
+- Not linked from anywhere and not indexed, but anyone with the address can open it, and the `redesign` branch (with his photos, the anime clips and the demo videos) is in the public repo.
+- When he approves the redesign for real: merge `redesign` into `main`, and take the trial steps out of the workflow.
+
 What it is
 - One page shell `site/template.html` + `site/app.js` + `site/style.css`, written by `build.js` at every route (`/`, `/player/`, `/music/`, `/built/`, `/photos/`, `/projects/`, `/about/`, `/artlist/`), so each opens directly and the app moves between them with the History API (no reload, music keeps playing). Data is inlined as `window.D`.
 - Home: line logo, play dot, language switch, "i make things", and the index words. **Since 2026-12-14 (his words: "בוא נוריד את עמוד הקליפים מהעמוד הראשי, וגם את מוזיקה, במקומם תכניס נגן player"): the index is Player / נגן, Things I built, Photos, Sound projects, About.** Music and Clips are one thing now.
