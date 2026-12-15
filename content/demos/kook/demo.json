@@ -9,7 +9,7 @@
   "line_he": "כמו לבשל יחד עם מי שהמציא את המתכון, בשיחה קולית פתוחה. וגם שומר את כל המתכונים שאהבת מכל פלטפורמה, עם שיתוף, רשימת קניות ועוד.",
   "w": 720,
   "h": 1280,
-  "seconds": 27.2,
+  "seconds": 20.3,
   "steps": [
     {
       "t": 0,
@@ -17,27 +17,22 @@
       "he": "כל המתכונים שאהבת, מכל פלטפורמה, שמורים במקום אחד."
     },
     {
-      "t": 2.7,
-      "en": "each one is a clean page. change the servings, copy a shopping list, share it with a link.",
-      "he": "כל אחד מהם הוא עמוד נקי. משנים מספר מנות, מעתיקים רשימת קניות, משתפים בלינק."
+      "t": 1.6,
+      "en": "open one: a clean page, easy to share, with a shopping list.",
+      "he": "פותחים אחד: עמוד נקי, נוח לשיתוף, עם רשימת קניות."
     },
     {
-      "t": 8.3,
-      "en": "then you cook. one step at a time, in big letters, with a timer for every step that needs one.",
-      "he": "ואז מבשלים. שלב אחד בכל פעם, באותיות גדולות, עם טיימר לכל שלב שצריך."
+      "t": 3.3,
+      "en": "then you cook. one step at a time, in big letters, with a timer when a step needs one.",
+      "he": "ואז מבשלים. שלב אחד בכל פעם, באותיות גדולות, עם טיימר כשהשלב צריך."
     },
     {
-      "t": 15.0,
-      "en": "the chef is with you the whole way. it's like cooking together with whoever invented the recipe, on an open voice call.",
-      "he": "השף איתך לאורך כל הדרך. זה כמו לבשל ביחד עם מי שהמציא את המתכון, בשיחה קולית פתוחה."
+      "t": 9.6,
+      "en": "the chef is with you the whole way, like cooking together with whoever invented the recipe on an open voice call. say hey chef and just talk.",
+      "he": "השף איתך לאורך כל הדרך, כמו לבשל ביחד עם מי שהמציא את המתכון בשיחה קולית פתוחה. אומרים היי שף ופשוט מדברים."
     },
     {
-      "t": 18.4,
-      "en": "say hey chef and just talk. ask a question, or say next and it reads you the next step.",
-      "he": "אומרים היי שף ופשוט מדברים. שואלים שאלה, או אומרים הבא והוא מקריא את השלב הבא."
-    },
-    {
-      "t": 23.8,
+      "t": 17.3,
       "en": "at the end, snap your dish and send the recipe to whoever you want.",
       "he": "בסוף מצלמים את המנה ושולחים את המתכון למי שרוצים."
     }
