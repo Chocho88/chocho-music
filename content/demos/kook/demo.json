@@ -1,0 +1,45 @@
+{
+  "slug": "kook",
+  "order": 0,
+  "replaces": "KooK",
+  "url": "https://kook-neon.vercel.app/",
+  "title_en": "KooK",
+  "title_he": "KooK",
+  "line_en": "",
+  "line_he": "",
+  "w": 720,
+  "h": 1280,
+  "seconds": 30.8,
+  "steps": [
+    {
+      "t": 0,
+      "en": "paste a link from instagram, tiktok or a recipe site. it reads the post and the video and writes a clean recipe.",
+      "he": "מדביקים לינק מאינסטגרם, טיקטוק או אתר מתכונים. האפליקציה קוראת את הפוסט ואת הסרטון וכותבת מתכון מסודר."
+    },
+    {
+      "t": 4.5,
+      "en": "every recipe is saved in your library. open one and it's a clean page: time, servings, ingredients.",
+      "he": "כל מתכון נשמר בספרייה. פותחים אחד ומקבלים עמוד נקי: זמן, מנות, מרכיבים."
+    },
+    {
+      "t": 9.8,
+      "en": "add servings and every amount follows. tick what you already have at home.",
+      "he": "מוסיפים מנות וכל הכמויות מתעדכנות. מסמנים מה שכבר יש בבית."
+    },
+    {
+      "t": 14.1,
+      "en": "cook mode shows one step at a time, in big letters. tick off each action. a step that names a time gets its own timer.",
+      "he": "במצב בישול רואים שלב אחד בכל פעם, באותיות גדולות. מסמנים כל פעולה שנגמרה. שלב שכתוב בו זמן מקבל טיימר משלו."
+    },
+    {
+      "t": 22.5,
+      "en": "the chef is one tap away. tell him what's missing, or just say hey chef.",
+      "he": "השף במרחק נגיעה. כותבים לו מה חסר, או פשוט אומרים היי שף."
+    },
+    {
+      "t": 26.1,
+      "en": "step after step to the end. then snap your dish and share the recipe.",
+      "he": "שלב אחרי שלב עד הסוף. ואז מצלמים את המנה ומשתפים את המתכון."
+    }
+  ]
+}

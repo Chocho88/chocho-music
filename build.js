@@ -35,7 +35,7 @@ function loadMd(dir) {
     const [en, he] = content.split(/<!--\s*he\s*-->/);
     return {
       slug: data.slug || path.basename(f, '.md'), title: data.title || path.basename(f, '.md'), titleHe: data.title_he || null,
-      date: data.date ? new Date(data.date) : null, order: data.order ?? 999, publish: data.publish !== false,
+      date: data.date ? new Date(data.date) : null, order: data.order ?? 999, publish: data.publish !== false, short: data.short || '', shortHe: data.short_he || '',
       body: (en || '').trim(), bodyHe: he ? he.trim() : null,
     };
   }).filter((n) => n.publish);
@@ -75,18 +75,21 @@ const tracks = beats.tracks.map((t, i) => ({
 // photos: the ones he published through the publish app, then the selected photos that BeatLife hands over (clips/gallery.json).
 // u = full picture, t = small picture, g = tags (subject), p = place [en, he], c = camera, y = year
 const cap = (s) => String(s).trim().replace(/^./, (c) => c.toUpperCase());
+// content/photos/places.json: the place word shown for each automatic place name ([English, Hebrew]), or null for no word. A name that is not listed is shown as it arrives.
+const PLACES = json('content/photos/places.json', {}).places || {};
+const placeOf = (en, he) => { if (!en) return null; if (en in PLACES) return PLACES[en] ? [PLACES[en][0], PLACES[en][1] || PLACES[en][0]] : null; return [en, he || en]; };
 const THEME_HE = { street: 'רחוב', nature: 'טבע', architecture: 'ארכיטקטורה', sea: 'ים', home: 'בית', sky: 'שמיים', stage: 'במה', night: 'לילה' };
 const photos = [
   ...photosIn.filter((p) => exists(`content/photos/img/${p.file}`)).map((p) => {
     const th = exists(`content/photos/img/thumb-${p.file}`) ? `thumb-${p.file}` : p.file;
     const place = p.loc ? cap(p.loc.split(',').pop()) : null;
     return { u: `photos/img/${p.file}`, t: `photos/img/${th}`, ...imageSize(`content/photos/img/${th}`),
-      g: (p.tags || []).map((t) => [String(t), String(t)]), p: place ? [place, place] : null, c: null, y: p.date ? +String(p.date).slice(0, 4) : null };
+      g: (p.tags || []).map((t) => [String(t), String(t)]), p: placeOf(place), c: null, y: p.date ? +String(p.date).slice(0, 4) : null, r: typeof p.rating === 'number' ? p.rating : null };
   }),
   ...json('clips/gallery.json', []).filter((p) => MEDIA || exists(`clips/p/${p.id}.jpg`)).map((p) => ({   // with another picture host the files are not in the repo
     u: `clips/p/${p.id}.jpg`, t: `clips/t/${p.id}.jpg`, w: p.w, h: p.h,
     g: [...(p.theme ? [[p.theme, THEME_HE[p.theme] || p.theme]] : []), ...(p.tags || []).map((t) => [String(t), String(t)])],
-    p: p.place ? [p.place.en, p.place.he || p.place.en] : null,
+    p: p.place ? placeOf(p.place.en, p.place.he) : null, r: typeof p.rating === 'number' ? p.rating : null,
     c: p.camera ? (/^dazz/i.test(p.camera) ? 'Dazz' : p.camera) : null, y: p.date ? +String(p.date).slice(0, 4) : null,
   })),
 ];
@@ -101,8 +104,10 @@ const pageRow = (p) => ({
   ...(p.access === 'claude' ? { url: p.url, ext: 1 } : { x: p.slug }),
 });
 
+const moreImgs = (img) => { if (!img) return []; const base = img.replace(/\.[^.]+$/, ''); const out = []; for (let i = 1; i <= 9; i++) if (exists(`content/ai/img/${base}-${i}.jpg`)) out.push(u(`ai/img/${base}-${i}.jpg`)); return out; };
 const built = [
   ...ai.map((a) => ({
+    imgs: moreImgs(a.img),
     en: a.title, he: a.title_he || a.title, den: a.desc || '', dhe: a.desc_he || a.desc || '',
     img: a.img ? u(`ai/img/${a.img}`) : null,
     url: a.internal ? u(a.url) : a.url, ext: a.internal ? 0 : 1,
@@ -117,15 +122,17 @@ const demos = (exists('content/demos') ? fs.readdirSync('content/demos') : [])
   .map((d) => ({ dir: d, ...json(`content/demos/${d}/demo.json`, {}) })).map((d) => ({ ...d, slug: d.slug || d.dir }))
   .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 for (const d of demos) {
-  built.push({ en: d.title_en, he: d.title_he || d.title_en, den: d.line_en || '', dhe: d.line_he || d.line_en || '',
-    img: exists(`content/demos/${d.dir}/poster.jpg`) ? u(`demos/${d.slug}/poster.jpg`) : null, url: u(`${d.slug}/`), ext: 0, art: d.slug });
+  const row = { en: d.title_en, he: d.title_he || d.title_en, den: d.line_en || '', dhe: d.line_he || d.line_en || '',
+    img: exists(`content/demos/${d.dir}/poster.jpg`) ? u(`demos/${d.slug}/poster.jpg`) : null, url: u(`${d.slug}/`), ext: 0, art: d.slug };
+  const at = d.replaces ? built.findIndex((r) => r.en === d.replaces) : -1;      // "replaces": the title of a row in ai.json that this demo takes over
+  if (at >= 0) { if (!row.den) { row.den = built[at].den; row.dhe = built[at].dhe; } built[at] = row; } else built.push(row);
 }
 
 const ytOf = (md) => (md.match(/\{\{yt\s+([\w-]+)\}\}/) || [])[1];
 const artlistMd = pagesMd.find((p) => p.slug === 'artlist');
 const projects = [
-  ...projectsMd.map((p) => ({ en: p.title, he: p.titleHe || p.title, date: p.date, url: ytOf(p.body) ? `https://www.youtube.com/watch?v=${ytOf(p.body)}` : null, ext: 1 })),
-  ...(artlistMd ? [{ en: artlistMd.title, he: artlistMd.titleHe || artlistMd.title, date: artlistMd.date, url: u('artlist/'), ext: 0, art: 'artlist' }] : []),
+  ...projectsMd.map((p) => ({ en: p.title, he: p.titleHe || p.title, den: p.short, dhe: p.shortHe || p.short, date: p.date, url: ytOf(p.body) ? `https://www.youtube.com/watch?v=${ytOf(p.body)}` : null, ext: 1 })),
+  ...(artlistMd ? [{ en: artlistMd.title, he: artlistMd.titleHe || artlistMd.title, den: artlistMd.short, dhe: artlistMd.shortHe || artlistMd.short, date: artlistMd.date, url: u('artlist/'), ext: 0, art: 'artlist' }] : []),
 ].filter((p) => p.url).sort((a, b) => (b.date || 0) - (a.date || 0))
   .map(({ date, ...p }) => ({ ...p, y: date ? date.getUTCFullYear() : null }));
 
@@ -163,7 +170,8 @@ if (artlistMd) {
 
 for (const d of demos) {
   articles[d.slug] = { en: d.title_en, he: d.title_he || d.title_en, back: 'built',
-    demo: { src: u(`demos/${d.slug}/demo.mp4`), poster: exists(`content/demos/${d.dir}/poster.jpg`) ? u(`demos/${d.slug}/poster.jpg`) : '', w: d.w || 1280, h: d.h || 800, steps: d.steps || [] } };
+    demo: { src: u(`demos/${d.slug}/demo.mp4`), poster: exists(`content/demos/${d.dir}/poster.jpg`) ? u(`demos/${d.slug}/poster.jpg`) : '', w: d.w || 1280, h: d.h || 800, steps: d.steps || [],
+      en: d.line_en || '', he: d.line_he || d.line_en || '', url: d.url || '' } };
 }
 
 const DATA = {
@@ -228,7 +236,7 @@ for (const p of pages) {
   if (ROUTES.includes(p.slug) || ['ai', 'clips', 'covers', 'fonts', 'publish', 'photos', 'artlist', 'garden', 'notes'].includes(p.slug)) { console.warn('page slug is taken, skipped:', p.slug); continue; }
   if (p.access === 'claude') { if (p.url) write(`${p.slug}/index.html`, redirect(p.url)); continue; }
   if (!p.file || !exists(p.file)) { console.warn('page file missing, skipped:', p.slug); continue; }
-  const html = read(p.file);
+  const html = read(p.file).replace(/(["'(])\/fonts\//g, `$1${PREFIX}fonts/`);   // his pages load the site's fonts from /fonts/: follow the path prefix
   if (p.access === 'password') {
     if (!PASSWORDS[p.slug]) { console.warn('no password given for', p.slug, '- not built'); continue; }
     write(`${p.slug}/index.html`, locked(html, PASSWORDS[p.slug], p.title_en || p.slug));

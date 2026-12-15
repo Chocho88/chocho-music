@@ -38,7 +38,7 @@ const SEC = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
 const ART = D.articles || {};
 // the list of all beats is a page of the player (opened from the title in the player pill); it carries the player's name
 const pageOf = id => SEC[id] && id !== 'player' ? SEC[id] : ART[id] || (id === 'music' ? SEC.player : null);
-const pageRows = list => list.map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? u(r.x + '/') : r.url, ext: r.ext, x: r.x, art: r.art, peek: r.img }));
+const pageRows = list => list.map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? u(r.x + '/') : r.url, ext: r.ext, x: r.x, art: r.art, peek: r.imgs && r.imgs.length ? r.imgs[0] : r.img, peeks: r.imgs && r.imgs.length > 1 ? r.imgs : null }));
 const ROWS = {
   music: full => (full ? B : B.slice(0, 10)).map((b, i) => ({ t: b.t, m: [b.y, fmt(b.d)].filter(Boolean).join(' · '), beat: i, peek: b.c ? u(b.c) : null })),
   built: () => pageRows(D.built), adam: () => pageRows(D.adam),
@@ -49,7 +49,7 @@ function rows(id, full) {
     const tag = r.href ? 'a' : 'button';
     const at = r.href ? `href="${esc(r.href)}"${r.ext ? ' target="_blank" rel="noopener"' : ''}${r.x ? ` data-x="${esc(r.x)}"` : ''}${r.art ? ` data-go="${esc(r.art)}"` : ''}` : `data-beat="${r.beat}"`;
     const tx = r.t != null ? `data-t="${esc(r.t)}"` : bi(r.en, r.he);
-    return `<${tag} class="li" ${at} ${r.peek ? `data-peek="${esc(r.peek)}"` : ''} style="--n:${Math.min(i, 14)}"><span class="lt lv" ${tx} data-d0="${60 + Math.min(i, 16) * 38}"></span>${r.m ? `<span class="lm">${r.m}</span>` : ''}${full && r.den ? `<span class="ld" ${bi(r.den, r.dhe)}></span>` : ''}</${tag}>`
+    return `<${tag} class="li" ${at} ${r.peek ? `data-peek="${esc(r.peek)}"` : ''}${r.peeks ? ` data-peeks="${esc(r.peeks.join('|'))}"` : ''} style="--n:${Math.min(i, 14)}"><span class="lt lv" ${tx} data-d0="${60 + Math.min(i, 16) * 38}"></span>${r.m ? `<span class="lm">${r.m}</span>` : ''}${full && r.den ? `<span class="ld" ${bi(r.den, r.dhe)}></span>` : ''}</${tag}>`
   }).join('') + '</div>'
 }
 const pim = (p, th) => { const f = th ? p.t : p.u; return (/^clips\/[pta]\//.test(f) ? D.media : PRE) + f.split('/').map(encodeURIComponent).join('/') };
@@ -63,10 +63,17 @@ function tagRows() {
   return row('g', count(p => p.g), 16) + row('p', count(p => p.p ? [p.p] : []), 12) + row('c', count(p => p.c ? [[p.c, p.c]] : []), 6)
     + row('y', count(p => p.y ? [[p.y, String(p.y)]] : []).sort((a, b) => b[0][0] - a[0][0]), 12)
 }
+const PORD = P.map((p, i) => [i, (p.r == null ? .5 : p.r) + Math.random() * .35]).sort((a, b) => b[1] - a[1]).map(x => x[0]);   // rating (0..1) plus luck
 function grid() {
-  PV = P.map((_, i) => i).filter(i => pMatch(P[i]));
-  return PV.map((i, n) => `<button data-photo="${i}" aria-label="Photo ${n + 1}" style="--n:${Math.min(n, 14)}"><img src="${pim(P[i], 1)}" width="${P[i].w}" height="${P[i].h}" alt="" loading="lazy" decoding="async"></button>`).join('')
+  PV = PORD.filter(i => pMatch(P[i]));
+  const W = Math.min(innerWidth, 1720) - 16, n = Math.max(2, Math.min(8, Math.round(W / (innerWidth < 700 ? 124 : 214)))), cols = Array.from({ length: n }, () => ({ h: 0, html: '' }));
+  PV.forEach((i, k) => {       // each photo goes to the column that is shortest so far
+    let c = cols[0]; for (const x of cols) if (x.h < c.h - 1e-6) c = x; c.h += P[i].h / P[i].w;
+    c.html += `<button data-photo="${i}" aria-label="Photo ${k + 1}" style="--n:${Math.min(k, 20)}"><img src="${pim(P[i], 1)}" width="${P[i].w}" height="${P[i].h}" alt="" loading="lazy" decoding="async"></button>`
+  });
+  return cols.map(c => `<div class="mcol">${c.html}</div>`).join('')
 }
+let gridW = innerWidth; addEventListener('resize', () => { const g = $('#pgrid'); if (g && Math.abs(innerWidth - gridW) > 60) { gridW = innerWidth; g.innerHTML = grid() } });
 document.addEventListener('click', e => {
   const b = e.target.closest('.tg'); if (!b) return; const k = b.dataset.k, v = k === 'y' ? +b.dataset.v : b.dataset.v;
   PF[k] = PF[k] === v ? null : v; const tg = $('#ptags'), g = $('#pgrid'); if (!tg || !g) return;
@@ -74,8 +81,8 @@ document.addEventListener('click', e => {
 });
 // a demo: a short silent video of the thing running on sample data; the lines beside it follow the video, and a line jumps the video to its moment
 function demoView(d) {
-  return `<div class="demo${d.h > d.w ? ' tall' : ''}"><button class="dv" id="demoV" aria-label="Play" style="aspect-ratio:${d.w}/${d.h}"><video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ''} muted playsinline loop autoplay preload="metadata"></video></button>
-  <ol class="steps" id="demoS">${d.steps.map((st, i) => `<li><button class="st" data-t="${+st.t || 0}" ${bi(st.en, st.he || st.en)} style="--n:${i}"></button></li>`).join('')}</ol></div>`
+  return `${d.en ? `<p class="dl" ${bi(d.en, d.he || d.en)}></p>` : ''}<div class="demo${d.h > d.w ? ' tall' : ''}"><button class="dv" id="demoV" aria-label="Play" style="aspect-ratio:${d.w}/${d.h}"><video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ''} muted playsinline loop autoplay preload="metadata"></video></button>
+  <ol class="steps" id="demoS">${d.steps.map((st, i) => `<li><button class="st" data-t="${+st.t || 0}" ${bi(st.en, st.he || st.en)} style="--n:${i}"></button></li>`).join('')}${d.url ? `<li><a class="dlink" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a></li>` : ''}</ol></div>`
 }
 function demoInit() {
   const b = $('#demoV'), v = b && $('video', b), list = $('#demoS'); if (!v) return; const st = $$('.st', list);
@@ -199,7 +206,7 @@ function renderSheet() {
 }
 function openSheet(id) {
   if (openId === id) return; const first = !openId; openId = id; renderSheet();
-  sheet.hidden = false; sheet.scrollTop = 0; home.inert = true; peekOff(); if (first) reveal(sheet);
+  sheet.dataset.id = id; sheet.hidden = false; sheet.scrollTop = 0; home.inert = true; peekOff(); if (first) reveal(sheet);
   focusOn($('#back'));
 }
 function closeSheet(now) {
@@ -315,11 +322,12 @@ if (!calm && cho) setInterval(() => { if (!mark.classList.contains('cho') || bea
 
 /* ---------- peek image for rows that have one ---------- */
 const peek = $('#peek'), peekImg = $('img', peek); let peekOn = false, px = 0, py = 0, pr = 0;
-function peekOff() { peekOn = false; peek.classList.remove('on') }
+let peekLi = null, peekT = 0;
+function peekOff() { peekOn = false; peekLi = null; clearInterval(peekT); peek.classList.remove('on') }
 if (fine) {
   document.addEventListener('pointerover', e => {
     const li = e.target.closest && e.target.closest('[data-peek]');
-    if (li) { if (peekImg.getAttribute('src') !== li.dataset.peek) peekImg.src = li.dataset.peek; if (!peekOn) { px = mx; py = my } peekOn = true; peek.classList.add('on') } else if (peekOn) peekOff()
+    if (li) { if (li !== peekLi) { peekLi = li; clearInterval(peekT); const list = li.dataset.peeks ? li.dataset.peeks.split('|') : [li.dataset.peek]; let k = 0; peekImg.src = list[0]; if (list.length > 1) { list.forEach(u2 => { new Image().src = u2 }); peekT = setInterval(() => { k = (k + 1) % list.length; peekImg.src = list[k] }, calm ? 2600 : 1300) } } if (!peekOn) { px = mx; py = my } peekOn = true; peek.classList.add('on') } else if (peekOn) peekOff()
   })
 }
 
@@ -453,6 +461,21 @@ function drawClip(T, sheet, cw, f) {
 }
 const hash = n => { let x = (n | 0) * 2654435761 >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; return (x ^ x >>> 13) >>> 0 };
 function xyAnime(G, pos, rate, bpm, T = TA) {
+  const V = G.an.v && G.an.v[rate];
+  if (V && V[0].length) {      // BeatLife's cut for this rate: V[0] = the second each cut starts, V[1] = which clip. No deck, so nothing repeats that BeatLife did not repeat.
+    const C = G.an.clips, ts = V[0], tm = cur >= 0 && !audio.paused ? audio.currentTime + LEAD : pos * 60 / bpm;
+    let lo = 0, hi = ts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ts[m] <= tm) lo = m; else hi = m - 1 }
+    const key = 'v' + rate + ':' + lo;
+    if (key !== XY.anKey) {
+      const want = C[V[1][lo]], sh = pic(aSheet(want[0]), 'a');
+      if (ok(sh) || !XY.an) { XY.anKey = key; XY.an = { clip: want, t0: ts[lo] }; XY.anF = -1; for (let k = 1; k <= 6 && lo + k < ts.length; k++) pic(aSheet(C[V[1][lo + k]][0]), 'a') }
+    }
+    const A = XY.an; if (!A) return; const sheet = pic(aSheet(A.clip[0]), 'a'); if (!ok(sheet)) return;
+    const n = A.clip[1]; let f = Math.max(0, Math.floor((tm - (A.t0 == null ? tm : A.t0)) * 10));
+    if (n > 1) { const per = 2 * (n - 1), k = f % per; f = k < n ? k : per - k } else f = 0;
+    const tag = (T.mini ? 'm' : '') + A.clip[0] + ':' + f; if (tag !== XY.anF) { XY.anF = tag; drawClip(T, sheet, A.clip[2], calm ? 0 : f) }
+    return
+  }
   // in order through the deck; at 1/16 random, but inside a small window that moves along the deck, so the pictures are already loaded
   const C = G.an.clips, L = C.length, c = Math.floor((pos - G.q0) / rate), mod = k => ((k % L) + L) % L;
   const at = k => C[rate <= .25 ? mod(Math.floor(k / 32) * 4 + hash(k) % Math.min(10, L)) : mod(k)];

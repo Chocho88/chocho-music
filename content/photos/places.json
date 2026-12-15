@@ -1,0 +1,274 @@
+{
+ "_note": "Place words for the photos page. Key: the place name as it arrives (the automatic lookup in clips/gallery.json, or the last part of loc in photos.json). Value: [English, Hebrew] as shown in the filter row, or null for no place word. Neighbourhoods fold into their city, small places in Israel into North / Center / South, other small places into their country. Chocho left the choice to Claude on 2026-12-14 ('טפל בזה שיהיה הגיוני ולא להעמיס סתם'). Four names were placed from the photo coordinates by the BeatLife photo session on 2026-12-14 (Kinneret shore and Gilboa to North, Lahav to South, Al Jīzah is near Amman so Jordan). Majengo stays null: its latitude is exactly 0, which looks like a broken GPS reading. A name that is not in this map should be shown as it arrives.",
+ "places": {
+  "Tel Aviv": [
+   "Tel Aviv",
+   "תל אביב"
+  ],
+  "Jaffa": [
+   "Jaffa",
+   "יפו"
+  ],
+  "Haifa": [
+   "Haifa",
+   "חיפה"
+  ],
+  "Berlin": [
+   "Berlin",
+   "ברלין"
+  ],
+  "Treptow": [
+   "Berlin",
+   "ברלין"
+  ],
+  "Barcelona": [
+   "Barcelona",
+   "ברצלונה"
+  ],
+  "New York City": [
+   "New York",
+   "ניו יורק"
+  ],
+  "New York": [
+   "New York",
+   "ניו יורק"
+  ],
+  "Manhattan": [
+   "New York",
+   "ניו יורק"
+  ],
+  "Greenpoint": [
+   "New York",
+   "ניו יורק"
+  ],
+  "Williamsburg": [
+   "New York",
+   "ניו יורק"
+  ],
+  "Beacon": [
+   "New York",
+   "ניו יורק"
+  ],
+  "Athens": [
+   "Athens",
+   "אתונה"
+  ],
+  "Gázi": [
+   "Athens",
+   "אתונה"
+  ],
+  "Koskinoù": [
+   "Rhodes",
+   "רודוס"
+  ],
+  "Rhodes": [
+   "Rhodes",
+   "רודוס"
+  ],
+  "Trachóni": [
+   "Cyprus",
+   "קפריסין"
+  ],
+  "Limassol": [
+   "Cyprus",
+   "קפריסין"
+  ],
+  "Kyoto": [
+   "Kyoto",
+   "קיוטו"
+  ],
+  "Hakone": [
+   "Japan",
+   "יפן"
+  ],
+  "Asakusa": [
+   "Japan",
+   "יפן"
+  ],
+  "Tokyo": [
+   "Japan",
+   "יפן"
+  ],
+  "Odawara": [
+   "Japan",
+   "יפן"
+  ],
+  "Osaka": [
+   "Japan",
+   "יפן"
+  ],
+  "Taormina": [
+   "Italy",
+   "איטליה"
+  ],
+  "Palermo": [
+   "Italy",
+   "איטליה"
+  ],
+  "Cefalù": [
+   "Italy",
+   "איטליה"
+  ],
+  "Catania": [
+   "Italy",
+   "איטליה"
+  ],
+  "Castellammare del Golfo": [
+   "Italy",
+   "איטליה"
+  ],
+  "Passignano sul Trasimeno": [
+   "Italy",
+   "איטליה"
+  ],
+  "Camucia-Monsigliolo": [
+   "Italy",
+   "איטליה"
+  ],
+  "Quận Ba": [
+   "Vietnam",
+   "וייטנאם"
+  ],
+  "Quận Bốn": [
+   "Vietnam",
+   "וייטנאם"
+  ],
+  "Ko Pha Ngan": [
+   "Thailand",
+   "תאילנד"
+  ],
+  "Pai": [
+   "Thailand",
+   "תאילנד"
+  ],
+  "Netanya": [
+   "Center",
+   "מרכז"
+  ],
+  "Kiryat Ono": [
+   "Center",
+   "מרכז"
+  ],
+  "Herzliya Pituah": [
+   "Center",
+   "מרכז"
+  ],
+  "Ramat HaSharon": [
+   "Center",
+   "מרכז"
+  ],
+  "Ra'anana": [
+   "Center",
+   "מרכז"
+  ],
+  "Sdot Yam": [
+   "Center",
+   "מרכז"
+  ],
+  "Azor": [
+   "Center",
+   "מרכז"
+  ],
+  "Ramat Gan": [
+   "Center",
+   "מרכז"
+  ],
+  "H̱ulda": [
+   "Center",
+   "מרכז"
+  ],
+  "Shefayim": [
+   "Center",
+   "מרכז"
+  ],
+  "Sha‘alvim": [
+   "Center",
+   "מרכז"
+  ],
+  "Qiryat HaYovel": [
+   "Center",
+   "מרכז"
+  ],
+  "Bet HaShitta": [
+   "North",
+   "צפון"
+  ],
+  "Migdal": [
+   "North",
+   "צפון"
+  ],
+  "Yoqne‘am ‘Illit": [
+   "North",
+   "צפון"
+  ],
+  "Nā‘ūra": [
+   "North",
+   "צפון"
+  ],
+  "Kafr Miṣr": [
+   "North",
+   "צפון"
+  ],
+  "Gan Ner": [
+   "North",
+   "צפון"
+  ],
+  "Maghār": [
+   "North",
+   "צפון"
+  ],
+  "Bet She’an": [
+   "North",
+   "צפון"
+  ],
+  "Kfar Tavor": [
+   "North",
+   "צפון"
+  ],
+  "Afiqim": [
+   "North",
+   "צפון"
+  ],
+  "Acre": [
+   "North",
+   "צפון"
+  ],
+  "Matsuva": [
+   "North",
+   "צפון"
+  ],
+  "Yanuah Jat": [
+   "North",
+   "צפון"
+  ],
+  "Eilat": [
+   "South",
+   "דרום"
+  ],
+  "‘En Boqeq": [
+   "South",
+   "דרום"
+  ],
+  "Midreshet Ben-Gurion": [
+   "South",
+   "דרום"
+  ],
+  "Majengo": null,
+  "Al Jīzah": [
+   "Jordan",
+   "ירדן"
+  ],
+  "Al Buţayḩah": [
+   "North",
+   "צפון"
+  ],
+  "Ar Ramāḑīn": [
+   "South",
+   "דרום"
+  ],
+  "Faqqū‘ah": [
+   "North",
+   "צפון"
+  ]
+ }
+}

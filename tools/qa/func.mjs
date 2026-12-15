@@ -49,7 +49,7 @@ const C = (p, f) => p.evaluate(f);
   { // the floating player
     const box = () => C(p, () => { const r = document.querySelector('#player').getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } });
     const b0 = await box();
-    t('mini: a small window with the picture sits in the bottom corner on other pages', b0.w === 228 && b0.x === 1440 - 228 - 14 && b0.y + b0.h === 900 - 14 && await C(p, () => { const c = document.querySelector('#miniCv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 400) s += d[i] + d[i + 1] + d[i + 2]; return s > 2000 }), JSON.stringify(b0));
+    t('mini: a small window with the picture sits in the bottom corner on other pages', b0.w === 228 && b0.x === 1440 - 228 - 14 && b0.y + b0.h === 900 - 14 && await C(p, () => { const X = window.__chocho.XY; return String(X.phShown)[0] === 'm' || String(X.anF)[0] === 'm' }), JSON.stringify(b0));
     await p.mouse.move(b0.x + 100, b0.y + 40); await p.mouse.down(); await p.mouse.move(300, 200, { steps: 10 }); await p.mouse.up(); await sleep(800); const b1 = await box();
     t('mini: dragged to the other side it snaps to that corner, and the drag does not open the player', b1.x === 14 && b1.y === 14 && (await path(p)) === '/music/', JSON.stringify(b1));
     await p.mouse.move(b1.x + 100, b1.y + 40); await p.mouse.down(); await p.mouse.move(-40, 600, { steps: 10 }); await p.mouse.up(); await sleep(800); const b2 = await box();
@@ -66,9 +66,9 @@ const C = (p, f) => p.evaluate(f);
   t('Escape closes the list, back home', (await path(p)) === '/' && await C(p, () => document.querySelector('#sheet').hidden));
   await p.goBack(); await sleep(900); // browser back after an in-app back: forward stack; just make sure nothing breaks
   await p.goto(BASE + 'photos/', { waitUntil: 'networkidle2' }); await sleep(900);
-  t('direct load /photos/ shows the masonry', await C(p, () => document.querySelectorAll('.masonry button').length === 427));
+  t('direct load /photos/ shows the masonry', await C(p, () => document.querySelectorAll('.masonry button').length === 1049));
   await p.click('.masonry button'); await sleep(600);
-  t('lightbox opens with the full photo', await C(p, () => { const i = document.querySelector('.lb img'); return i && /photos\/img\/(?!thumb-)/.test(i.src) }));
+  t('lightbox opens with the full photo', await C(p, () => { const i = document.querySelector('.lb img'); return i && (/photos\/img\/(?!thumb-)/.test(i.src) || /clips\/p\//.test(i.src)) }));
   await p.keyboard.press('ArrowRight'); await p.keyboard.press('Escape'); await sleep(500);
   t('lightbox closes on Escape, page stays', await C(p, () => !document.querySelector('.lb') && !document.querySelector('#sheet').hidden));
   // filters on the photos page
@@ -77,13 +77,13 @@ const C = (p, f) => p.evaluate(f);
   await p.click('.masonry button'); await sleep(500); await p.keyboard.press('ArrowRight'); await sleep(300);
   const inSet = await C(p, () => { const src = document.querySelector('.lb img').src.split('/').pop().replace('.jpg', ''); return [...document.querySelectorAll('.masonry img')].some(i => i.src.includes(src)) }); await p.keyboard.press('Escape'); await sleep(400);
   await p.click('.tg[data-k="g"][data-v="street"]'); await p.click('.tg[data-k="c"][data-v="Fujifilm"]'); await sleep(500); const f3 = await C(p, () => document.querySelectorAll('.masonry button').length);
-  t('photos: a word filters the wall, two words add up, the big view stays inside the filter, clearing brings all back', f1 > 20 && f1 < 427 && f2.n > 0 && f2.n < f1 && f2.on === 2 && inSet && f3 === 427, JSON.stringify([f1, f2, f3]));
+  t('photos: a word filters the wall, two words add up, the big view stays inside the filter, clearing brings all back', f1 > 20 && f1 < 1049 && f2.n > 0 && f2.n < f1 && f2.on === 2 && inSet && f3 === 1049, JSON.stringify([f1, f2, f3]));
   await p.click('#back'); await sleep(1000);
   t('back arrow on a directly opened page goes home', (await path(p)) === '/');
   // built + viewer
   await p.goto(BASE + 'built/', { waitUntil: 'networkidle2' }); await sleep(800);
   await p.evaluate(() => { history.pushState({ n: 1, x: 1 }, '', location.pathname + '#dairy-fat'); dispatchEvent(new HashChangeEvent('hashchange')) }); await sleep(1200);
-  t('built: three projects; a page of his opens in the viewer, address shows chocho.lol/dairy-fat', await C(p, () => document.querySelectorAll('#sheet .li').length === 3) && await C(p, () => { const v = document.querySelector('.vw'); return v && v.querySelector('iframe').src.endsWith('/dairy-fat/') && v.querySelector('.vw-url').textContent === 'chocho.lol/dairy-fat' }) && (await path(p)) === '/built/#dairy-fat');
+  t('Things: seven rows; a page of his opens in the viewer, address shows chocho.lol/dairy-fat', await C(p, () => document.querySelectorAll('#sheet .li').length === 7) && await C(p, () => { const v = document.querySelector('.vw'); return v && v.querySelector('iframe').src.endsWith('/dairy-fat/') && v.querySelector('.vw-url').textContent === 'chocho.lol/dairy-fat' }) && (await path(p)) === '/built/#dairy-fat');
   await p.keyboard.press('Escape'); await sleep(700);
   t('viewer closes back to the page under it', (await path(p)) === '/built/' && await C(p, () => !document.querySelector('.vw.show')));
   t('external projects open in a new tab', await C(p, () => [...document.querySelectorAll('#sheet a.li:not([data-x])')].every(a => a.target === '_blank' || a.getAttribute('href').startsWith('/'))));

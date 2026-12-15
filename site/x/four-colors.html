@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f4efe4">
+<title>Four Colors Explorer</title>
+<meta name="description" content="Thomas Erikson · Surrounded by Idiots. Place someone on the two axes, then learn what they need from you.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316130e'/%3E%3Cpath fill='%23cc3724' d='M3 3h12v12H3z'/%3E%3Cpath fill='%23f5bf1f' d='M17 3h12v12H17z'/%3E%3Cpath fill='%232458c2' d='M3 17h12v12H3z'/%3E%3Cpath fill='%2312803e' d='M17 17h12v12H17z'/%3E%3C/svg%3E">
+<style>
+/* תיק ירוק: cream paper, ink, 2px ink frames, hard shadows with no blur, heavy headings.
+   The four colours of the model are the only colours on the page. The map is the exhibit. */
+@font-face{font-family:"Bricolage Grotesque";src:url("/fonts/BricolageGrotesque-var.woff2") format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Noto Sans Hebrew";src:url("/fonts/NotoSansHebrew-var.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+
+:root{
+  color-scheme:light;
+  --paper:#f4efe4;--card:#fffdf8;--field:#ffffff;--ink:#16130e;--dim:#5f594d;--text-2:#3d382f;--soft:#dcd4c3;--shade:#ece5d6;--mark:#ffdd4a;
+  --red:#cc3724;--yellow:#f5bf1f;--green:#12803e;--blue:#2458c2;
+  --press:0 5px 0 0 var(--ink);--press-sm:0 3px 0 0 var(--ink);--press-down:0 1px 0 0 var(--ink);
+  --block:10px 10px 0 0 var(--ink);--block-sm:6px 6px 0 0 var(--ink);
+  --r-sm:6px;--r-md:10px;--r-lg:14px;--r-pill:999px;
+  --font:"Bricolage Grotesque","Noto Sans Hebrew",system-ui,-apple-system,"Segoe UI","Arial Hebrew",Arial,sans-serif;
+}
+[data-c="red"]{--c:var(--red);--on:#ffffff}
+[data-c="yellow"]{--c:var(--yellow);--on:var(--ink)}
+[data-c="green"]{--c:var(--green);--on:#ffffff}
+[data-c="blue"]{--c:var(--blue);--on:#ffffff}
+
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--paper);-webkit-text-size-adjust:100%;scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,h4,p,dl,dd,ul,ol{margin:0}
+button{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+::selection{background:var(--mark);color:var(--ink)}
+
+.wrap{max-width:1180px;margin:0 auto;padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(64px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:clamp(52px,7vw,84px)}
+section{display:block}
+h1{font-weight:900;font-size:clamp(2.7rem,7.2vw,4.7rem);line-height:.96;letter-spacing:-.03em;text-wrap:balance}
+h2{font-weight:900;font-size:clamp(1.65rem,3.2vw,2.15rem);line-height:1.05;letter-spacing:-.02em}
+:lang(he) h1,:lang(he) h2,:lang(he) .big,:lang(he) .qn,:lang(he) .blend-name{letter-spacing:0}
+.lbl{font-size:.9rem;font-weight:700;color:var(--dim);line-height:1.35}
+.muted{color:var(--dim)}
+.hint{color:var(--dim);font-size:.95rem}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 24px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
+
+/* hero: title, map, readout */
+.hero{display:grid;gap:22px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:.95rem;font-weight:700;color:var(--dim);line-height:1.25}
+.eyebrow svg{flex:none;width:28px;height:28px}
+.lang{display:flex;flex:none}
+.lang button{font:inherit;font-weight:700;font-size:.95rem;min-height:44px;padding:0 14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;transition:background-color 120ms,color 120ms}
+.lang button:first-child{border-start-start-radius:var(--r-md);border-end-start-radius:var(--r-md)}
+.lang button:last-child{border-start-end-radius:var(--r-md);border-end-end-radius:var(--r-md);margin-inline-start:-2px}
+.lang button:hover{background:var(--field)}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.lang button:focus-visible{position:relative;z-index:1}
+.head{display:grid;gap:14px}
+.lede{font-size:1.18rem;line-height:1.45;color:var(--text-2);max-width:44ch}
+
+.map-frame{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;direction:ltr;margin-top:16px}
+.ax{font-size:.9rem;color:var(--dim);text-align:center;line-height:1.25}
+.ax b{color:var(--ink);font-weight:800}
+.ax.top b,.ax.bot b{display:block}
+.ax.top{grid-column:2;grid-row:1}
+.ax.bot{grid-column:2;grid-row:3;margin-top:10px}
+.ax.left,.ax.right{grid-row:2;writing-mode:vertical-rl;align-self:center;white-space:nowrap}
+.ax.left b,.ax.right b{margin-inline-end:.5em}
+[dir="rtl"] .ax{direction:rtl}
+.ax.left{grid-column:1;transform:rotate(180deg)}
+.ax.right{grid-column:3;margin-left:10px}
+.map{grid-column:2;grid-row:2;position:relative;aspect-ratio:1;border:2px solid var(--ink);border-radius:var(--r-lg);box-shadow:var(--block);background:var(--ink);user-select:none;-webkit-user-select:none}
+.quads{position:absolute;inset:0;border-radius:12px;overflow:hidden}
+.quads::before,.quads::after{content:"";position:absolute;background:var(--ink);pointer-events:none;z-index:1}
+.quads::before{left:calc(50% - 1px);top:0;bottom:0;width:2px}
+.quads::after{top:calc(50% - 1px);left:0;right:0;height:2px}
+.q{position:absolute;width:50%;height:50%;margin:0;border:0;border-radius:0;padding:clamp(10px,2.4vw,20px);display:flex;flex-direction:column;gap:4px;font:inherit;text-align:left;cursor:pointer;background:var(--c);color:var(--on);transition:filter 120ms}
+.q:hover{filter:brightness(1.06)}
+.q:active{filter:brightness(.95)}
+.q .qn{font-weight:900;font-size:clamp(1.4rem,3.3vw,2.4rem);line-height:1;letter-spacing:-.02em}
+.q .qs{font-size:clamp(.78rem,1.45vw,.98rem);font-weight:700;line-height:1.2}
+.q.red{left:0;top:0}
+.q.yellow{right:0;top:0;align-items:flex-end;text-align:right}
+.q.green{right:0;bottom:0;align-items:flex-end;justify-content:flex-end;text-align:right}
+.q.blue{left:0;bottom:0;justify-content:flex-end}
+.dot{position:absolute;z-index:2;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:var(--field);border:3px solid var(--ink);box-shadow:var(--press-sm);cursor:grab;touch-action:none;transition:box-shadow 80ms,transform 80ms}
+.dot::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--ink)}
+.dot::after{content:"";position:absolute;inset:-11px;border-radius:50%}
+.dot.anim{transition:left .45s cubic-bezier(.2,.8,.2,1),top .45s cubic-bezier(.2,.8,.2,1),box-shadow 80ms,transform 80ms}
+.dot.drag{cursor:grabbing;transform:translateY(-3px);box-shadow:0 6px 0 0 var(--ink)}
+.dot:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 3px var(--field)}
+
+.readout{display:grid;gap:18px}
+.blend-name{font-weight:900;font-size:clamp(1.55rem,2.7vw,2.05rem);line-height:1.3;letter-spacing:-.02em;min-height:2.6em;margin-top:2px}
+.tag{display:inline-block;background:var(--c);color:var(--on);border:2px solid var(--ink);border-radius:var(--r-sm);padding:0 .3em;font-weight:900;line-height:1.2}
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:4.4em minmax(0,1fr) 3em;gap:12px;align-items:center;font-weight:700;line-height:1.2}
+.track{height:16px;border:2px solid var(--ink);border-radius:var(--r-pill);background:var(--card);overflow:hidden}
+.fill{height:100%;background:var(--c);border-inline-end:2px solid var(--ink);box-sizing:content-box;transition:width 150ms}
+.fill.z{border-inline-end:0}
+.pct{font-weight:900;text-align:end;font-variant-numeric:tabular-nums}
+.meters{display:grid;grid-template-columns:1fr 1fr;border-block:2px solid var(--ink)}
+.meters>div{padding:10px 0 11px}
+.meters>div+div{border-inline-start:2px solid var(--ink);padding-inline-start:16px}
+.meters dd{font-weight:900;font-size:1.25rem;line-height:1.25;font-variant-numeric:tabular-nums}
+.stat{font-size:.95rem;color:var(--dim)}
+
+@media (min-width:900px){
+  .hero{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);grid-template-areas:"top top" "head map" "read map";column-gap:64px;row-gap:0;align-items:start}
+  .topbar{grid-area:top;margin-bottom:30px}
+  .head{grid-area:head;padding-bottom:32px}
+  .mapsec{grid-area:map}
+  .readout{grid-area:read;align-self:end;padding-bottom:6px}
+}
+
+/* profile: a file with four tabs */
+.file{margin-top:24px}
+.ctabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-inline:14px;align-items:end}
+.ctab{position:relative;font:inherit;font-weight:900;font-size:1.05rem;line-height:1.1;min-height:46px;padding:0 6px;border:2px solid var(--ink);border-bottom:0;border-radius:var(--r-md) var(--r-md) 0 0;background:var(--card);color:var(--ink);cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center;transition:min-height 120ms,background-color 120ms,color 120ms}
+.ctab i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c);border:2px solid var(--ink)}
+.ctab:hover{background:var(--field);min-height:50px}
+.ctab[aria-selected="true"]{background:var(--c);color:var(--on);min-height:56px;z-index:1;margin-bottom:-2px;padding-bottom:2px}
+.ctab[aria-selected="true"] i{display:none}
+.ctab:focus-visible{z-index:2}
+.profile{background:var(--card);border:2px solid var(--ink);border-radius:var(--r-lg);box-shadow:var(--block-sm);overflow:hidden}
+.pband{background:var(--c);color:var(--on);padding:20px 22px 22px;border-bottom:2px solid var(--ink);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 28px}
+.big{font-weight:900;font-size:clamp(2.7rem,7vw,4.3rem);line-height:.95;letter-spacing:-.03em}
+.kw{display:flex;flex-wrap:wrap;gap:6px;max-width:36rem}
+.kw span{font-size:.92rem;font-weight:700;line-height:1.3;padding:3px 12px;border:2px solid var(--ink);border-radius:var(--r-pill);background:var(--field);color:var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:2px solid var(--ink)}
+.fact{padding:12px 18px 13px;border-inline-start:2px solid var(--soft)}
+.fact:first-child{border-inline-start:0}
+.fact dd{font-weight:900;font-size:1.15rem;line-height:1.2}
+.pmain{padding:20px 22px 26px;display:grid;gap:22px}
+.ltabs{display:flex;flex-wrap:wrap;gap:8px}
+.ltab{font:inherit;font-weight:700;font-size:.95rem;min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:var(--r-pill);background:var(--field);color:var(--ink);cursor:pointer;transition:background-color 120ms,color 120ms}
+.ltab:hover{background:var(--shade)}
+.ltab[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.layer{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 48px;animation:in 200ms cubic-bezier(.33,1,.68,1)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.col{display:flex;flex-direction:column;gap:6px}
+.col ul{list-style:none;padding:0}
+.col li{display:flex;gap:12px;align-items:baseline;padding:9px 0;border-bottom:2px solid var(--soft)}
+.col li:last-child{border-bottom:0}
+.col li::before{content:"";flex:none;width:12px;height:12px;border-radius:3px;background:var(--c);border:2px solid var(--ink);transform:translateY(1px)}
+.col p{max-width:62ch}
+.col.wide{grid-column:1/-1}
+.col.wide p{font-size:1.22rem;line-height:1.5;font-weight:500}
+
+/* when two colours meet */
+.meet{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:30px 52px;margin-top:24px;align-items:start}
+.pick{display:grid;gap:22px}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.pc{font:inherit;font-weight:900;font-size:.98rem;line-height:1.1;min-height:62px;padding:6px 2px;border:2px solid var(--ink);border-radius:var(--r-md);background:var(--card);color:var(--ink);box-shadow:var(--press-sm);cursor:pointer;display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;transition:transform 80ms,box-shadow 80ms,background-color 120ms,color 120ms}
+.pc i{width:14px;height:14px;border-radius:50%;background:var(--c);border:2px solid var(--ink)}
+.pc:hover{background:var(--field)}
+.pc:active,.pc[aria-pressed="true"]{transform:translateY(2px);box-shadow:var(--press-down)}
+.pc[aria-pressed="true"]{background:var(--c);color:var(--on)}
+.pc[aria-pressed="true"] i{background:var(--field)}
+.rel{background:var(--card);border:2px solid var(--ink);border-radius:var(--r-lg);box-shadow:var(--block-sm);padding:22px;display:grid;gap:18px}
+.rel-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 16px}
+.pairline{display:flex;align-items:center;gap:10px;font-size:1.5rem;line-height:1.2}
+.arr{flex:none;width:26px;height:26px}
+[dir="rtl"] .arr{transform:scaleX(-1)}
+.badge{font-weight:900;font-size:1rem;line-height:1.2;padding:5px 12px;border:3px solid var(--ink);border-radius:var(--r-sm);background:var(--field);transform:rotate(-3deg);animation:stamp 180ms cubic-bezier(.3,.7,.4,1)}
+.badge.hard{background:var(--ink);color:var(--paper)}
+@keyframes stamp{from{transform:rotate(-3deg) scale(1.7);opacity:0}}
+.rel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px 40px}
+.tip{font-size:.95rem;color:var(--dim);border-top:2px solid var(--soft);padding-top:14px}
+
+/* the onion */
+.onion-row{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px 60px;align-items:center;margin-top:26px}
+.onion{display:block;width:100%;max-width:360px;margin:0 auto;overflow:visible}
+.onion circle{fill:var(--card);stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill 120ms}
+.onion circle.alt{fill:var(--paper)}
+.onion circle:hover{fill:var(--shade)}
+.onion circle.on{fill:var(--ink)}
+.onion text{font-family:var(--font);font-weight:900;font-size:13px;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.onion text.on{fill:var(--paper)}
+.ring-info{display:grid;gap:14px}
+.ring-list{display:grid}
+.ring{font:inherit;color:inherit;text-align:start;background:none;border:0;border-bottom:2px solid var(--soft);border-radius:0;margin:0;padding:10px 4px;display:flex;gap:14px;align-items:flex-start;min-height:54px;width:100%;cursor:pointer}
+.ring:last-child{border-bottom:0}
+.ring .n{flex:none;width:30px;height:30px;margin-top:2px;display:grid;place-items:center;border:2px solid var(--ink);border-radius:var(--r-sm);background:var(--card);font-weight:900;font-size:.95rem;line-height:1;font-variant-numeric:tabular-nums}
+.ring .rn{display:block;font-weight:700;font-size:1.08rem;line-height:34px}
+.ring .rd{display:none;max-width:52ch;padding-bottom:4px}
+.ring:hover .n{background:var(--shade)}
+.ring[aria-pressed="true"] .n{background:var(--ink);color:var(--paper)}
+.ring[aria-pressed="true"] .rn{font-weight:900;font-size:1.5rem;letter-spacing:-.01em}
+:lang(he) .ring[aria-pressed="true"] .rn{letter-spacing:0}
+.ring[aria-pressed="true"] .rd{display:block}
+
+/* lineage */
+.line{list-style:none;padding:0;margin-top:24px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.line li{display:grid;gap:4px;align-content:start;padding:2px 28px 6px;border-inline-start:2px solid var(--ink)}
+.line li:first-child{border-inline-start:0;padding-inline-start:0}
+.line .yr{font-weight:900;font-size:1.6rem;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+:lang(he) .line .yr{letter-spacing:0}
+.line strong{font-weight:900;font-size:1.1rem;line-height:1.3}
+.temps{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.temps span{display:inline-flex;align-items:center;gap:7px;font-size:.88rem;font-weight:700;line-height:1.3;padding:3px 11px 3px 9px;border:2px solid var(--ink);border-radius:var(--r-pill);background:var(--field)}
+.temps i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c);border:2px solid var(--ink)}
+
+footer{border-top:2px solid var(--ink);padding-top:18px;display:grid;gap:8px;font-size:.95rem}
+footer p{max-width:86ch}
+footer p+p{color:var(--dim)}
+
+@media (max-width:899px){
+  .lede{max-width:52ch}
+}
+@media (max-width:820px){
+  .meet{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  .onion-row{grid-template-columns:1fr}
+  .onion{max-width:300px}
+  .line{grid-template-columns:1fr}
+  .line li{border-inline-start:0;padding:14px 0;border-top:2px solid var(--soft)}
+  .line li:first-child{border-top:0;padding-top:0}
+  .facts{grid-template-columns:1fr}
+  .fact{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:9px 16px;border-inline-start:0;border-top:2px solid var(--soft)}
+  .fact:first-child{border-top:0}
+  .fact dd{font-size:1.05rem;text-align:end}
+  .pband{padding:16px 16px 18px}
+  .pmain{padding:16px 16px 22px}
+  .ctabs{padding-inline:10px;gap:4px}
+  .ctab{font-size:.98rem}
+  .ctab i{display:none}
+  .rel{padding:18px 16px}
+}
+@media (max-width:560px){
+  .map{box-shadow:var(--block-sm)}
+  .map-frame{gap:8px 8px}
+  .ax{font-size:.82rem}
+  .ax.right{margin-left:6px}
+  .ax.bot{margin-top:6px}
+  .lang button{padding:0 11px}
+  .hero{gap:18px}
+  .head{gap:10px}
+  .lede{font-size:1.06rem}
+  .col.wide p{font-size:1.12rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="topbar">
+      <p class="eyebrow">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--ink)"/><path fill="var(--red)" d="M3 3h12v12H3z"/><path fill="var(--yellow)" d="M17 3h12v12H17z"/><path fill="var(--blue)" d="M3 17h12v12H3z"/><path fill="var(--green)" d="M17 17h12v12H17z"/></svg>
+        <span data-t="eyebrow"></span>
+      </p>
+      <div class="lang" role="group" aria-label="Language">
+        <button id="lang-en" type="button" data-lang="en" lang="en">English</button>
+        <button id="lang-he" type="button" data-lang="he" lang="he">עברית</button>
+      </div>
+    </div>
+
+    <header class="head">
+      <h1 data-t="title"></h1>
+      <p class="lede" data-t="lede"></p>
+    </header>
+
+    <section class="mapsec" id="map-sec" aria-labelledby="mapH">
+      <div class="sec-head"><h2 id="mapH" data-t="mapH"></h2><p class="hint" data-t="mapHint"></p></div>
+      <div class="map-frame">
+        <div class="ax top"><b data-t="axTop"></b><span data-t="axTopS"></span></div>
+        <div class="ax left"><b data-t="axLeft"></b><span data-t="axLeftS"></span></div>
+        <div class="map" id="map">
+          <div class="quads">
+            <button class="q red" data-c="red" type="button" tabindex="-1"><span class="qn"></span><span class="qs"></span></button>
+            <button class="q yellow" data-c="yellow" type="button" tabindex="-1"><span class="qn"></span><span class="qs"></span></button>
+            <button class="q green" data-c="green" type="button" tabindex="-1"><span class="qn"></span><span class="qs"></span></button>
+            <button class="q blue" data-c="blue" type="button" tabindex="-1"><span class="qn"></span><span class="qs"></span></button>
+          </div>
+          <div class="dot" id="dot" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+        <div class="ax right"><b data-t="axRight"></b><span data-t="axRightS"></span></div>
+        <div class="ax bot"><b data-t="axBot"></b><span data-t="axBotS"></span></div>
+      </div>
+    </section>
+
+    <div class="readout">
+      <div><p class="lbl" data-t="blend"></p><p class="blend-name" id="blendName"></p></div>
+      <div class="bars" id="bars"></div>
+      <dl class="meters">
+        <div><dt class="lbl" data-t="energy"></dt><dd id="mEnergy"></dd></div>
+        <div><dt class="lbl" data-t="focus"></dt><dd id="mFocus"></dd></div>
+      </dl>
+      <p class="stat" data-t="stat"></p>
+    </div>
+  </div>
+
+  <section id="profile-sec" aria-labelledby="profH">
+    <div class="sec-head"><h2 id="profH" data-t="profH"></h2><p class="hint" data-t="profHint"></p></div>
+    <div class="file">
+      <div class="ctabs" role="tablist" id="ctabs"></div>
+      <div class="profile" id="pbody"></div>
+    </div>
+  </section>
+
+  <section id="meet-sec" aria-labelledby="meetH">
+    <div class="sec-head"><h2 id="meetH" data-t="meetH"></h2><p class="hint" data-t="meetHint"></p></div>
+    <div class="meet">
+      <div class="pick">
+        <div><p class="lbl" id="youL" data-t="youAre"></p><div class="row" id="pickYou" role="group" aria-labelledby="youL"></div></div>
+        <div><p class="lbl" id="themL" data-t="talkingTo"></p><div class="row" id="pickThem" role="group" aria-labelledby="themL"></div></div>
+      </div>
+      <div class="rel" id="rel" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="onion-sec" aria-labelledby="onionH">
+    <div class="sec-head"><h2 id="onionH" data-t="onionH"></h2><p class="hint" data-t="onionHint"></p></div>
+    <div class="onion-row">
+      <svg class="onion" id="onion" viewBox="0 0 300 300" aria-hidden="true"></svg>
+      <div class="ring-info">
+        <div class="ring-list" id="ringList"></div>
+        <p class="muted" data-t="onionNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="lineage-sec" aria-labelledby="lineH">
+    <div class="sec-head"><h2 id="lineH" data-t="lineH"></h2></div>
+    <ol class="line" id="line"></ol>
+  </section>
+
+  <footer>
+    <p data-t="caveat"></p>
+    <p data-t="sources"></p>
+  </footer>
+</div>
+
+<script>
+const ORDER=["red","yellow","green","blue"];
+const T={
+en:{eyebrow:"Thomas Erikson · Surrounded by Idiots",title:"Four Colors Explorer",
+lede:"Communication happens on the listener's terms. Place someone on the two axes, then learn what they need from you.",
+mapH:"The map",mapHint:"Drag the dot, or click a quadrant. Arrow keys work too.",
+axTop:"Extrovert",axTopS:"fast, acts first",axBot:"Introvert",axBotS:"measured, thinks first",
+axLeft:"Task-focused",axLeftS:"what gets done",axRight:"People-focused",axRightS:"who is involved",
+blend:"Blend",energy:"Energy",focus:"Focus",outward:"outward",inward:"inward",tasks:"tasks",people:"people",
+pure:"Almost pure {A}",mostly:"Mostly {A}, with {B}",
+stat:"In the book: about 80% of people mix two colors, 15% mix three, and only about 5% show a single color.",
+profH:"Profile",profHint:"Pick a color, then move through the layers.",
+layers:{core:"Core",seen:"How others see them",body:"Body language",stress:"Under stress",adapt:"How to adapt",feedback:"Giving feedback",sw:"Strengths"},
+f:{disc:"DISC",temp:"Temperament",asks:"Asks",pace:"Pace",focus:"Focus"},
+seenA:"What others say",seenB:"What is really going on",trig:"What stresses them",react:"How they react",
+str:"Strengths",weak:"Watch for",adaptA:"Communicate",adaptB:"Persuade and work together",
+meetH:"When two colors meet",meetHint:"Pick yourself and the person in front of you.",youAre:"You are",talkingTo:"Talking to",
+why:"Why",adaptThem:"Adapt to them",ownHabit:"Watch your own habit",
+rel:{natural:"Natural pair",complement:"Complementary",hard:"Challenging",hardest:"Hardest pair",same:"Same color"},
+meetTip:"Not sure who you are talking to? The book's advice: listen first, and act a little Green until you know.",
+onionH:"Why we are the way we are",onionHint:"Behavior is built in layers, from heredity outward to environment. Click a layer.",
+onionNote:"The trick is reading past the adapted layer to the core underneath.",
+lineH:"Where the colors come from",
+caveat:"A simplified model. Most research psychologists treat type systems like this as a conversation tool, not a measurement. Use it to adapt yourself, not to label others.",
+sources:"Compiled from summaries of the book (Shortform, Planet Success, getAbstract, Penguin Readers) and the book's table of contents."},
+he:{eyebrow:"תומאס אריקסון · מוקף באידיוטים",title:"ארבעת הצבעים",
+lede:"תקשורת קורית בתנאים של מי שמקשיב. מקמו אדם על שני הצירים, וגלו מה הוא צריך מכם.",
+mapH:"המפה",mapHint:"גררו את הנקודה או לחצו על אחד הרבעים. אפשר גם עם החצים במקלדת.",
+axTop:"מוחצן",axTopS:"מהיר, פועל קודם",axBot:"מופנם",axBotS:"מדוד, חושב קודם",
+axLeft:"ממוקד משימה",axLeftS:"מה נעשה",axRight:"ממוקד אנשים",axRightS:"מי מעורב",
+blend:"תמהיל",energy:"אנרגיה",focus:"מיקוד",outward:"החוצה",inward:"פנימה",tasks:"משימות",people:"אנשים",
+pure:"{A} כמעט טהור",mostly:"בעיקר {A}, עם נגיעות של {B}",
+stat:"לפי הספר: כ־80% מהאנשים משלבים שני צבעים, 15% משלבים שלושה, ורק כ־5% מציגים צבע אחד בלבד.",
+profH:"פרופיל",profHint:"בחרו צבע ועברו בין השכבות.",
+layers:{core:"ליבה",seen:"איך אחרים רואים אותם",body:"שפת גוף",stress:"תחת לחץ",adapt:"איך להתאים",feedback:"מתן משוב",sw:"חוזקות"},
+f:{disc:"דיסק",temp:"מזג",asks:"שואל",pace:"קצב",focus:"מיקוד"},
+seenA:"מה אומרים עליהם",seenB:"מה קורה באמת",trig:"מה מלחיץ אותם",react:"איך הם מגיבים",
+str:"חוזקות",weak:"נקודות תורפה",adaptA:"איך לדבר איתם",adaptB:"איך לשכנע ולעבוד יחד",
+meetH:"כששני צבעים נפגשים",meetHint:"בחרו את עצמכם ואת מי שעומד מולכם.",youAre:"אתם",talkingTo:"מדברים עם",
+why:"למה",adaptThem:"איך להתאים אליהם",ownHabit:"שימו לב להרגל שלכם",
+rel:{natural:"זוג טבעי",complement:"משלימים",hard:"מאתגר",hardest:"הזוג הכי מאתגר",same:"אותו צבע"},
+meetTip:"לא בטוחים מול מי אתם? העצה מהספר: להקשיב קודם, ולהתנהג קצת ירוק עד שתבינו.",
+onionH:"למה אנחנו כמו שאנחנו",onionHint:"התנהגות בנויה בשכבות, מהתורשה פנימה ועד הסביבה בחוץ. לחצו על שכבה.",
+onionNote:"הסוד הוא לקרוא מעבר לשכבה המותאמת, אל הליבה שמתחתיה.",
+lineH:"מאיפה הצבעים",
+caveat:"זה מודל מפושט. רוב חוקרי הפסיכולוגיה רואים בשיטות כאלה כלי לשיחה, לא מדידה. השתמשו בו כדי להתאים את עצמכם, לא כדי לתייג אחרים.",
+sources:"התוכן נאסף מסיכומים של הספר ומתוכן העניינים שלו."}
+};
+
+const C={
+red:{en:{name:"Red",tag:"Dominant · driven",disc:"D · Dominance",temp:"Choleric",asks:"What?",pace:"Fast",focus:"Task",
+ kw:["ambitious","decisive","competitive","direct","results first","takes the lead"],
+ core:"Reds want results and control over how they get there. They decide fast, speak their minds, and see the goal before anyone else. Power itself is not the point; nobody telling them what to do is.",
+ seen:["Controlling, \"my way or the highway\"","Impatient and blunt","Insensitive, bored by small talk","Aggressive in discussion"],
+ real:["They read the situation quickly and do not need the details","Directness is efficiency, not hostility","They respect people who push back with a clear opinion"],
+ body:["Keeps physical distance","Firm handshake, leans forward","Direct, steady eye contact","Controlling gestures","Speaks fast, strong voice"],
+ trig:["Losing authority or control","No results, no challenge","Wasted time and resources","Bureaucracy and routine busywork","Their own careless mistakes"],
+ react:["Works even harder and pushes everyone","Shuts others out and does it alone","Looks for someone to blame"],
+ adA:["Be quick and brief","Skip the small talk","Have an opinion and stand your ground","Focus on essentials and the future"],
+ adB:["Take initiative instead of waiting for orders","Use concrete numbers, no flowery language","Offer to handle the details for them","Remind them that speed does not always give the right result"],
+ fb:["Pick a moment when you feel strong: expect a fight on every point","Be direct, do not sugarcoat","Bring several concrete examples","Talk about impact on performance, not feelings","Repeat what was agreed"],
+ str:["Drive and energy","Fast decisions","Leadership under pressure","Gets things done"],weak:["Impatience","Poor listening","Bossiness","Skipping details"],
+ habit:"Slow down and ask one real question before you decide."},
+he:{name:"אדום",tag:"דומיננטי · נחוש",disc:"דומיננטיות",temp:"כולרי",asks:"מה?",pace:"מהיר",focus:"משימה",
+ kw:["שאפתן","החלטי","תחרותי","ישיר","תוצאות קודם","לוקח פיקוד"],
+ core:"האדום רוצה תוצאות ושליטה על הדרך להשיג אותן. מחליט מהר, אומר מה שהוא חושב ורואה את המטרה לפני כולם. הכוח עצמו לא מעניין אותו, מה שחשוב לו זה שאף אחד לא יגיד לו מה לעשות.",
+ seen:["שתלטן, \"או בדרך שלי או בכלל לא\"","חסר סבלנות ובוטה","לא רגיש, משתעמם משיחות חולין","תוקפני בוויכוח"],
+ real:["הוא קולט את התמונה מהר ולא צריך את הפרטים","ישירות אצלו היא יעילות, לא עוינות","הוא מעריך מי שעומד מולו עם דעה ברורה"],
+ body:["שומר מרחק פיזי","לחיצת יד חזקה, נשען קדימה","קשר עין ישיר ויציב","תנועות ידיים שולטות","מדבר מהר ובקול חזק"],
+ trig:["אובדן סמכות או שליטה","אין תוצאות, אין אתגר","בזבוז זמן ומשאבים","בירוקרטיה ועבודה שגרתית","טעויות מטופשות של עצמו"],
+ react:["עובד עוד יותר קשה ולוחץ על כולם","מסתגר ועושה הכול לבד","מחפש אשמים"],
+ adA:["היו קצרים ותכליתיים","דלגו על שיחות החולין","הביעו דעה ועמדו מאחוריה","התמקדו בעיקר ובעתיד"],
+ adB:["קחו יוזמה במקום לחכות להוראות","השתמשו במספרים, בלי מליצות","הציעו לקחת על עצמכם את הפרטים","הזכירו שמהירות לא תמיד מביאה לתוצאה הנכונה"],
+ fb:["בחרו רגע שבו אתם חזקים: צפו לוויכוח על כל נקודה","היו ישירים, בלי לייפות","הביאו כמה דוגמאות מוחשיות","דברו על ההשפעה על הביצועים, לא על רגשות","חזרו על מה שסוכם"],
+ str:["דחף ואנרגיה","החלטות מהירות","מנהיגות תחת לחץ","מוציא דברים לפועל"],weak:["חוסר סבלנות","הקשבה חלשה","שתלטנות","מדלג על פרטים"],
+ habit:"האטו ושאלו שאלה אמיתית אחת לפני שאתם מחליטים."}},
+yellow:{en:{name:"Yellow",tag:"Inspiring · social",disc:"I · Influence",temp:"Sanguine",asks:"Who?",pace:"Fast",focus:"People",
+ kw:["optimistic","enthusiastic","creative","persuasive","spontaneous","loves new things"],
+ core:"Yellows bring energy, ideas and people together. They think out loud, decide from the gut and can sell almost anything. Usually the most popular person in the room.",
+ seen:["Talks too much, poor listener","Turns every conversation to themselves","Scattered: starts more than they finish","Late, forgets deadlines"],
+ real:["Talking is how they think","Their own system makes sense to them","They genuinely want everyone to have a good time"],
+ body:["Comes close, little sense of personal space","Touches, hugs, pats on the back","Big expressive gestures","Smiles a lot","Fast, warm voice"],
+ trig:["Feeling invisible or ignored","Negative, skeptical people","Rigid structure and schedules","Being isolated from the group","Public humiliation"],
+ react:["Becomes even more Yellow","More talking, more optimism","A flood of new ideas","Seeks attention"],
+ adA:["Create a warm, friendly atmosphere","Keep to the big picture, cut the detail","Accept gut-feel decisions","Check that they actually listened"],
+ adB:["Highlight what is new and exciting","Give them room to create","Build the structure for them: lists, schedule","Expect them to bend the schedule"],
+ fb:["Plan an agenda with an opening and close, and stick to it","Do not let them eat up the time","Bring specific examples: they may not believe you","Criticize the behavior, not the person; remind them they are valued","Have them repeat what you agreed"],
+ str:["Inspires others","Creative ideas","Builds networks","Persuasive"],weak:["Follow-through","Details","Time and deadlines","Listening"],
+ habit:"Talk less, listen to the end, and write the next step down."},
+he:{name:"צהוב",tag:"מעורר השראה · חברותי",disc:"השפעה",temp:"סנגוויני",asks:"מי?",pace:"מהיר",focus:"אנשים",
+ kw:["אופטימי","נלהב","יצירתי","משכנע","ספונטני","אוהב חידושים"],
+ core:"הצהוב מביא אנרגיה, רעיונות ומחבר אנשים. חושב בקול, מחליט מהבטן ויכול למכור כמעט הכול. בדרך כלל האדם הכי אהוב בחדר.",
+ seen:["מדבר יותר מדי, לא מקשיב","מסיט כל שיחה לעצמו","מפוזר: מתחיל יותר ממה שמסיים","מאחר ושוכח מועדים"],
+ real:["הדיבור הוא הדרך שלו לחשוב","לשיטת הסדר שלו יש היגיון, אצלו","הוא באמת רוצה שלכולם יהיה טוב"],
+ body:["מתקרב, כמעט בלי מרחב אישי","נוגע, מחבק, טופח על השכם","תנועות גדולות ומלאות הבעה","מחייך הרבה","קול מהיר וחם"],
+ trig:["להרגיש שקוף או מתעלמים ממנו","אנשים שליליים וספקנים","מסגרת ולוח זמנים נוקשים","בידוד מהקבוצה","השפלה מול אחרים"],
+ react:["נהיה עוד יותר צהוב","יותר דיבור, יותר אופטימיות","מבול של רעיונות חדשים","מחפש תשומת לב"],
+ adA:["צרו אווירה חמה ונעימה","הישארו בתמונה הגדולה, בלי פרטים","קבלו החלטות שמגיעות מהבטן","בדקו שהוא באמת הקשיב"],
+ adB:["הדגישו מה חדש ומרגש","תנו לו מרחב ליצור","בנו לו את המסגרת: רשימות, לוח זמנים","צפו שיזיז את הלוח קצת"],
+ fb:["תכננו סדר יום עם פתיחה וסגירה, והיצמדו אליו","אל תתנו לו להשתלט על הזמן","הביאו דוגמאות מדויקות: ייתכן שלא יאמין לכם","בקרו את ההתנהגות, לא את האדם, והזכירו שמעריכים אותו","בקשו ממנו לחזור על מה שסוכם"],
+ str:["מעורר השראה","רעיונות יצירתיים","בונה קשרים","משכנע"],weak:["סיום משימות","פרטים","זמנים ומועדים","הקשבה"],
+ habit:"דברו פחות, הקשיבו עד הסוף ורשמו את הצעד הבא."}},
+green:{en:{name:"Green",tag:"Stable · caring",disc:"S · Stability",temp:"Phlegmatic",asks:"How?",pace:"Slow",focus:"People",
+ kw:["calm","patient","loyal","caring","great listener","dependable"],
+ core:"Greens hold teams together. They value harmony and security, listen better than anyone, and do what is expected of them reliably. Change takes time, and saying no is hard.",
+ seen:["Passive, lacks initiative","Indecisive, slow to move","Resists change, stubborn once decided","Avoids conflict and may complain behind your back"],
+ real:["They have opinions, they just protect the relationship first","Stability is what lets them do good work","They need time, not pressure, to accept change"],
+ body:["Relaxed posture, leans back","Friendly eye contact, gentle smile","Small, calm gestures","Soft, slower voice","Close with people they know, distance with strangers"],
+ trig:["Sudden changes, uncharted territory","Conflict and disagreement","Being in the spotlight","Frantic, hectic environments","No private space"],
+ react:["Shuts down, goes quiet","Closed, cold body language","Turns from caring to apathetic","Blames themselves"],
+ adA:["Listen to what worries them","Explain the plan step by step","Give them quiet time to recharge","Criticize in private only"],
+ adB:["Narrow it down to one or two options","Explain how you chose them","Take the lead on decisions (ask first)","Give time to adjust before change"],
+ fb:["Use a gentle voice and choose words carefully","Bring concrete examples, but do not exaggerate: they already will","The behavior is the problem, not the person","Expect an overcorrection; reassure them","Have them repeat what you agreed"],
+ str:["Stability","Empathy","Reliability","Team player"],weak:["Handling change","Saying no","Taking initiative","Raising problems openly"],
+ habit:"Say what you actually think, out loud and early."},
+he:{name:"ירוק",tag:"יציב · אכפתי",disc:"יציבות",temp:"פלגמטי",asks:"איך?",pace:"איטי",focus:"אנשים",
+ kw:["רגוע","סבלני","נאמן","אכפתי","מקשיב מצוין","אמין"],
+ core:"הירוק מחזיק את הצוות ביחד. מעריך הרמוניה וביטחון, מקשיב טוב מכולם ועושה את מה שמצופה ממנו בעקביות. שינוי לוקח לו זמן, ולהגיד \"לא\" קשה לו.",
+ seen:["פסיבי, בלי יוזמה","מתלבט, איטי לזוז","מתנגד לשינוי, עקשן אחרי שהחליט","נמנע מעימות ועלול להתלונן מאחורי הגב"],
+ real:["יש לו דעה, הוא פשוט שומר קודם על הקשר","היציבות היא מה שמאפשר לו לעבוד טוב","הוא צריך זמן, לא לחץ, כדי לקבל שינוי"],
+ body:["יציבה רגועה, נשען לאחור","קשר עין ידידותי, חיוך עדין","תנועות קטנות ושקטות","קול רך ואיטי","קרוב לאנשים שהוא מכיר, מרוחק מזרים"],
+ trig:["שינויים פתאומיים, שטח לא מוכר","עימות ומחלוקת","להיות במרכז תשומת הלב","סביבה לחוצה וקדחתנית","אין מרחב פרטי"],
+ react:["מתכנס ושותק","שפת גוף סגורה וקרה","עובר מאכפתיות לאדישות","מאשים את עצמו"],
+ adA:["הקשיבו למה שמדאיג אותו","הסבירו את התוכנית צעד אחר צעד","תנו לו זמן שקט להטעין","בקרו רק בארבע עיניים"],
+ adB:["צמצמו לאפשרות אחת או שתיים","הסבירו איך בחרתם","קחו את ההובלה בהחלטות (שאלו קודם)","תנו זמן להתרגל לפני שינוי"],
+ fb:["דברו בקול עדין ובחרו מילים בזהירות","הביאו דוגמאות מוחשיות, בלי להגזים: הוא כבר יגזים לבד","הבעיה היא ההתנהגות, לא האדם","צפו לתיקון יתר, והרגיעו אותו","בקשו ממנו לחזור על מה שסוכם"],
+ str:["יציבות","אמפתיה","אמינות","שחקן צוות"],weak:["התמודדות עם שינוי","להגיד \"לא\"","לקחת יוזמה","להעלות בעיות בגלוי"],
+ habit:"אמרו מה אתם באמת חושבים, בקול ומוקדם."}},
+blue:{en:{name:"Blue",tag:"Analytical · precise",disc:"C · Compliance",temp:"Melancholic",asks:"Why?",pace:"Slow",focus:"Task",
+ kw:["analytical","precise","systematic","quality first","cautious","reserved"],
+ core:"Blues want it done right the first time. They gather facts, plan before acting, and notice the error everyone else missed. If a task is not worth doing properly, it is not worth doing.",
+ seen:["Cold and distant","Pessimistic, finds problems not solutions","Slow, stuck in details","Seems not to trust others' work"],
+ real:["Pointing out problems is how they help","Quality saves time later: no corrections needed","Small talk feels like noise, not rudeness"],
+ body:["Keeps distance, values personal space","Sits or stands very still","Speaks without gestures","Subtle, controlled expressions","Crosses arms if you come too close"],
+ trig:["Spontaneous changes","Risky, rushed decisions","Careless mistakes","Emotional people around them","Having their knowledge challenged"],
+ react:["Slows down even more","Deeper pessimism","Lethargy: little gets done"],
+ adA:["Do your homework first","Stay on the task, keep small talk short","Stick to facts, no daydreaming","Give the necessary detail"],
+ adB:["Over-prepare: predict their questions","Bring documentation","If you do not know, say so; never guess","Let them be meticulous, and remind them when speed matters"],
+ fb:["Prepare, and have your facts straight","Put it in writing with specific examples","Focus on results, not the relationship","Expect detailed counter-questions","Follow up afterward"],
+ str:["Quality and accuracy","Planning","Critical thinking","Reliable systems"],weak:["Speed","Perfectionism","Risk aversion","Warmth with new people"],
+ habit:"Lead with the conclusion. Give details when asked."},
+he:{name:"כחול",tag:"אנליטי · מדויק",disc:"מצפוניות",temp:"מלנכולי",asks:"למה?",pace:"איטי",focus:"משימה",
+ kw:["אנליטי","מדויק","שיטתי","איכות קודם","זהיר","מאופק"],
+ core:"הכחול רוצה שזה ייעשה נכון כבר בפעם הראשונה. אוסף עובדות, מתכנן לפני שהוא פועל ומבחין בטעות שכולם פספסו. אם לא שווה לעשות משהו כמו שצריך, לא שווה לעשות אותו בכלל.",
+ seen:["קר ומרוחק","פסימי, מוצא בעיות ולא פתרונות","איטי, תקוע בפרטים","נראה כאילו לא סומך על אחרים"],
+ real:["הצבעה על בעיות היא הדרך שלו לעזור","איכות חוסכת זמן אחר כך: אין צורך בתיקונים","שיחת חולין מרגישה לו רעש, לא גסות"],
+ body:["שומר מרחק, מעריך מרחב אישי","יושב או עומד ללא תזוזה","מדבר בלי תנועות ידיים","הבעות פנים עדינות ומבוקרות","משלב ידיים אם מתקרבים מדי"],
+ trig:["שינויים ספונטניים","החלטות מסוכנות ונמהרות","טעויות של חוסר תשומת לב","אנשים רגשניים סביבו","ערעור על הידע שלו"],
+ react:["מאט עוד יותר","פסימיות עמוקה יותר","תרדמת: מעט נעשה"],
+ adA:["עשו שיעורי בית מראש","הישארו במשימה, קצרו בשיחות חולין","היצמדו לעובדות, בלי חלומות","תנו את הפרטים הנחוצים"],
+ adB:["התכוננו יותר מדי: צפו את השאלות שלו","הביאו תיעוד","אם אינכם יודעים, אמרו זאת. לעולם אל תנחשו","תנו לו להקפיד, והזכירו כשמהירות חשובה"],
+ fb:["התכוננו וסדרו את העובדות","כתבו את זה, עם דוגמאות מדויקות","התמקדו בתוצאות, לא בקשר","צפו לשאלות נגד מפורטות","עקבו אחר כך"],
+ str:["איכות ודיוק","תכנון","חשיבה ביקורתית","מערכות אמינות"],weak:["מהירות","שלמות יתר","הימנעות מסיכון","חום כלפי אנשים חדשים"],
+ habit:"פתחו במסקנה. פרטים רק כשמבקשים."}}
+};
+
+const PAIRS={
+"red-yellow":{t:"natural",en:"Both extroverts with the same speed and energy. Yellow comes up with the idea, Red plans the attack. Friction: both want the stage.",he:"שניהם מוחצנים, באותו קצב ובאותה אנרגיה. הצהוב מביא את הרעיון, האדום מתכנן את המתקפה. החיכוך: שניהם רוצים את הבמה."},
+"blue-green":{t:"natural",en:"Both introverts who move at a calm pace and think before acting. They feel safe together and do not drain each other. Risk: everyone else waits for them.",he:"שניהם מופנמים, נעים בקצב רגוע וחושבים לפני שפועלים. בטוח להם ביחד והם לא מתישים זה את זה. הסיכון: כל השאר מחכים להם."},
+"blue-red":{t:"complement",en:"Both task-focused. Red sees the big picture and the goal, Blue handles the details Red skips. Each does what the other dislikes.",he:"שניהם ממוקדי משימה. האדום רואה את התמונה הגדולה ואת המטרה, הכחול מטפל בפרטים שהאדום מדלג עליהם. כל אחד עושה מה שהשני לא אוהב."},
+"green-yellow":{t:"complement",en:"Both people-focused. Yellow talks, Green listens. Yellow has ideas, Green carries them out. Both care how others feel, so the speed gap rarely hurts.",he:"שניהם ממוקדי אנשים. הצהוב מדבר, הירוק מקשיב. לצהוב יש רעיונות, הירוק מבצע. לשניהם אכפת מאיך שהשני מרגיש, ולכן פער הקצב כמעט לא מפריע."},
+"green-red":{t:"hard",en:"Opposites on both axes. Red wants to start now and say it straight; Green needs time and avoids conflict. Red reads Green as passive, Green reads Red as aggressive.",he:"הפכים בשני הצירים. האדום רוצה להתחיל עכשיו ולהגיד את זה ישר, הירוק צריך זמן ונמנע מעימות. האדום רואה בירוק פסיבי, הירוק רואה באדום תוקפני."},
+"blue-yellow":{t:"hardest",en:"The book's hardest combination. Yellow starts building without reading the manual; Blue reads the manual first. Talk versus detail, gut versus data, friction from the first minute.",he:"השילוב הכי קשה בספר. הצהוב מתחיל לבנות בלי לקרוא את ההוראות, הכחול קורא אותן קודם. דיבור מול פרטים, בטן מול נתונים, חיכוך מהדקה הראשונה."}
+};
+const SAME={en:"Easy rapport and shared blind spots. The book says there are only two moments you do not need to adapt: when you are alone, or when everyone in the room is exactly like you.",he:"חיבור קל, ונקודות עיוורות משותפות. לפי הספר יש רק שני מצבים שבהם לא צריך להתאים את עצמך: כשאתה לבד, או כשכולם בחדר בדיוק כמוך."};
+
+const RINGS=[
+{en:["Core values","Deep beliefs, often shaped by upbringing. Almost impossible to change."],he:["ערכי ליבה","אמונות עמוקות, לרוב מהבית. כמעט בלתי אפשרי לשנות אותן."]},
+{en:["Attitudes","Opinions you formed through your own experience."],he:["עמדות","דעות שנוצרו מתוך הניסיון האישי שלכם."]},
+{en:["Core behavior","How you act when nothing outside is pushing you. This is your color."],he:["התנהגות בסיסית","איך אתם מתנהגים כשאין לחץ מבחוץ. זה הצבע שלכם."]},
+{en:["Adapted behavior","What people usually see: you adjusting to the situation."],he:["התנהגות מותאמת","מה שאנשים רואים בדרך כלל: אתם מתאימים את עצמכם למצב."]},
+{en:["Environment","The outer layer: work, family, culture. It pulls on everything inside."],he:["סביבה","השכבה החיצונית: עבודה, משפחה, תרבות. היא משפיעה על כל מה שבפנים."]}
+];
+const LINE=[
+{yr:{en:"c. 400 BCE",he:"בערך 400 לפנה״ס"},en:["Hippocrates","Four temperaments explain behavior."],he:["היפוקרטס","ארבעה מזגים מסבירים התנהגות."],temps:true},
+{yr:{en:"1928",he:"1928"},en:["William Moulton Marston","Emotions of Normal People introduces the four DISC traits."],he:["ויליאם מולטון מרסטון","בספרו על רגשות של אנשים רגילים הוא מציג את ארבע תכונות הדיסק."]},
+{yr:{en:"2014",he:"2014"},en:["Thomas Erikson","Swaps the letters for colors because they are easier to remember."],he:["תומאס אריקסון","מחליף את האותיות בצבעים, כי קל יותר לזכור אותם."]}
+];
+
+let lang="en",sel="red",layer="core",you="blue",them="yellow",ring=2,pos={x:.3,y:.28},blendKey="";
+try{const s=localStorage.getItem("fc-lang")||localStorage.getItem("lang");if(s==="he"||s==="en")lang=s}catch(e){}
+const h0=location.hash.slice(1);if(ORDER.includes(h0)){sel=h0;pos=center(h0)}
+
+const $=id=>document.getElementById(id);
+const L=()=>T[lang];
+const cd=c=>C[c][lang];
+function center(c){return{red:{x:.25,y:.25},yellow:{x:.75,y:.25},green:{x:.75,y:.75},blue:{x:.25,y:.75}}[c]}
+function weights(p){const{x,y}=p;return{red:(1-x)*(1-y),yellow:x*(1-y),green:x*y,blue:(1-x)*y}}
+function esc(s){return s.replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]))}
+const tag=c=>`<span class="tag" data-c="${c}">${esc(cd(c).name)}</span>`;
+const ARROW='<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+
+function renderStatic(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="he"?"rtl":"ltr";
+  document.title=L().title;
+  document.querySelectorAll("[data-t]").forEach(el=>el.textContent=L()[el.dataset.t]);
+  document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===lang));
+  document.querySelectorAll(".q").forEach(q=>{const d=cd(q.dataset.c);q.querySelector(".qn").textContent=d.name;q.querySelector(".qs").textContent=d.tag;q.setAttribute("aria-label",d.name)});
+  $("dot").setAttribute("aria-label",L().blend);
+  $("ctabs").innerHTML=ORDER.map(c=>`<button class="ctab" role="tab" type="button" id="tab-${c}" data-c="${c}" aria-controls="pbody" aria-selected="${c===sel}"><i></i>${cd(c).name}</button>`).join("");
+  $("bars").innerHTML=ORDER.map(c=>`<div class="bar" data-c="${c}"><span>${cd(c).name}</span><div class="track"><div class="fill"></div></div><span class="pct"></span></div>`).join("");
+  const mk=(id,cur,key)=>$(id).innerHTML=ORDER.map(c=>`<button type="button" class="pc" id="${key}-${c}" data-c="${c}" aria-pressed="${c===cur}"><i></i>${cd(c).name}</button>`).join("");
+  mk("pickYou",you,"you");mk("pickThem",them,"them");
+  $("line").innerHTML=LINE.map(it=>`<li><span class="yr">${it.yr[lang]}</span><strong>${esc(it[lang][0])}</strong><span class="muted">${esc(it[lang][1])}</span>${it.temps?`<div class="temps">${ORDER.map(c=>`<span data-c="${c}"><i></i>${cd(c).temp} · ${cd(c).name}</span>`).join("")}</div>`:""}</li>`).join("");
+  buildOnion();renderProfile();renderMeet();blendKey="";renderMap(false);
+}
+
+function renderMap(fromDrag){
+  const w=weights(pos),dot=$("dot");
+  dot.style.left=pos.x*100+"%";dot.style.top=pos.y*100+"%";
+  const sorted=ORDER.slice().sort((a,b)=>w[b]-w[a]);
+  const tpl=w[sorted[0]]>.6?L().pure:L().mostly;
+  const key=tpl+sorted[0]+sorted[1];
+  if(key!==blendKey){blendKey=key;$("blendName").innerHTML=esc(tpl).replace("{A}",tag(sorted[0])).replace("{B}",tag(sorted[1]))}
+  document.querySelectorAll("#bars .bar").forEach(b=>{const v=w[b.dataset.c],f=b.querySelector(".fill");f.style.width=v*100+"%";f.classList.toggle("z",v<.005);b.querySelector(".pct").textContent=Math.round(v*100)+"%"});
+  const out=Math.round((1-pos.y)*100),task=Math.round((1-pos.x)*100);
+  $("mEnergy").textContent=out>=50?`${out}% ${L().outward}`:`${100-out}% ${L().inward}`;
+  $("mFocus").textContent=task>=50?`${task}% ${L().tasks}`:`${100-task}% ${L().people}`;
+  dot.setAttribute("aria-valuenow",out);dot.setAttribute("aria-valuetext",$("blendName").textContent);
+  if(fromDrag&&sorted[0]!==sel){sel=sorted[0];renderProfile();syncHash()}
+}
+
+function li(arr){return`<ul>${arr.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`}
+function renderProfile(){
+  document.querySelectorAll(".ctab").forEach(t=>t.setAttribute("aria-selected",t.dataset.c===sel));
+  const d=cd(sel),l=L(),f=l.f,h=t=>`<h4 class="lbl">${t}</h4>`;
+  const lay={
+    core:`<div class="col wide"><p>${esc(d.core)}</p></div>`,
+    seen:`<div class="col">${h(l.seenA)}${li(d.seen)}</div><div class="col">${h(l.seenB)}${li(d.real)}</div>`,
+    body:`<div class="col">${li(d.body)}</div>`,
+    stress:`<div class="col">${h(l.trig)}${li(d.trig)}</div><div class="col">${h(l.react)}${li(d.react)}</div>`,
+    adapt:`<div class="col">${h(l.adaptA)}${li(d.adA)}</div><div class="col">${h(l.adaptB)}${li(d.adB)}</div>`,
+    feedback:`<div class="col">${li(d.fb)}</div>`,
+    sw:`<div class="col">${h(l.str)}${li(d.str)}</div><div class="col">${h(l.weak)}${li(d.weak)}</div>`
+  };
+  const p=$("pbody");p.dataset.c=sel;
+  p.innerHTML=`
+   <div class="pband"><h3 class="big">${d.name}</h3><div class="kw">${d.kw.map(k=>`<span>${esc(k)}</span>`).join("")}</div></div>
+   <dl class="facts">${[[f.disc,d.disc],[f.temp,d.temp],[f.asks,d.asks],[f.pace,d.pace],[f.focus,d.focus]].map(([k,v])=>`<div class="fact"><dt class="lbl">${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+   <div class="pmain">
+    <div class="ltabs" role="tablist">${Object.keys(l.layers).map(k=>`<button class="ltab" role="tab" type="button" id="layer-${k}" data-l="${k}" aria-selected="${k===layer}">${l.layers[k]}</button>`).join("")}</div>
+    <div class="layer" role="tabpanel" aria-labelledby="layer-${layer}">${lay[layer]}</div>
+   </div>`;
+}
+
+function renderMeet(){
+  document.querySelectorAll("#pickYou .pc").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===you));
+  document.querySelectorAll("#pickThem .pc").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===them));
+  const l=L();let type,why;
+  if(you===them){type="same";why=SAME[lang]}else{const p=PAIRS[[you,them].sort().join("-")];type=p.t;why=p[lang]}
+  const cls={natural:"natural",complement:"complement",hard:"hard",hardest:"hard",same:"same"}[type];
+  const td=cd(them);
+  $("rel").innerHTML=`
+   <div class="rel-top"><div class="pairline">${tag(you)}${ARROW}${tag(them)}</div><span class="badge ${cls}">${l.rel[type]}</span></div>
+   <div class="col"><h3 class="lbl">${l.why}</h3><p>${esc(why)}</p></div>
+   <div class="rel-grid">
+     <div class="col" data-c="${them}"><h3 class="lbl">${l.adaptThem}</h3>${li(td.adA.slice(0,3))}</div>
+     <div class="col" data-c="${you}"><h3 class="lbl">${l.ownHabit}</h3><p>${esc(cd(you).habit)}</p></div>
+   </div>
+   <p class="tip">${l.meetTip}</p>`;
+}
+
+const RADII=[38,66,94,120,146];
+function buildOnion(){
+  $("onion").innerHTML=RADII.slice().reverse().map((r,ri)=>{const i=4-ri;return`<circle cx="150" cy="150" r="${r}" data-r="${i}"${i%2?' class="alt"':""}></circle>`}).join("")
+    +RADII.map((r,i)=>`<text x="150" y="${i?150-(r+RADII[i-1])/2:150}" data-n="${i}">${i+1}</text>`).join("");
+  $("ringList").innerHTML=RINGS.map((r,i)=>`<button type="button" class="ring" id="ring-${i}" data-r="${i}"><span class="n">${i+1}</span><span><span class="rn">${esc(r[lang][0])}</span><span class="rd">${esc(r[lang][1])}</span></span></button>`).join("");
+  renderOnion();
+}
+function renderOnion(){
+  document.querySelectorAll("#onion circle").forEach(c=>c.classList.toggle("on",+c.dataset.r===ring));
+  document.querySelectorAll("#onion text").forEach(t=>t.classList.toggle("on",+t.dataset.n===ring));
+  document.querySelectorAll("#ringList .ring").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.r===ring));
+}
+
+function syncHash(){try{history.replaceState(null,"","#"+sel)}catch(e){}}
+function selectColor(c){sel=c;pos=center(c);const d=$("dot");d.classList.add("anim");renderMap(false);setTimeout(()=>d.classList.remove("anim"),460);renderProfile();syncHash()}
+
+/* events */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button,circle");if(!b)return;
+  if(b.dataset.lang){lang=b.dataset.lang;try{localStorage.setItem("fc-lang",lang)}catch(_){}renderStatic();return}
+  if(b.classList.contains("q")||b.classList.contains("ctab")){selectColor(b.dataset.c);return}
+  if(b.classList.contains("ltab")){layer=b.dataset.l;renderProfile();document.getElementById("layer-"+layer)?.focus();return}
+  if(b.closest("#pickYou")){you=b.dataset.c;renderMeet();return}
+  if(b.closest("#pickThem")){them=b.dataset.c;renderMeet();return}
+  if(b.dataset.r!==undefined){ring=+b.dataset.r;renderOnion();return}
+});
+
+const map=$("map"),dot=$("dot");let drag=false;
+function setFromEvent(e){const r=map.getBoundingClientRect();pos={x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))};renderMap(true)}
+const endDrag=()=>{drag=false;dot.classList.remove("drag")};
+dot.addEventListener("pointerdown",e=>{drag=true;try{dot.setPointerCapture(e.pointerId)}catch(_){}dot.classList.remove("anim");dot.classList.add("drag");e.preventDefault();dot.focus({preventScroll:true})});
+dot.addEventListener("pointermove",e=>{if(drag)setFromEvent(e)});
+dot.addEventListener("pointerup",endDrag);dot.addEventListener("pointercancel",endDrag);
+dot.addEventListener("keydown",e=>{const s=e.shiftKey?.1:.03;const k={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];if(!k)return;e.preventDefault();pos={x:Math.min(1,Math.max(0,pos.x+k[0])),y:Math.min(1,Math.max(0,pos.y+k[1]))};renderMap(true)});
+
+renderStatic();
+</script>
+</body>
+</html>

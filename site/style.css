@@ -104,10 +104,15 @@ html.hascur,html.hascur *{cursor:none!important}
 .tgs{display:flex;flex-wrap:wrap;column-gap:18px}
 .tg{color:var(--muted);font-size:15px;line-height:1.3;padding-block:7px;cursor:pointer;transition:color .2s}
 .tg:hover{color:var(--ink)}.tg.on{color:var(--accent);font-weight:600}
-.masonry{columns:3;column-gap:12px;direction:ltr}
-.masonry button{display:block;width:100%;margin-bottom:12px;break-inside:avoid;border:4px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring);overflow:hidden;background:var(--hover);transition:transform .35s var(--ease),box-shadow .35s}
-.masonry button:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--ring),var(--lift)}
+.masonry{display:flex;align-items:flex-start;gap:4px;direction:ltr}
+.mcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
+.masonry button{display:block;width:100%;border:2px solid var(--frame);border-radius:2px;box-shadow:0 0 0 1px var(--ring);overflow:hidden;background:var(--hover);transition:transform .35s var(--ease),box-shadow .35s}
+.masonry button:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--ring),var(--lift);position:relative;z-index:1}
 .masonry img{display:block;width:100%;height:auto}
+/* the photos page is a wall: it takes the whole width, with thin gaps */
+.sheet[data-id="photos"] .sheet-in{max-width:1720px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+.sheet[data-id="photos"] .back,.sheet[data-id="photos"] h1,.sheet[data-id="photos"] .tags{margin-inline-start:14px;margin-inline-end:14px}
+.sheet[data-id="photos"] .back{margin-inline-start:4px}
 .about{max-width:64ch}
 .mail{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:22px}
 .mail span{user-select:all;font-weight:500}
@@ -127,6 +132,11 @@ html.hascur,html.hascur *{cursor:none!important}
 .st{display:block;width:100%;padding-block:7px;color:var(--muted);font-size:clamp(17px,1.6vw,20px);line-height:1.4;font-weight:340;cursor:pointer;transition:color .3s;text-wrap:pretty;animation:secIn .7s var(--ease) backwards;animation-delay:calc(var(--n,0)*60ms + 240ms)}
 .st:hover{color:var(--ink)}.st.on{color:var(--ink);font-weight:480}
 @media (max-width:700px){.demo.tall{grid-template-columns:minmax(0,1fr)}.demo.tall .dv{max-width:260px}}
+
+.dl{font-size:clamp(18px,1.8vw,22px);line-height:1.45;font-weight:340;margin:-14px 0 26px;max-width:52ch;text-wrap:pretty}
+.dlink{display:inline-block;margin-top:14px;color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;font-size:15px;transition:color .2s}
+.dlink:hover{color:var(--ink)}
+.peek img{transition:opacity .2s}
 
 /* productions: songs he produced, as Spotify players under the projects */
 .prod{margin-top:54px;max-width:640px}
@@ -206,7 +216,6 @@ body.xyon .mini{opacity:0;pointer-events:none}
   .hg{grid-template-columns:minmax(0,1fr);row-gap:26px}
   .rev{padding-top:0;max-width:none;min-height:40vh}
   .lt{font-size:clamp(20px,5.4vw,26px)}
-  .masonry{columns:2;column-gap:10px}.masonry button{margin-bottom:10px}
   .mark{width:96px;height:50px}.mk-cho{width:46px}
   .mini{--mw:164px}.mini-row .pt{font-size:13px}
   .stack img{width:118px;height:150px;margin-left:-38px}

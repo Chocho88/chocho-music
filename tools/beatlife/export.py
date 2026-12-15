@@ -17,7 +17,8 @@ It writes into <site repo>/clips/ :
 
 Safe to run again and again: media that already exists is skipped, so after the photo bank grows
 (and BeatLife rebuilt its edits) a re-run only adds the new photos.
-A photo that BeatLife marks private is never exported.
+A photo that BeatLife marks private is never exported, and when BeatLife's data/share/public_pool.json exists,
+neither is any photo outside it.
 """
 from __future__ import annotations
 
@@ -137,6 +138,26 @@ def deck_of(seq: dict) -> list[str]:
     return best
 
 
+# the site's five cut rates (in beats) and the BeatLife variant that is the same rate
+RATE_VARIANT = {"4": "4", "2": "2", "1": "1", "0.5": "1/2", "0.25": "1/4"}
+
+
+def cuts_of(seq: dict, clip_files: dict) -> dict:
+    """BeatLife's own cut for each rate: the second every cut starts (on the real hits) and its clip, links and story kept."""
+    out = {}
+    for rate, name in RATE_VARIANT.items():
+        v = seq.get("variants", {}).get(name)
+        if not v:
+            continue
+        ts, cs = [], []
+        for c in v["cuts"]:
+            if c.get("clip") in clip_files:
+                ts.append(round(float(c["t"]), 3)); cs.append(c["clip"])
+        if ts:
+            out[rate] = [ts, cs]
+    return out
+
+
 def export_clip(job):
     cid, src, dst = job
     import cv2
@@ -200,6 +221,18 @@ def main() -> int:
         print("could not read the private rules, stopping:", ex)
         return 1
 
+    # The vetted public pool (written by the BeatLife photo session). When it exists it is a hard gate here too:
+    # a photo that is not in it never leaves this Mac, whatever an edit says. (On 2026-12-14 one edit was rebuilt
+    # by another process without the gate and pointed at 245 unvetted photos.)
+    pool_path = BL / "data/share/public_pool.json"
+    blocked = 0
+    if pool_path.exists():
+        pool = load(pool_path)
+        pool = set(pool if isinstance(pool, list) else pool.get("ids") or [])
+        if pool:
+            outside = {r["id"] for r in con.execute("SELECT id FROM media")} - pool
+            blocked = len(outside)
+            private |= outside
     clip_files = {p.stem: p for p in (BL / "data/anime/clips").rglob("*.mp4")}
     meta_path = OUT / "a/meta.json"
     clip_meta: dict[str, list] = load(meta_path) if meta_path.exists() else {}
@@ -225,7 +258,10 @@ def main() -> int:
             seq = load(sp)
             deck = [c for c in deck_of(seq) if c in clip_files]
             if deck:
-                out["an"] = {"mood": seq.get("mood") or seq.get("theme"), "look": seq.get("look"), "deck": deck}
+                out["an"] = {"mood": seq.get("mood") or seq.get("theme"), "look": seq.get("look"), "deck": deck, "v": cuts_of(seq, clip_files)}
+                for v in out["an"]["v"].values():
+                    for c in v[1]:
+                        want_clips[c] = None
                 for c in deck:
                     want_clips[c] = None
         per_beat[bid] = out
@@ -299,7 +335,23 @@ def main() -> int:
                 out.pop("ph")
         an = out.get("an")
         if an:
-            an["clips"] = [[c, *clip_meta[c]] for c in an.pop("deck") if c in clip_meta]
+            # one clip list for the beat; every rate's cut points into it. The deck (older players) comes first.
+            order = [c for c in an.pop("deck") if c in clip_meta]
+            pos = {c: i for i, c in enumerate(order)}
+            v_out = {}
+            for rate, (ts, cs) in an.pop("v").items():
+                t2, c2 = [], []
+                for tt, c in zip(ts, cs):
+                    if c not in clip_meta:
+                        continue                                    # a clip that could not be made: the one before it stays on screen
+                    if c not in pos:
+                        pos[c] = len(order); order.append(c)
+                    t2.append(tt); c2.append(pos[c])
+                if t2:
+                    v_out[rate] = [t2, c2]
+            an["clips"] = [[c, *clip_meta[c]] for c in order]
+            if v_out:
+                an["v"] = v_out
             if an["clips"]:
                 entry.update(mood=an["mood"], look=an["look"], clips=len(an["clips"]))
             else:
@@ -318,7 +370,8 @@ def main() -> int:
         with Image.open(t) as im:
             tw, th = im.size
         out_gallery.append({"id": ph["id"], "w": tw, "h": th, "theme": ph.get("theme"), "place": ph.get("place"),
-                            "date": ph.get("date"), "camera": ph.get("camera"), "tags": ph.get("tags") or []})
+                            "date": ph.get("date"), "camera": ph.get("camera"), "tags": ph.get("tags") or [],
+                            "rating": ph.get("rating")})
     with open(OUT / "gallery.json", "w", encoding="utf-8") as f:
         json.dump(out_gallery, f, ensure_ascii=False, separators=(",", ":"))
     with open(OUT / "index.json", "w", encoding="utf-8") as f:
@@ -343,7 +396,7 @@ def main() -> int:
     print(f"photos: {len(have_photos & set(want_photos))} files, {size('p'):.0f} MB + {size('t'):.0f} MB small")
     print(f"anime clips: {len(set(want_clips) & set(clip_meta))} files, {size('a'):.0f} MB")
     print(f"photos page: {len(out_gallery)} selected photos")
-    print(f"private photos left out: {len(private & set(want_photos))}")
+    print(f"photos outside the vetted pool, blocked: {blocked}; private or blocked photos that reached the lists: {len(private & set(want_photos))}")
     return 0
 
 
