@@ -2,10 +2,10 @@
   {
     "slug": "four-colors",
     "file": "site/x/four-colors.html",
-    "title_en": "Four Colors Explorer",
-    "title_he": "ארבעת הצבעים",
-    "desc_en": "Place someone on the two axes, then learn what they need from you.",
-    "desc_he": "מקמו אדם על שני הצירים, וגלו מה הוא צריך מכם.",
+    "title_en": "surrounded by idiots",
+    "title_he": "מוקף באידיוטים",
+    "desc_en": "how i read thomas erikson's book, which sorts everyone into four behavior types: red, yellow, green and blue. place someone on the map and see what they need from you.",
+    "desc_he": "איך שאני מבין את הספר של תומס אריקסון, שמחלק את כולם לארבעה טיפוסי התנהגות: אדום, צהוב, ירוק וכחול. ממקמים מישהו על המפה ורואים מה הוא צריך מכם.",
     "section": "built",
     "access": "public",
     "img": "ai/img/four-colors.jpg"

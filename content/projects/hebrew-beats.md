@@ -6,6 +6,8 @@ date: 2024-01-01
 order: 2
 lang: en
 publish: true
+short: "i love classic israeli songs and i love lo-fi. so i mixed the two into a series of israeli lo-fi beats."
+short_he: "אני אוהב שירים ישראליים קלאסיים ואני אוהב לו-פיי. ערבבתי את שניהם לסדרה של ביטים ישראליים."
 ---
 
 I really love Israeli classic songs, they are part of my roots and always make me feel nostalgic and connected. 

@@ -122,3 +122,57 @@ HE:
 - Beat names stay as they are ("שמות הביטים בסדר מבחינתי").
 - The Google line stays ("מעולה, תשדרג אם צריך"): "Chocho Isac Olmer - Trying to do stuff."
 - Photo filter words: left to Claude ("טפל בזה שיהיה הגיוני ולא להעמיס סתם").
+
+## Round of marks, 2026-12-14 (night): what he approved and what came back
+
+He marked every item on the checklist page and wrote "סימנתי, תכניס".
+
+Approved and written into the content files: the lines of the KooK, dich-boch and baby-name demos and the English feedings line; TLV-MON's description; the six short project texts (`short` / `short_he`); the English "Things" / "About". Yotam: he wrote the Hebrew himself, "דף נחיתה לאלבום הבכורה של יותם.", English follows it. Candidates: BeatLife is in; the hanukkiah, chocho city, sharbut, the contrast book, the strollers and conversation graph are out.
+
+Back with a note, revised and waiting for his mark again (items `r-about-2`, `r-artlist-2`, `r-four-2`, `r-beatlife` on the page):
+
+About, version 2. He wrote his own sentences and asked: "תשפץ את הכל פה ביחד למשהו הומוגני". These are his sentences in one order, repeats removed (and "הגעצם" fixed to "הגעתם"):
+
+HE:
+אני צ'וצ'ו. במקור קוראים לי יצחק, אבל אם הגעתם לפה אפשר לוותר על הרשמיות.
+מתל אביב, היום גר בניו יורק עם עדי, אדם ואנדי.
+מאז שאני זוכר את עצמי אני לוחץ על כל כפתור שאני רואה ופותח כל תפריט. תמיד הייתי חייב להבין מה כל דבר עושה.
+מזה הגעתי למוזיקה: עשיתי ביטים, עבדתי באולפנים, והפקתי שירים ומוזיקה לאמנים מכל הסוגים.
+משם ניהלתי את קטלוג הסאונד בארטליסט, וזזתי מעולם המוזיקה לעולמות הטכנולוגיה. היום אני עובד בסטארטאפ, בתפקיד שמשלב ניהול מוצר ומחקר, ובונה כלים.
+ביטים ומוזיקה אני עדיין יוצר, להנאתי.
+אני עדיין עובד כמו סקייטר. נופל, מנסה שוב, נופל, מנסה שוב, עד שנוחת.
+
+EN:
+im chocho. my real name is isac, but if you made it here we can drop the formalities.
+from tel aviv, now living in new york with adi, adam and andy.
+for as long as i can remember i press every button i see and open every menu. i always had to know what each thing does.
+that got me into music: i made beats, worked in studios, and produced songs and music for all kinds of artists.
+from there i ran the sound catalog at artlist and moved from music into tech. today i work at a startup, in a role that mixes product and research, and i build tools.
+i still make beats and music, for fun.
+i still work like a skater. fall, try again, fall, try again, until i land it.
+
+His original note, word for word, is in the artifact's database (`reviews/r-about`).
+
+Artlist, version 2. His note: "התחלתי בתור אוצר תוכן ובהמשך התקדמתי לניהול הקטלוג וייעוץ לקטלוגים אחרים. שם למדתי איך לעבוד בסביבה טכנולוגית, איך עובדים עם דאטה, ניהול מוצר וחווית משתמש, מרקטינג, קריאייטיב, ניהול תוכן ועוד."
+
+HE:
+חמש שנים בארטליסט. התחלתי בתור אוצר תוכן, ובהמשך התקדמתי לניהול הקטלוג ולייעוץ לקטלוגים אחרים.
+בזמן הזה קטלוג הסאונד גדל מ-10,000 סאונדים ליותר מ-100,000. הקלטתי מסוקים, סקייטרים ולילות בעיר, והפקתי לוגואים קוליים לקמפיינים של מיקרוסופט וגוגל.
+שם למדתי איך לעבוד בסביבה טכנולוגית: דאטה, ניהול מוצר וחוויית משתמש, מרקטינג, קריאייטיב, ניהול תוכן ועוד.
+שלושה פרויקטים שדחפתי: (the same three, each with its video)
+
+EN:
+five years at artlist. i started as a content curator, then moved up to running the catalog and advising other catalogs.
+in that time the sound catalog grew from 10,000 sounds to over 100,000. i recorded helicopters, skate sessions and city nights, and produced audio logos for microsoft and google campaigns.
+its where i learned to work in a tech company: data, product and user experience, marketing, creative, content management and more.
+three projects i pushed for: (the same three)
+
+Four Colors, version 2. His note on the title: ״מוקף באידיוטים״.
+- title HE: מוקף באידיוטים. title EN: surrounded by idiots.
+- line HE: איך שאני מבין את הספר של תומס אריקסון, שמחלק את כולם לארבעה טיפוסי התנהגות: אדום, צהוב, ירוק וכחול. ממקמים מישהו על המפה ורואים מה הוא צריך מכם.
+- line EN: how i read thomas erikson's book, which sorts everyone into four behavior types: red, yellow, green and blue. place someone on the map and see what they need from you.
+
+BeatLife (new, he marked it in).
+- title: BeatLife.
+- line HE: המנוע שמאחורי הנגן באתר הזה. מנתח כל ביט, וחותך את התמונות שלי על המכות האמיתיות של התופים.
+- line EN: the engine behind the player on this site. it reads every beat and cuts my photos on the real drum hits.
