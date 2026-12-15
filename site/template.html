@@ -40,13 +40,11 @@
   <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Player" aria-valuemin="1" aria-orientation="horizontal"><div class="dn"><div class="dn-t" id="dialNames"></div></div><canvas id="dialCv"></canvas></div>
 </div>
 <div class="mini" id="player" role="region" aria-label="Player">
-  <button class="mini-pic" id="plOpen" aria-label="Player"><canvas id="miniCv"></canvas></button>
-  <i class="bar" id="plBar"></i>
-  <div class="mini-row">
-    <button id="plPlay" aria-label="Play"></button>
-    <button class="pt" id="plTitle" dir="auto"></button>
-    <button id="plNext" aria-label="Next"></button>
-  </div>
+  <canvas id="miniCv" aria-hidden="true"></canvas>
+  <button class="mini-pic" id="plOpen" aria-label="Player"></button>
+  <button class="pt" id="plTitle" dir="auto"></button>
+  <button class="moon" id="plPlay" aria-label="Play"></button>
+  <button class="moon" id="plNext" aria-label="Next"></button>
 </div>
 <div class="cur" id="cur" aria-hidden="true"><svg width="40" height="20" viewBox="0 0 40 20"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <script>window.D=/*DATA*/;window.LINE=/*LINE*/;</script>

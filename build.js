@@ -178,7 +178,7 @@ for (const d of demos) {
 }
 
 const DATA = {
-  prefix: PREFIX, audio: AUDIO || PREFIX, media: MEDIA || PREFIX, produced: json('content/beats/produced.json', null), beats: tracks, photos, built, adam, projects, about, articles, me: exists('site/me/me.jpg') ? { photo: u('me/me.jpg'), home: u('me/home.webp'), city: u('me/city.jpg') } : null, anime: json('content/home.json', {}).anime || [],
+  prefix: PREFIX, audio: AUDIO || PREFIX, media: MEDIA || PREFIX, hd: json('content/site.json', {}).clips_hd ? 1 : 0, produced: json('content/beats/produced.json', null), beats: tracks, photos, built, adam, projects, about, articles, me: exists('site/me/me.jpg') ? { photo: u('me/me.jpg'), home: u('me/home.webp'), city: u('me/city.jpg') } : null, anime: json('content/home.json', {}).anime || [],
   x: Object.fromEntries(pages.filter((p) => p.access !== 'claude').map((p) => [p.slug, p.title_en || p.slug])),
   clips: Object.keys(clipsIndex).length > 0,
 };
@@ -255,7 +255,7 @@ if (exists('covers')) fs.cpSync('covers', path.join(OUT, 'covers'), { recursive:
 if (exists('content/photos/img')) fs.cpSync('content/photos/img', path.join(OUT, 'photos/img'), { recursive: true });
 if (exists('content/projects/img')) fs.cpSync('content/projects/img', path.join(OUT, 'projects/img'), { recursive: true });
 for (const d of demos) for (const f of ['demo.mp4', 'poster.jpg', 'peek-1.jpg', 'peek-2.jpg', 'peek-3.jpg', 'peek-4.jpg']) if (exists(`content/demos/${d.dir}/${f}`)) { fs.mkdirSync(path.join(OUT, 'demos', d.slug), { recursive: true }); fs.copyFileSync(`content/demos/${d.dir}/${f}`, path.join(OUT, 'demos', d.slug, f)); }
-if (exists('clips')) fs.cpSync('clips', path.join(OUT, 'clips'), { recursive: true, filter: (src) => !(MEDIA && /clips\/(p|t|a)(\/|$)/.test(src.replace(/\\/g, '/'))) });
+if (exists('clips')) fs.cpSync('clips', path.join(OUT, 'clips'), { recursive: true, filter: (src) => !(MEDIA && /clips\/(p|t|a|h)(\/|$)/.test(src.replace(/\\/g, '/'))) });
 for (const f of fs.readdirSync('.')) {
   if (/\.(mp3|m4a|png|jpe?g|webp)$/i.test(f) && !(AUDIO && /\.(mp3|m4a)$/i.test(f))) fs.copyFileSync(f, path.join(OUT, f));
 }

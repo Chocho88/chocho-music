@@ -159,7 +159,7 @@ function liven(root, key) {
     const strong = (text.match(/[֐-׿A-Za-z]/) || [''])[0], ed = strong ? (HEB.test(strong) ? 'rtl' : 'ltr') : null;
     if (ed && ed !== document.documentElement.dir) { el.dir = ed; el.style.textAlign = document.documentElement.dir === 'rtl' ? 'right' : 'left' } else { el.removeAttribute('dir'); el.style.textAlign = '' }
     el.textContent = ''; el.appendChild(h(`<span class="sr">${esc(text)}</span>`));
-    const kws = el.classList.contains('ap') && key === 'sheet' ? kwFind(text.split(' ')) : null;
+    const kws = el.classList.contains('ap') && (key === 'sheet' || 'kws' in el.dataset) ? kwFind(text.split(' ')) : null;
     text.split(' ').forEach((wd, wi, arr) => {
       const w = document.createElement('span'); w.className = 'wd'; w.setAttribute('aria-hidden', 'true');
       const wdir = HEB.test(wd) ? 'rtl' : LAT.test(wd) ? 'ltr' : null; if (wdir) w.dir = wdir;   // letters are separate boxes: each word needs its own direction
@@ -194,7 +194,7 @@ const focusOn = el => { if (el) el.focus({ preventScroll: true }) };
 function setFocus(id) {
   if (focusId === id) return; focusId = id; focusIx = SECTIONS.findIndex(s => s.id === id);
   ixs.forEach(a => a.classList.toggle('foc', a.dataset.id === id));
-  rev.innerHTML = id ? stageHtml(id) : ''; fill(rev); LV.rev = []; liven(rev, 'rev'); stageSet(id);
+  rev.innerHTML = id ? stageHtml(id) : ''; kwSeen = new Set(); fill(rev); LV.rev = []; liven(rev, 'rev'); stageSet(id);
   if (id) { glow.style.setProperty('--t', SEC[id].tint); glow.classList.add('on') } else glow.classList.remove('on');
 }
 ixs.forEach(el => {
@@ -290,13 +290,13 @@ function gridOf(i) {
   const b = B[i]; if (!b || !b.v || b.g || b.gp) return;
   b.gp = fetch(u('clips/b/' + encodeURIComponent(b.id) + '.json')).then(r => r.ok ? r.json() : null).then(d => { if (d && d.g && d.g.length > 8) { b.g = d; if (i === cur) takeOf(b) } }).catch(() => { })
 }
-// BeatLife cut the anime of every beat more than once. Every play takes one of the cuts at random, never the one that ran last
+// BeatLife cut the anime (and the photos) of every beat more than once. Every play takes one of the cuts at random, never the one that ran last
 function takeOf(b) {
-  const A = b.g && b.g.an; if (!A || !A.takes) return; A.main = A.main || { clips: A.clips, v: A.v }; const L = [0, ...A.takes].filter(n => n !== A.now), n = L[Math.floor(Math.random() * L.length)];
-  const set = d => { A.clips = d.clips; A.v = d.v; A.now = n; XY.anKey = XY.an = null; XY.anF = -1 }; if (!n) return set(A.main);
+  const A = b.g && b.g.an; if (!A || !A.takes) return; A.main = A.main || { clips: A.clips, v: A.v, ph: b.g.ph }; const L = [0, ...A.takes].filter(n => n !== A.now), n = L[Math.floor(Math.random() * L.length)];
+  const set = d => { A.clips = d.clips; A.v = d.v; A.now = n; if (d.ph || A.main.ph) b.g.ph = d.ph || A.main.ph; XY.anKey = XY.an = XY.phKey = null; XY.anF = -1 }; if (!n) return set(A.main);
   fetch(u('clips/b/' + encodeURIComponent(b.id) + '.v' + n + '.json')).then(r => r.ok ? r.json() : null).then(d => { if (d && d.v && b.g.an === A) set(d) }).catch(() => { })
 }
-function load(i) { cur = i; audio.src = D.audio + encodeURIComponent(B[i].f); $('#plTitle').textContent = B[i].t; if (!player.classList.contains('show')) { player.classList.add('show'); miniPlace(false) } markBeat(); if (B[i].g) takeOf(B[i]); else gridOf(i); XY.phKey = XY.anKey = null; XY.phShown = ''; XY.anF = -1 }
+function load(i) { cur = i; audio.src = D.audio + encodeURIComponent(B[i].f); $('#plTitle').textContent = B[i].t; if (!player.classList.contains('show')) { player.classList.add('show'); miniPlace(true) } markBeat(); if (B[i].g) takeOf(B[i]); else gridOf(i); XY.phKey = XY.anKey = null; XY.phShown = ''; XY.anF = -1 }
 function play(i) { if (i !== cur) load(i); return audio.play().catch(() => { }) }
 // the player's own order of the beats: shuffled anew on every visit. The dial shows this order and "next" follows it.
 const ORD = B.map((_, i) => i); for (let i = ORD.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[ORD[i], ORD[j]] = [ORD[j], ORD[i]] }
@@ -342,7 +342,6 @@ function loop() {
     } else beatPulse = 0;
     hdPlay.style.setProperty('--bp', beatPulse.toFixed(3));
     const pr = Math.min(1, t / (audio.duration || b.d || 1));
-    $('#plBar').style.transform = 'scaleX(' + pr + ')';
     const on = $('.li.on'); if (on) on.style.setProperty('--pr', pr.toFixed(4));
     if (!audio.paused) raf = requestAnimationFrame(tick);
   }; raf = requestAnimationFrame(tick);
@@ -397,7 +396,7 @@ function frame(t) {
     curPath.setAttribute('d', d); curEl.style.transform = `translate(${(cxp - 20).toFixed(1)}px,${(cyp - 10).toFixed(1)}px)`; curEl.classList.toggle('hot', hot && !XY.on)
   }
   if (XY.on) { xyFrame(t); return }
-  miniFrame(); if (!openId && !vw) stageFrame(t);
+  miniFrame(t); if (!openId && !vw) stageFrame(t);
   if (vw) return;
   if (!mark.classList.contains('cho') && (!calm || fc < 2)) drawLine(t);
   buf.unshift(beatPulse); buf.pop();
@@ -429,21 +428,22 @@ function frame(t) {
      things   - the pictures of the things, each with its name          music & sound - the same, riding a sound wave
      about    - the city opens behind him
    Moving between words never starts over: each tile leaves from where it is right now, on a small curve, a moment after its neighbour. */
-const ST = { cv: $('#stage'), W: 0, H: 0, k: 1, F: null, one: false, mode: '', t0: 0, T: [], ready: false, cards: [], por: 0, px: 0, py: 0, R: 0, hover: -1, me: { x: 0, y: 0, h: 0, a: 0 }, city: 0, out: 0, tz: 0, vx: 0, vy: 0, beat: 0, vt: 0, lt: 0 };
+const ST = { cv: $('#stage'), W: 0, H: 0, k: 1, F: null, one: false, mode: '', t0: 0, T: [], ready: false, cards: [], por: 0, px: 0, py: 0, R: 0, hover: -1, sc: 0, st: 0, sv: 0, max: 0, col: 0, top0: 0, top1: 0, fl: [], me: { x: 0, y: 0, h: 0, a: 0 }, city: 0, out: 0, tz: 0, vx: 0, vy: 0, beat: 0, vt: 0, lt: 0 };
 const sx = ST.cv.getContext('2d'), SI = new Map();
-const simg = src => { let im = SI.get(src); if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; SI.set(src, im) } return im };
+const simg = src => { let im = SI.get(src); if (im) { if (SI.size > 190) { SI.delete(src); SI.set(src, im) } return im } im = new Image(); im.decoding = 'async'; im.src = src; SI.set(src, im); if (SI.size > 220) SI.delete(SI.keys().next().value); return im };   // pictures nobody looked at for a while are let go
 const eio = x => x < 0 ? 0 : x > 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, mix = (a, b, e) => a + (b - a) * e;
 const frac = x => x - Math.floor(x), rnd = i => frac(Math.sin(i * 127.1 + 11.7) * 43758.5453);
 // the best rated photos, in a new order on every visit
 const BEST = P.map((p, i) => [i, p.r == null ? 0 : p.r]).sort((a, b) => b[1] - a[1]).slice(0, saver0() ? 40 : 96).map(x => [x[0], Math.random()]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+const LIST = BEST.concat(PORD.filter(i => !BEST.includes(i)));
 function saver0() { return !!(navigator.connection && navigator.connection.saveData) }
 const AN = D.anime || [];
-const srcP = n => { const i = BEST[((n % BEST.length) + BEST.length) % BEST.length], p = P[i]; return { key: 'p' + i, url: pim(p, 1), ar: p.h / p.w, photo: i } };
+const srcP = (n, L = LIST) => { const i = L[((n % L.length) + L.length) % L.length], p = P[i]; return { key: 'p' + i, url: pim(p, 1), ar: p.h / p.w, photo: i } };
 const srcA = n => { const c = AN[((n % AN.length) + AN.length) % AN.length]; return { key: 'a' + c[0], url: D.media + 'clips/a/' + c[0] + '.webp', ar: 240 / c[2], clip: c } };
 const stageRows = id => ROWS[id] ? ROWS[id](id === 'projects').filter(r => r.img) : [];
 function stageHtml(id) {
   if (id === 'player') return `<p class="cap lv" ${bi(B.length + ' beats. every one becomes a video.', B.length + ' ביטים. כל אחד הופך לסרטון.')} data-b="320" data-a="380" data-st="12" data-d0="420"></p>`;
-  if (id === 'about') return `<p class="cap lv" ${bi(D.about.en[0], D.about.he[0] || D.about.en[0])} data-b="320" data-a="380" data-st="5" data-d0="260"></p>`;
+  if (id === 'about') return `<p class="cap lv" ${bi(D.about.en[0], D.about.he[0] || D.about.en[0])} data-b="320" data-a="380" data-st="5" data-d0="260"></p><div class="more">${D.about.en.slice(1).map((t, i) => `<p class="ap lv" data-kws ${bi(t, D.about.he[i + 1] || t)} data-b="320" data-a="380" data-st="2" data-d0="${500 + i * 90}"></p>`).join('')}${D.about.mail ? `<p><a href="mailto:${esc(D.about.mail)}">${esc(D.about.mail)}</a></p>` : ''}<p class="ln">${D.about.links.map(l => `<a href="${esc(l[2])}" target="_blank" rel="noopener" ${bi(l[0], l[1])}></a>`).join('')}</p></div>`;
   if (id === 'built' || id === 'adam' || id === 'projects') return stageRows(id).map((r, i) => `<a class="sc" href="${esc(r.href)}"${r.ext ? ' target="_blank" rel="noopener"' : ''}${r.x ? ` data-x="${esc(r.x)}"` : ''}${r.art ? ` data-go="${esc(r.art)}"` : ''} data-n="${i}"><span class="lt lv" ${bi(r.en, r.he)} data-d0="${380 + i * 60}" data-st="12"></span></a>`).join('');
   return ''
 }
@@ -452,11 +452,12 @@ function stageSize() {
   const d = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight; ST.W = W; ST.H = H; ST.k = d;
   ST.one = W <= 980 && H > W * .9; home.classList.toggle('one', ST.one);
   if (ST.cv.width !== Math.round(W * d) || ST.cv.height !== Math.round(H * d)) { ST.cv.width = Math.round(W * d); ST.cv.height = Math.round(H * d) }
-  let l = 1e9, r = 0, b = 0; for (const a of ixs) { const q = a.getBoundingClientRect(); let w0 = 1e9, w1 = 0; for (const s of $$('.wd', a)) { const z = s.getBoundingClientRect(); w0 = Math.min(w0, z.left); w1 = Math.max(w1, z.right) } if (w1) { l = Math.min(l, w0); r = Math.max(r, w1) } b = Math.max(b, q.bottom) }
+  for (const a of ixs) a.style.cssText = ''; ST.col = 0; ST.colD = -1;
+  let l = 1e9, r = 0, b = 0, b0 = 0; for (const a of ixs) { const q = a.getBoundingClientRect(); let w0 = 1e9, w1 = 0; for (const s of $$('.wd', a)) { const z = s.getBoundingClientRect(); w0 = Math.min(w0, z.left); w1 = Math.max(w1, z.right) } if (w1) { l = Math.min(l, w0); r = Math.max(r, w1) } b = Math.max(b, q.bottom); if (!b0) b0 = q.bottom } ST.rowY = ixs.map(a => a.offsetTop);
   const rtl = lang === 'he', gap = Math.max(28, W * .035);
   ST.F = ST.one ? { x: 0, y: Math.round(b + 18), w: W, h: H - Math.round(b + 18) } : rtl ? { x: 0, y: 0, w: Math.max(200, l - gap), h: H } : { x: Math.min(r + gap, W - 200), y: 0, w: Math.max(200, W - r - gap), h: H };
-  ST.rtl = rtl; const F = ST.F; ST.R = ST.one ? Math.min(F.w * .47, (F.h - 66) / 2) : Math.min(F.w * .44, F.h * .39); ST.px = F.x + F.w * .5; ST.py = F.y + (ST.one ? ST.R + 8 + (F.h - 66 - ST.R * 2) * .35 : F.h * .46);
-  const tw = W <= 600 ? 96 : 124, nc = Math.max(3, Math.round(F.w / tw)), n = Math.max(36, Math.min(99, nc * Math.ceil(F.h / (tw * 1.12) + 1.9))); ST.nc = nc; while (ST.T.length < n) { const i = ST.T.length; ST.T.push({ i, x: ST.px, y: H, w: 10, h: 10, a: 0, r: 0, z: 0, fx: 0, fy: 0, fw: 0, fh: 0, fa: 0, fr: 0, vx: 0, vy: 0, d: 0, c: 0, s: null, s2: null, m: 1, up: 0 }) } ST.T.length = n;
+  ST.rtl = rtl; const F = ST.F; ST.top0 = F.y; ST.top1 = ST.one ? Math.round(b0 + 14) : F.y; ST.R = ST.one ? Math.min(F.w * .47, (F.h - 66) / 2) : Math.min(F.w * .44, F.h * .39); ST.px = F.x + F.w * .5; ST.py = F.y + (ST.one ? ST.R + 8 + (F.h - 66 - ST.R * 2) * .35 : F.h * .46);
+  const tw = W <= 600 ? 96 : 124, nc = Math.max(3, Math.round(F.w / tw)), n = Math.max(36, Math.min(99, nc * Math.ceil((H - ST.top1) / (tw * 1.12) + 1.9))); ST.nc = nc; while (ST.T.length < n) { const i = ST.T.length; ST.T.push({ i, x: ST.px, y: H, w: 10, h: 10, a: 0, r: 0, z: 0, fx: 0, fy: 0, fw: 0, fh: 0, fa: 0, fr: 0, vx: 0, vy: 0, d: 0, c: 0, s: null, s2: null, m: 1, up: 0 }) } ST.T.length = n;
   if (ST.one) { const mk = $('.make'), hM = stageMe('').h; mk.style.top = Math.round(H - hM * .93) + 'px'; mk.style.insetInlineStart = '22px'; mk.style.maxWidth = Math.round(W * .3) + 'px' } else $('.make').style.cssText = '';
   stageWall(); stageCards(); stageLabels(); ST.ready = true; ST.dirty = true
 }
@@ -464,7 +465,7 @@ addEventListener('resize', stageSize); if (document.fonts && document.fonts.read
 // where he stands. The cutout is 831 x 882; y is his bottom edge
 function stageMe(mode) {
   const F = ST.F, H = ST.H, W = ST.W, sgn = ST.rtl ? -1 : 1;
-  if (mode === 'about') { const top = ST.one ? 96 : 190, h = Math.min((F.h - top) * (ST.one ? .9 : .8), F.w * .74); return { x: F.x + F.w / 2, y: ST.one ? H - 22 : Math.min(H - 54, F.y + top + h + 70), h, a: 1 } }
+  if (mode === 'about') { const top = ST.one ? 96 : 190, h = Math.min((H - ST.top0 - top) * (ST.one ? .9 : .8), F.w * .74); return { x: F.x + F.w / 2, y: ST.one ? H - 22 : Math.min(H - 54, F.y + top + h + 70), h, a: 1 } }
   if (mode === 'player') return { x: ST.px, y: ST.py, h: 0, a: 0 };
   const h = ST.one ? Math.min(F.h * .96, W * .86) : Math.min(H * .8, F.w * .98), x = ST.one ? (ST.rtl ? h * .42 : W - h * .42) : F.x + F.w / 2 - sgn * F.w * .02;
   return mode ? { x, y: H + h * .55, h: h * .9, a: 0 } : { x, y: H, h, a: 1 }
@@ -474,12 +475,17 @@ function stageWall() {
   ST.wall = { n, gap, cw, cols: [] }; for (let c = 0; c < n; c++) ST.wall.cols.push({ list: [], L: 0 });
   ST.T.forEach((t, i) => { const c = i % n, col = ST.wall.cols[c], h = cw * srcP(i).ar; t.wc = c; t.wy = col.L; t.wh = h; col.L += h + gap; col.list.push(t) });
   // every column is at least as long as the area and its own tallest picture, so it never shows a hole when it wraps around
-  for (let k = 0; k < 5; k++) ST.wall.cols.forEach(c => { c.lead = Math.max(...c.list.map(t => t.wh)) + gap; const need = F.h + c.lead + 2; if (c.L < need) { const f = need / c.L, add = (need - c.L) / c.list.length; let y = 0; c.list.forEach(t => { t.wh += add; t.wy = y; y += t.wh + gap }); c.L = y } })
+  for (let k = 0; k < 5; k++) ST.wall.cols.forEach(c => { c.lead = Math.max(...c.list.map(t => t.wh)) + gap; const need = ST.H - ST.top1 + c.lead + 2; if (c.L < need) { const f = need / c.L, add = (need - c.L) / c.list.length; let y = 0; c.list.forEach(t => { t.wh += add; t.wy = y; y += t.wh + gap }); c.L = y } })
 }
 // the pictures of a page: columns of different heights, centred, each with room for its name
 function lines(tx, w, fs) { sx.font = `330 ${fs}px "Bricolage Grotesque","Noto Sans Hebrew",sans-serif`; const sp = sx.measureText(' ').width; let n = 1, x = 0; for (const wd of tx.split(' ')) { const q = sx.measureText(wd).width * 1.04; if (x && x + sp + q > w) { n++; x = q } else x += (x ? sp : 0) + q } return n }
 function stageCards() {
-  ST.cards = []; const id = ST.mode; if (id !== 'built' && id !== 'projects' && id !== 'adam') return; const list = stageRows(id), F = ST.F; if (!list.length) return;
+  ST.cards = []; ST.max = 0; const id = ST.mode; if (id !== 'built' && id !== 'projects' && id !== 'adam') return; const list = stageRows(id), F = ST.F; if (!list.length) return;
+  if (ST.one) {      // a phone: two columns of large pictures, as long as they need to be; the page scrolls through them
+    const sd = 22, gp = 14, n = F.w > 560 ? 3 : 2, w = (F.w - sd * 2 - gp * (n - 1)) / n, fs = Math.max(14, Math.min(17, ST.W * .036)), hs = Array(n).fill(0).map((_, k) => k % 2 ? 26 : 4);
+    list.forEach((r, i) => { let k = 0; for (let q = 1; q < n; q++) if (hs[q] < hs[k] - 1) k = q; const h = w * Math.max(.6, Math.min(1.45, r.ar || .7)), kk = ST.rtl ? n - 1 - k : k; ST.cards[i] = { x: F.x + sd + kk * (w + gp) + w / 2, y: ST.top0 + hs[k] + h / 2, w, h, col: kk, r }; hs[k] += h + 16 + lines(lang === 'he' ? r.he : r.en, w, fs) * fs * 1.25 + 12 });
+    ST.max = Math.max(0, ST.top0 + Math.max(...hs) - ST.H + 160); return
+  }
   const top = ST.one ? 4 : 70, bot = ST.one ? 30 : 46, gap = ST.one ? 12 : 26, fs = Math.max(13, Math.min(16, ST.W * .0115)), lab = (i, w) => 14 + lines(lang === 'he' ? list[i].he : list[i].en, w, fs) * fs * 1.2, side = ST.one ? 22 : Math.max(22, F.w * .05), ars = list.map(r => Math.max(.56, Math.min(ST.one ? 1.1 : 1.35, r.ar || .7)));
   let best = null; for (let n = 2; n <= (ST.one && F.h > 360 ? 3 : 4); n++) {
     const cols = Array.from({ length: n }, () => ({ h: 0, it: [] })); ars.forEach((a, i) => { let c = cols[0]; for (const x of cols) if (x.h < c.h - 1e-6) c = x; c.it.push(i); c.h += a });
@@ -490,31 +496,33 @@ function stageCards() {
 }
 function stageLabels() {
   const F = ST.F, cap = $('.cap', rev); $$('.sc', rev).forEach((a, i) => { const c = ST.cards[i]; if (!c) return; a.style.width = c.w + 'px'; a.style.height = c.h + 'px'; a.style.transform = `translate(${c.x - c.w / 2}px,${c.y - c.h / 2}px)` });
-  if (!cap) return; const pl = ST.mode === 'player', w = pl ? Math.min(F.w - (ST.one ? 150 : 44), 420) : Math.min(F.w - 44, 560), x = pl ? ST.px - w / 2 : F.x + (F.w - w) / 2;
-  cap.style.width = w + 'px'; cap.style.left = x + 'px'; cap.style.top = (pl ? ST.py + ST.R + (ST.one ? 12 : 30) : F.y + (ST.one ? 2 : 92)) + 'px'; for (const l of [cap]) l.style.textAlign = pl ? 'center' : ''
+  ST.fl = []; if (!cap) return; const pl = ST.mode === 'player', w = pl ? Math.min(F.w - (ST.one ? 150 : 44), 420) : Math.min(F.w - 44, 560), x = pl ? ST.px - w / 2 : F.x + (F.w - w) / 2;
+  cap.style.width = w + 'px'; cap.style.left = x + 'px'; cap.style.top = (pl ? ST.py + ST.R + (ST.one ? 12 : 30) : F.y + (ST.one ? 2 : 92)) + 'px'; cap.style.textAlign = pl ? 'center' : ''; if (pl) return;
+  const more = $('.more', rev), m = stageMe('about'); more.style.width = w + 'px'; more.style.left = x + 'px'; more.style.top = m.y + 30 + 'px';
+  ST.fl = [cap, ...more.children].map(el => ({ el, y: (el === cap ? cap.offsetTop : more.offsetTop + el.offsetTop), h: el.offsetHeight })); ST.max = Math.max(0, more.offsetTop + more.offsetHeight - ST.H + (ST.one ? 196 : 70))
 }
 function stageSet(id) {
   id = id || ''; if (!ST.ready) { ST.mode = id; return } const now = performance.now(), from = index.querySelector('.foc'), q = from && from.getBoundingClientRect(), ox = q ? (ST.rtl ? q.left : q.right) : ST.px, oy = q ? q.top + q.height / 2 : ST.H;
   for (const t of ST.T) { t.fx = t.x; t.fy = t.y; t.fw = t.w; t.fh = t.h; t.fa = t.a; t.fr = t.r; const dd = Math.hypot(t.x - ox, t.y - oy); t.d = calm ? 0 : Math.min(260, dd * .16) + rnd(t.i) * 120; t.c = (rnd(t.i + 50) - .5) * 260 }
-  Object.assign(ST.me, { fx: ST.me.x, fy: ST.me.y, fh: ST.me.h, fa: ST.me.a }); ST.was = ST.mode; ST.mode = id; ST.t0 = now; ST.hover = -1; stageCards(); stageLabels(); ST.dirty = true
+  Object.assign(ST.me, { fx: ST.me.x, fy: ST.me.y, fh: ST.me.h, fa: ST.me.a }); ST.was = ST.mode; ST.mode = id; ST.sc = ST.st = ST.sv = 0; ST.t0 = now; ST.hover = -1; stageCards(); stageLabels(); ST.dirty = true
 }
 // where tile t wants to be right now in the current formation
 const G_ = { x: 0, y: 0, w: 0, h: 0, a: 0, r: 0, z: 0, s: null };
 function stageGoal(t, now) {
   const F = ST.F, g = G_, s = now / 1000, i = t.i; g.r = 0; g.z = 0; g.s = null; g.a = 1;
   if (ST.mode === 'photos') {
-    const W = ST.wall, c = W.cols[t.wc], dir = t.wc % 2 ? 1 : -1, raw = t.wy + (calm ? 0 : dir * s * (9 + t.wc % 3 * 3)) + c.L * 40, n = Math.floor(raw / c.L), y = raw - n * c.L, lead = c.lead;
-    g.w = W.cw; g.h = t.wh; g.x = (ST.rtl ? F.x + F.w - (t.wc * (W.cw + W.gap) + W.cw / 2) : F.x + t.wc * (W.cw + W.gap) + W.cw / 2) + ST.vx * (4 + t.wc % 3 * 3); g.y = F.y + y - lead + g.h / 2 + ST.vy * (3 + t.wc % 2 * 4);
-    g.s = srcP(i + (n - 40) * dir * -ST.T.length); if (ST.hover === i) { g.w *= 1.22; g.h *= 1.22; g.z = 9 } return g
+    const W = ST.wall, c = W.cols[t.wc], dir = t.wc % 2 ? 1 : -1, raw = t.wy + (calm ? 0 : dir * s * (9 + t.wc % 3 * 3)) - ST.sc + c.L * 4000, n = Math.floor(raw / c.L), y = raw - n * c.L, lead = c.lead;
+    g.w = W.cw; g.h = t.wh; g.x = (ST.rtl ? F.x + F.w - (t.wc * (W.cw + W.gap) + W.cw / 2) : F.x + t.wc * (W.cw + W.gap) + W.cw / 2) + ST.vx * (4 + t.wc % 3 * 3); g.y = ST.top1 + y - lead + g.h / 2 + ST.vy * (3 + t.wc % 2 * 4);
+    g.s = srcP(i + (4000 - n) * ST.T.length); if (ST.hover === i) { g.w *= 1.22; g.h *= 1.22; g.z = 9 } return g
   }
   if (ST.mode === 'player') {
     const pp = i / ST.T.length + (i % 2) * .5 + ST.tz, p = frac(pp), lap = Math.floor(pp), q = .07 * Math.exp(p * 3.5), left = i % 2, an = (left ? Math.PI : 0) + (rnd(i + 9) - .5) * Math.PI * .92, rr = ST.R * (.7 + .5 * rnd(i + 23));
-    g.s = left && AN.length ? srcA(i * 5 + lap) : srcP(i * 3 + lap * 7); g.w = ST.R * .6 * q * (g.s.ar > 1 ? .75 : 1); g.h = g.w * g.s.ar;
+    g.s = left && AN.length ? srcA(i * 5 + lap) : srcP(i * 3 + lap * 7, BEST); g.w = ST.R * .6 * q * (g.s.ar > 1 ? .75 : 1); g.h = g.w * g.s.ar;
     g.x = ST.px + (Math.cos(an) * rr) * q * 1.5 - ST.vx * ST.R * .16 * (1 - q); g.y = ST.py + (Math.sin(an) * rr) * q * 1.5 - ST.vy * ST.R * .16 * (1 - q); g.a = Math.min(1, p * 6); g.z = q; g.r = (rnd(i + 31) - .5) * .16; return g
   }
   const c = ST.cards[i];
   if (c) {
-    const wv = ST.mode === 'projects', amp = calm ? 0 : wv ? 9 + ST.beat * 10 : 3.5; g.x = c.x + ST.vx * 5; g.y = c.y + Math.sin(s * (wv ? 1.7 : .8) + (wv ? c.x * .009 : i * 1.7)) * amp; g.w = c.w; g.h = c.h; c.dy = g.y - c.y; c.dx = g.x - c.x;
+    const wv = ST.mode === 'projects', amp = calm ? 0 : wv ? 9 + ST.beat * 10 : 3.5; g.x = c.x + ST.vx * 5; g.y = c.y - ST.sc + Math.sin(s * (wv ? 1.7 : .8) + (wv ? c.x * .009 : i * 1.7)) * amp; g.w = c.w; g.h = c.h; c.dy = g.y - c.y; c.dx = g.x - c.x;
     const im = c.r.imgs && c.r.imgs.length ? c.r.imgs : [c.r.img], step = im.length > 1 ? Math.floor(s / 1.5 + i * .37) : 0; g.s = { key: 'u' + im[calm ? 0 : step % im.length], url: im[calm ? 0 : step % im.length], ar: c.h / c.w }; g.r = (rnd(i + 70) - .5) * .022;
     if (ST.hover === i) { g.w *= 1.07; g.h *= 1.07; g.z = 9; g.r = 0 } else if (ST.hover >= 0) g.a = .38; return g
   }
@@ -532,11 +540,27 @@ stageInk(); matchMedia('(prefers-color-scheme:dark)').addEventListener('change',
 // the doorway's edge: a circle that carries a sound wave, the same line as the logo's
 function stageRim(R, s, amp) { sx.beginPath(); const n = 120; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, w = calm ? 0 : amp * (Math.sin(a * 7 + s * 2.1) * .5 + Math.sin(a * 13 - s * 3.3) * .3 + Math.sin(a * 23 + s * 5) * .2), r = R + w; i ? sx.lineTo(ST.px + Math.cos(a) * r, ST.py + Math.sin(a) * r) : sx.moveTo(ST.px + r, ST.py) } sx.closePath() }
 const ready = s => { const im = simg(s.url); return im.complete && im.naturalWidth > 0 };
+// scrolling a page without leaving home: a finger or the wheel moves ST.st, ST.sc follows it. On a phone the words fold up into the one that is open, and unfold at the top
+const FREE = { photos: 1, player: 1 };
+function stageScroll(dt) {
+  const free = FREE[ST.mode], lo = ST.mode === 'photos' && ST.one ? 0 : free ? -Infinity : 0, hi = free ? Infinity : ST.max, was = ST.sc;
+  if (!ST.mode) { ST.st = ST.sv = 0 } else if (!ST.finger) { ST.st += ST.sv * dt; ST.sv *= Math.pow(.9965, dt); if (Math.abs(ST.sv) < .004) ST.sv = 0; if (ST.st < lo || ST.st > hi) { ST.sv = 0; const e = ST.st < lo ? lo : hi; ST.st += (e - ST.st) * (1 - Math.pow(.988, dt)) } }
+  ST.sc += (ST.st - ST.sc) * (ST.finger ? .65 : calm ? 1 : .3); if (Math.abs(ST.st - ST.sc) < .1) ST.sc = ST.st;
+  if (ST.mode === 'player' && ST.por > .5) ST.tz += (ST.sc - was) * .0013;
+  const want = ST.one && ST.mode && ST.mode !== 'player' ? sstep(0, Math.max(30, Math.min(150, free ? 150 : ST.max)), ST.sc) : 0; ST.col += (want - ST.col) * (calm ? 1 : .35); if (Math.abs(want - ST.col) < .002) ST.col = want;
+  if (ST.one && ST.col !== ST.colD) {
+    ST.colD = ST.col; const c = ST.col, f = Math.max(0, focusIx), up = ST.rowY[f] - ST.rowY[0]; ST.F.y = mix(ST.top0, ST.top1, c); ST.F.h = ST.H - ST.F.y; dirty = true;
+    ixs.forEach((a, i) => { a.style.transform = c ? `translateY(${(-up * c).toFixed(1)}px)` : ''; a.style.transition = c ? 'none' : ''; if (i !== f) { a.style.opacity = c ? (.34 * Math.max(0, 1 - c * 1.7)).toFixed(3) : ''; a.style.pointerEvents = c > .4 ? 'none' : '' } else a.style.opacity = a.style.pointerEvents = '' })
+  }
+  if (ST.sc !== was) ST.dirty = true;
+  for (const q of ST.fl) { const y = q.y - ST.sc, edge = ST.one ? ST.F.y : 84, o = ST.sc < 1 ? 1 : Math.max(0, Math.min(1, (y - edge + (ST.one ? 8 : 20)) / 26)), vis = o > 0 && y < ST.H + 40; q.el.style.transform = `translateY(${(-ST.sc).toFixed(1)}px)`; q.el.style.opacity = o; q.el.style.visibility = vis ? '' : 'hidden' }
+}
 function stageFrame(now) {
   if (!ST.ready || home.inert) return; const F = ST.F, dt = Math.min(50, now - (ST.lt || now)); ST.lt = now; ST.now = now; const mode = ST.mode, s = now / 1000;
   // the beat: the real one while music plays, a quiet 92 bpm when it does not
   const playing = cur >= 0 && !audio.paused && B[cur].g; const pos = playing ? beatPos(audio.currentTime, B[cur].g.g) : s * 92 / 60; ST.beat = calm ? 0 : playing ? beatPulse : Math.exp(-5 * frac(pos)) * .5;
   const nx = fine && pact ? Math.max(-1, Math.min(1, (mx - F.x - F.w / 2) / F.w * 2)) : 0, ny = fine && pact ? Math.max(-1, Math.min(1, (my - F.y - F.h / 2) / F.h * 2)) : 0; ST.vx += (nx - ST.vx) * .05; ST.vy += (ny - ST.vy) * .05;
+  stageScroll(dt);
   const age = now - ST.t0, por = mode === 'player' ? 1 : 0; ST.por += (por - ST.por) * (calm ? 1 : 1 - Math.pow(por ? .9965 : .993, dt)); if (Math.abs(por - ST.por) < .002) ST.por = por;
   if (!calm && ST.por > .01) ST.tz += dt / 1000 * (.085 + ST.beat * .2);
   const city = mode === 'about' ? 1 : 0; ST.city += (city - ST.city) * (calm ? 1 : 1 - Math.pow(.9955, dt)); if (Math.abs(city - ST.city) < .002) ST.city = city;
@@ -571,17 +595,20 @@ function stageFrame(now) {
   }
   if (!screen) stageScreen(pos); if (clipped) sx.restore();
   // the wall fades out under the language button, so nothing sits on a picture
-  if (!ST.one && (mode === 'photos' || ST.was === 'photos')) { const g = sx.createLinearGradient(0, 14, 0, 104); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = mode === 'photos' ? 1 : Math.max(0, 1 - age / 700); sx.fillStyle = g; sx.fillRect(F.x - 20, 0, F.w + 40, 104); sx.globalCompositeOperation = 'source-over' }
-  if (ST.one && (mode === 'photos' || ST.was === 'photos' && age < 900)) { const g = sx.createLinearGradient(0, F.y - 14, 0, F.y + 34); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = mode === 'photos' ? 1 : Math.max(0, 1 - age / 500); sx.fillStyle = g; sx.fillRect(0, 0, ST.W, F.y + 34); sx.globalCompositeOperation = 'source-over' }
+  if (!ST.one && (mode === 'photos' || ST.was === 'photos' || mode === 'about' && ST.sc > 1)) { const g = sx.createLinearGradient(0, 14, 0, 104); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = mode === 'photos' || mode === 'about' ? 1 : Math.max(0, 1 - age / 700); sx.fillStyle = g; sx.fillRect(F.x - 20, 0, F.w + 40, 104); sx.globalCompositeOperation = 'source-over' }
   // he
   const m = stageMe(mode), M = ST.me, em = eio((age - (mode ? 0 : 120)) / (calm ? 1 : 820)); if (M.fh == null) Object.assign(M, { fx: m.x, fy: ST.H + m.h * .3, fh: m.h, fa: 0 });
-  M.x = mix(M.fx, m.x, em); M.y = mix(M.fy, m.y, em); M.h = mix(M.fh, m.h, em); M.a = mix(M.fa, m.a, m.a ? Math.min(1, em * 1.6) : em);
+  M.x = mix(M.fx, m.x, em); M.y = mix(M.fy, m.y - (mode === 'about' ? ST.sc : 0), em); M.h = mix(M.fh, m.h, em); M.a = mix(M.fa, m.a, m.a ? Math.min(1, em * 1.6) : em);
   if (D.me && D.me.home && M.a > .005 && M.h > 2) { const im = simg(D.me.home); if (im.complete && im.naturalWidth) { const w = M.h * im.naturalWidth / im.naturalHeight; sx.globalAlpha = M.a; sx.drawImage(im, M.x - w / 2 + ST.vx * 5, M.y - M.h, w, M.h + (mode ? 0 : 1)); sx.globalAlpha = 1 } else ST.dirty = true }
-  $$('.sc', rev).forEach((a, i) => { const c = ST.cards[i]; if (c) a.style.transform = `translate(${(c.x - c.w / 2 + (c.dx || 0)).toFixed(1)}px,${(c.y - c.h / 2 + (c.dy || 0)).toFixed(1)}px)` })
+  if (ST.one && mode !== 'player' && (mode === 'photos' || ST.sc > 1 || ST.was === 'photos' && age < 900)) {      // a phone: pictures dissolve under the words
+    const len = mode === 'photos' ? 34 : Math.min(34, ST.sc + 1), y = F.y - (mode === 'photos' ? 14 : 4), g = sx.createLinearGradient(0, y, 0, y + len); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = mode === 'photos' || ST.sc > 1 ? 1 : Math.max(0, 1 - age / 500); sx.fillStyle = g; sx.fillRect(0, 0, ST.W, y + len); sx.globalCompositeOperation = 'source-over'; sx.globalAlpha = 1
+  }
+  $$('.sc', rev).forEach((a, i) => { const c = ST.cards[i]; if (!c) return; if (ST.one) { const o = ST.sc < 1 ? 1 : Math.max(0, Math.min(1, (c.y + c.h / 2 + (c.dy || 0) - F.y) / 30)); a.style.opacity = o; a.style.pointerEvents = o < .3 ? 'none' : '' } a.style.transform = `translate(${(c.x - c.w / 2 + (c.dx || 0)).toFixed(1)}px,${(c.y - c.h / 2 + (c.dy || 0)).toFixed(1)}px)` })
 }
 // the small screen at the end of the tunnel: the player itself, changing picture on every beat
 function stageScreen(pos) {
-  const n = Math.floor(pos), an = n % 2 && AN.length, s = an ? srcA(n) : srcP(n * 5), w0 = ST.R * .4, t = { i: 0, w: s.ar > 1 ? w0 / s.ar : w0, h: s.ar > 1 ? w0 : w0 * s.ar }, next = (n + 1) % 2 && AN.length ? srcA(n + 1) : srcP((n + 1) * 5); simg(next.url); const k = 1 + ST.beat * .12;
+  const n = Math.floor(pos), an = n % 2 && AN.length, s = an ? srcA(n) : srcP(n * 5, BEST), w0 = ST.R * .4, t = { i: 0, w: s.ar > 1 ? w0 / s.ar : w0, h: s.ar > 1 ? w0 : w0 * s.ar }, next = (n + 1) % 2 && AN.length ? srcA(n + 1) : srcP((n + 1) * 5, BEST); simg(next.url); const k = 1 + ST.beat * .12;
   sx.save(); sx.translate(ST.px - ST.vx * ST.R * .14, ST.py - ST.vy * ST.R * .14); sx.scale(k, k); sx.globalAlpha = ST.por; sx.fillStyle = '#f6f4ee'; sx.fillRect(-t.w / 2 - 2, -t.h / 2 - 2, t.w + 4, t.h + 4); if (!stageDraw(t, s, ST.por) && ST.last) stageDraw(t, ST.last, ST.por); else ST.last = s; sx.restore(); sx.globalAlpha = 1
 }
 // rings of the same wave, coming out of the depth: the walls of the tunnel
@@ -611,13 +638,24 @@ addEventListener('click', e => {
   else { const M = ST.me; if (M.a > .5 && Math.abs(x - M.x) < M.h * .36 && y > M.y - M.h && y < M.y) { if (ST.mode === 'about' || lastPT !== 'touch') go('about'); else setFocus('about'); return } }
   if (lastPT === 'touch') setFocus(null)
 });
+// a finger on the stage scrolls it; the wheel does the same over it
+let fing = null;
+addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || openId || XY.on || vw || lb || !ST.mode || !ST.ready || e.target.closest('.top,.mini,.lb') || ST.col < .2 && e.target.closest('.ix')) return; fing = { id: e.pointerId, y: e.clientY, y0: e.clientY, t: performance.now(), v: 0, on: false }; ST.sv = 0; ST.finger = true });
+addEventListener('pointermove', e => {
+  const f = fing; if (!f || f.id !== e.pointerId) return; if (!f.on) { if (Math.abs(e.clientY - f.y0) < 8) return; f.on = true; f.y = e.clientY; f.t = performance.now(); return }
+  const now = performance.now(), dy = f.y - e.clientY, dt = Math.max(1, now - f.t), free = FREE[ST.mode], over = ST.st < 0 && !(free && !ST.one) || !free && ST.st > ST.max; ST.st += dy * (over ? .35 : 1); f.v = f.v * .6 + dy / dt * .4; f.y = e.clientY; f.t = now
+}, { passive: true });
+const fingEnd = e => { const f = fing; if (!f || f.id !== e.pointerId) return; fing = null; ST.finger = false; if (f.on) { ST.sv = performance.now() - f.t < 60 ? Math.max(-4, Math.min(4, f.v)) : 0; ST.flick = performance.now() } };
+addEventListener('pointerup', fingEnd); addEventListener('pointercancel', fingEnd);
+addEventListener('click', e => { if (ST.flick && performance.now() - ST.flick < 120) { e.stopPropagation(); e.preventDefault() } }, true);
+addEventListener('wheel', e => { if (openId || XY.on || vw || lb || !ST.mode || !ST.ready || !ST.F || e.ctrlKey) return; const F = ST.F; if (e.clientX < F.x - 30 || e.clientX > F.x + F.w + 30 || e.target.closest('.mini')) return; ST.sv = 0; ST.st += e.deltaY * (e.deltaMode ? 24 : 1); if (!FREE[ST.mode]) ST.st = Math.max(0, Math.min(ST.max, ST.st)) }, { passive: true });
 // back to him: when the pointer rests somewhere that is neither a word nor the stage, or leaves the window
 let homeT = 0; const homeSoon = ms => { if (!homeT) homeT = setTimeout(() => { homeT = 0; if (!openId && !XY.on && !lb) setFocus(null) }, ms) }, homeStay = () => { clearTimeout(homeT); homeT = 0 };
 addEventListener('pointermove', e => { if (e.pointerType === 'touch' || !focusId || openId || XY.on || !ST.F) return; const F = ST.F, inF = e.clientX > F.x - 30 && e.clientX < F.x + F.w + 30 && e.clientY > F.y && (ST.one || e.clientY > 60); if (inF || e.target.closest('.ix,.sc,.mini')) homeStay(); else homeSoon(650) }, { passive: true });
 document.documentElement.addEventListener('mouseleave', () => { if (focusId && !openId && !XY.on) homeSoon(500) });
 // a finger that slides over the words passes through all of them
 let scrub = null;
-index.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || !ST.one) return; scrub = { id: e.pointerId, y: e.clientY, x: e.clientX, on: false }; const a = e.target.closest('.ix'); if (a) setFocus(a.dataset.id) });
+index.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || !ST.one || ST.col >= .2) return; scrub = { id: e.pointerId, y: e.clientY, x: e.clientX, on: false }; const a = e.target.closest('.ix'); if (a) setFocus(a.dataset.id) });
 addEventListener('pointermove', e => { if (!scrub || scrub.id !== e.pointerId) return; if (!scrub.on && Math.hypot(e.clientX - scrub.x, e.clientY - scrub.y) < 8) return; scrub.on = true; const el = document.elementFromPoint(e.clientX, e.clientY), a = el && el.closest('.ix'); if (a) setFocus(a.dataset.id) }, { passive: true });
 const scrubEnd = () => { if (scrub && scrub.on) { scrub.dead = performance.now(); ST.dead = scrub.dead } scrub = null }; addEventListener('pointerup', scrubEnd); addEventListener('pointercancel', scrubEnd);
 index.addEventListener('click', e => { if (ST.dead && performance.now() - ST.dead < 120) { e.preventDefault(); e.stopPropagation() } }, true);
@@ -630,7 +668,7 @@ addEventListener('load', () => setTimeout(() => { if (saver0()) return; const to
    Anime: the beat's own deck of clips in BeatLife's linked order; random only at 1/16. */
 const xy = $('#xy'), XY = { on: false, x: .75, y: .5, band: 2, t0: 0, phKey: null, phShown: '', anKey: null, an: null, anF: -1 };
 const RATES = [.25, .5, 1, 2, 4], RLBL = ['1/16', '1/8', '1/4', '1/2', '1'], LEAD = .014;
-const xan = $('#xan'), xph = $('#xph'), actx = xan.getContext('2d'), pctx = xph.getContext('2d'), mcv = $('#miniCv');
+const xan = $('#xan'), xph = $('#xph'), actx = xan.getContext('2d'), pctx = xph.getContext('2d'), mcv = document.createElement('canvas'), mdisc = $('#miniCv'), mdx = mdisc.getContext('2d');   // mcv: the picture of the small player, drawn off screen
 const TA = { c: xan, x: actx }, TP = { c: xph, x: pctx }, TM = { c: mcv, x: mcv.getContext('2d'), mini: true };
 function xySize() {
   const d2 = Math.min(devicePixelRatio || 1, 2);
@@ -642,15 +680,15 @@ addEventListener('resize', () => { if (XY.on) xySize() });
 
 // small caches of pictures, oldest out first. An anime sheet or a full photo is several MB once opened, so few are kept (fewer on a phone)
 const small = matchMedia('(pointer:coarse)').matches, saver = !!(navigator.connection && navigator.connection.saveData);
-const CACHE = { a: [new Map(), small ? 14 : 26], p: [new Map(), small ? 6 : 10], t: [new Map(), 48] };
+const CACHE = { a: [new Map(), small ? 14 : 26], p: [new Map(), small ? 6 : 10], t: [new Map(), 48], h: [new Map(), small ? 5 : 12] };
 function pic(src, kind) {
   const [m, cap] = CACHE[kind]; let im = m.get(src); if (im) { m.delete(src); m.set(src, im); return im }
-  im = new Image(); im.decoding = 'async'; im.src = src; m.set(src, im);
+  im = new Image(); im.decoding = 'async'; im.src = src; m.set(src, im); if (kind === 'h') { const x = im; x.decode().then(() => { x.ready = true }).catch(() => { }) }   // a large sheet is opened off the frame loop, so the picture never stutters
   while (m.size > cap) { const k = m.keys().next().value, old = m.get(k); m.delete(k); old.src = '' }
   return im
 }
 const ok = im => im && im.complete && im.naturalWidth > 0;
-const pFull = id => D.media + 'clips/p/' + id + '.jpg', pThumb = id => D.media + 'clips/t/' + id + '.jpg', aSheet = id => D.media + 'clips/a/' + id + '.webp';   // D.media: the site itself, or the pictures' own host
+const pFull = id => D.media + 'clips/p/' + id + '.jpg', pThumb = id => D.media + 'clips/t/' + id + '.jpg', aSheet = id => D.media + 'clips/a/' + id + '.webp', hSheet = id => D.media + 'clips/h/' + id + '.webp';   // D.media: the site itself, or the pictures' own host
 
 // a soft, dark copy of a picture behind it: drawn tiny, then doubled in size a few times (a smooth blur in every browser, almost free)
 const SB = [8, 16, 32, 64, 128].map(w => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), w } });
@@ -668,7 +706,9 @@ function softBack(ctx, W, H, im, sx, sy, sw, sh) {
 }
 // the photo as a print: whole, never trimmed, a thin white frame that hugs it
 function drawPrint(T, im, w, h) {
-  const c = T.c, pctx = T.x, W = c.width, H = c.height, k = W / (c.clientWidth || innerWidth);
+  const c = T.c, pctx = T.x, W = c.width, H = c.height;
+  if (T.mini) { const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k; pctx.drawImage(im, (W - dw) / 2, (H - dh) * .4, dw, dh); return }
+  const k = W / (c.clientWidth || innerWidth);
   softBack(pctx, W, H, im, 0, 0, im.naturalWidth, im.naturalHeight);
   const m = Math.round(Math.min(W, H) * (T.mini ? .07 : .045)), side = Math.max(Math.round((T.mini ? 1.5 : 3) * k), Math.round(Math.min(W, H) * (T.mini ? .02 : .012)));
   const top = m + (!T.mini && W < H ? 56 * k : 0), bot = m;
@@ -696,12 +736,13 @@ function xyPhotos(G, pos, rate, T = TP) {
   const im = ok(full) ? full : ok(th) ? th : null, tag = im ? (T.mini ? 'm' : '') + id[0] + (im === full ? 'f' : 't') : '';
   if (im && tag !== XY.phShown) { XY.phShown = tag; drawPrint(T, im, id[1], id[2]) }
 }
-// anime: one frame of one clip. It fills the screen when most of it stays visible, else it sits whole on its own soft dark copy
+// anime: one frame of one clip, always the whole picture, on its own soft dark copy (only when the shapes differ by less than 6% does it fill the screen).
+// k = 2: the large sheet
 const CELL = 240, COLS = 4;
-function drawClip(T, sheet, cw, f) {
-  const actx = T.x, W = T.c.width, H = T.c.height, sx = (f % COLS) * cw + .5, sy = Math.floor(f / COLS) * CELL + .5, sw = cw - 1, sh = CELL - 1, ar = sw / sh, tr = W / H;
+function drawClip(T, sheet, cw0, f, k = 1) {
+  const cw = cw0 * k, ch = CELL * k, actx = T.x, W = T.c.width, H = T.c.height, sx = (f % COLS) * cw + .5, sy = Math.floor(f / COLS) * ch + .5, sw = cw - 1, sh = ch - 1, ar = sw / sh, tr = W / H;
   actx.imageSmoothingEnabled = true; actx.imageSmoothingQuality = 'high';
-  if (Math.min(ar / tr, tr / ar) >= .62) {
+  if (T.mini || Math.min(ar / tr, tr / ar) >= .94) {
     if (ar > tr) { const w2 = sh * tr; actx.drawImage(sheet, sx + (sw - w2) / 2, sy, w2, sh, 0, 0, W, H) } else { const h2 = sw / tr; actx.drawImage(sheet, sx, sy + (sh - h2) / 2, sw, h2, 0, 0, W, H) }
   } else {
     softBack(actx, W, H, sheet, sx, sy, sw, sh);
@@ -722,7 +763,9 @@ function xyAnime(G, pos, rate, bpm, T = TA) {
     const A = XY.an; if (!A) return; const sheet = pic(aSheet(A.clip[0]), 'a'); if (!ok(sheet)) return;
     const n = A.clip[1]; let f = Math.max(0, Math.floor((tm - (A.t0 == null ? tm : A.t0)) * 10));
     if (n > 1) { const per = 2 * (n - 1), k = f % per; f = k < n ? k : per - k } else f = 0;
-    const tag = (T.mini ? 'm' : '') + A.clip[0] + ':' + f; if (tag !== XY.anF) { XY.anF = tag; drawClip(T, sheet, A.clip[2], calm ? 0 : f) }
+    // the small sheet makes the cut exactly on the beat; the large one takes its place a moment later (its first drawing is slow)
+    const big = D.hd && !T.mini && !saver && rate >= .5 ? pic(hSheet(A.clip[0]), 'h') : null, hd = !!(big && big.ready && tm - A.t0 > .07); if (big && rate >= 1) for (let k = 1; k <= 2 && lo + k < ts.length; k++) pic(hSheet(C[V[1][lo + k]][0]), 'h');
+    const tag = (T.mini ? 'm' : '') + A.clip[0] + ':' + f + (hd ? 'h' : ''); if (tag !== XY.anF) { XY.anF = tag; drawClip(T, hd ? big : sheet, A.clip[2], calm ? 0 : f, hd ? 2 : 1) }
     return
   }
   // in order through the deck; at 1/16 random, but inside a small window that moves along the deck, so the pictures are already loaded
@@ -862,25 +905,29 @@ function xyFrame(t) {
   hr.style.transform = `translate(${Math.min(X_, innerWidth - 70).toFixed(0)}px,${Math.max(0, Y_ - 36).toFixed(0)}px)`;
 }
 
-/* ---------- the floating player: on every page, small, out of the way ----------
-   A little window with the picture (the same GIFs / photos, cut on the beat), play, the name and next.
+/* ---------- the floating player: the doorway of the home page, small, on every page ----------
+   A round window: the pictures run inside it, the name of the beat turns around it like the print on a record, and its edge is a sound wave.
+   The bright part of the edge is how far the beat is. Two small discs sit on the edge: play / pause and next.
    Drag it anywhere: it snaps to the nearest corner. Push it over a side edge and it tucks away, leaving a sliver; tap the sliver to bring it back.
-   Tap the picture to open the full player. Before anything was played it is only a small round play button. */
-const MP = { corner: null, tuck: null, x: 0, y: 0, drag: null, moved: false };
+   Tap the picture to go through it into the full player, tap the turning name for the list of beats. Before anything was played the doorway is shut: only a play button. */
+const MP = { corner: null, tuck: null, x: 0, y: 0, drag: null, moved: false, o: 0, spin: 0, t: 0, S: 148, r: 48, band: 17, dirty: true };
 try { const sv = JSON.parse(localStorage.getItem('mini') || 'null'); if (sv) { MP.corner = sv.c || null; MP.tuck = sv.t || null } } catch (e) { }
 const safe = (() => { const p = document.createElement('i'); p.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(p); return () => { const c = getComputedStyle(p); return [parseFloat(c.paddingTop) || 0, parseFloat(c.paddingRight) || 0, parseFloat(c.paddingBottom) || 0, parseFloat(c.paddingLeft) || 0] } })();
 function miniPlace(anim) {
-  const W = innerWidth, H = innerHeight, w = player.offsetWidth, h = player.offsetHeight, m = 14, [st, sr, sb, sl] = safe();
-  const c = MP.corner || (lang === 'he' ? 'bl' : 'br');
-  let x = c[1] === 'l' ? m + sl : W - w - m - sr; const y = c[0] === 't' ? m + st : H - h - m - sb;
-  if (MP.tuck && player.classList.contains('show')) x = MP.tuck === 'l' ? 26 - w : W - 26; else if (MP.tuck) MP.tuck = null;
-  MP.x = x; MP.y = y; player.classList.toggle('snap', !!anim && !calm); player.classList.toggle('tuck', !!MP.tuck);
+  const W = innerWidth, H = innerHeight, big = W > 980, shown = player.classList.contains('show'); MP.S = big ? 172 : 144; MP.r = big ? 58 : 46; MP.band = big ? 19 : 17;
+  const S = MP.S, [st, sr, sb, sl] = safe(), in_ = shown ? S / 2 + 6 : 38;      // how far its middle is from the two edges of its corner
+  const c = MP.corner || (lang === 'he' ? 'bl' : 'br'), left = c[1] === 'l';
+  let x = left ? sl + in_ - S / 2 : W - sr - in_ - S / 2; const y = c[0] === 't' ? st + in_ - S / 2 : H - sb - in_ - S / 2;
+  if (MP.tuck && shown) x = MP.tuck === 'l' ? 26 - S : W - 26; else if (MP.tuck) MP.tuck = null;
+  MP.x = x; MP.y = y; player.style.setProperty('--ms', S + 'px'); player.classList.toggle('snap', !!anim && !calm); player.classList.toggle('tuck', !!MP.tuck);
   player.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
-  const d = Math.min(devicePixelRatio || 1, 2), cw = Math.round(mcv.clientWidth * d), ch = Math.round(mcv.clientHeight * d);
-  if (cw && (mcv.width !== cw || mcv.height !== ch)) { mcv.width = cw; mcv.height = ch; XY.phShown = ''; XY.anF = -1 }
+  // the two discs sit on the edge, on the side that faces the page
+  const R = MP.r + MP.band, up_ = c[0] === 't' ? -1 : 1, sd = MP.tuck ? (MP.tuck === 'l' ? 1 : -1) : left ? 1 : -1, at = (b, g) => { const a = g * Math.PI / 180; b.style.setProperty('--mx', (shown ? Math.cos(a) * R * sd : 0).toFixed(1) + 'px'); b.style.setProperty('--my', (shown ? -Math.sin(a) * R * up_ : 0).toFixed(1) + 'px') };
+  at(plPlay, 62); at($('#plNext'), 16);
+  const d = Math.min(devicePixelRatio || 1, 3), pw = Math.round(MP.r * 2 * d), cs = Math.round(S * d); if (mcv.width !== pw) { mcv.width = mcv.height = pw; XY.phShown = ''; XY.anF = -1 } if (mdisc.width !== cs) mdisc.width = mdisc.height = cs; MP.dirty = true
 }
 addEventListener('resize', () => miniPlace(false));
-player.addEventListener('pointerdown', e => { if (e.button) return; MP.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, px: MP.x, py: MP.y, on: false } });
+player.addEventListener('pointerdown', e => { if (e.button) return; player.classList.add('held'); MP.drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, px: MP.x, py: MP.y, on: false } });
 // move and release are followed on the window, so a quick flick that leaves the little window is still a drag
 addEventListener('pointermove', e => {
   const d = MP.drag; if (!d || d.id !== e.pointerId) return; const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
@@ -888,6 +935,7 @@ addEventListener('pointermove', e => {
   MP.x = d.px + dx; MP.y = Math.max(4, Math.min(innerHeight - player.offsetHeight - 4, d.py + dy)); player.style.transform = `translate(${MP.x.toFixed(0)}px,${MP.y.toFixed(0)}px)`
 });
 const miniDrop = e => {
+  player.classList.remove('held');
   const d = MP.drag; MP.drag = null; if (!d || !d.on) return;
   const W = innerWidth, w = player.offsetWidth, cx = MP.x + w / 2, cy = MP.y + player.offsetHeight / 2;
   MP.tuck = player.classList.contains('show') ? (cx < w * .28 ? 'l' : cx > W - w * .28 ? 'r' : null) : null;
@@ -902,8 +950,38 @@ player.addEventListener('click', e => {       // a drag is not a click; a tap on
   if (MP.tuck) { e.stopPropagation(); e.preventDefault(); MP.tuck = null; try { localStorage.setItem('mini', JSON.stringify({ c: MP.corner, t: null })) } catch (_) { } miniPlace(true) }
 }, true);
 $('#plOpen').onclick = () => go('player');
-function miniFrame() {
-  if (cur < 0 || MP.tuck || vw) return; const b = B[cur], G = b.g; if (!G) return;
+// the name of the beat, letter by letter around the picture
+let mRing = { key: '', list: [] };
+function miniRing(x, rr, title, d) {
+  const fs = MP.S > 150 ? 11.5 : 10.5, key = title + rr + lang; x.font = `620 ${fs}px "Bricolage Grotesque","Noto Sans Hebrew",sans-serif`;
+  if (mRing.key !== key) {
+    const heb = HEB.test(title), gap = fs * 1.1, one = [...title].map(c => [c, x.measureText(c).width + .5]), w = one.reduce((q, c) => q + c[1], 0) + gap * 2, full = 2 * Math.PI * rr, n = Math.max(1, Math.floor(full / w)), pad = (full / n - (w - gap * 2)) / 2, list = []; let a = 0;
+    // Hebrew runs the other way round the ring; a run of Latin letters or digits inside it keeps its own order
+    const run = heb ? title.split(/([A-Za-z0-9.'&]+)/).reverse().flatMap(p => /^[A-Za-z0-9.'&]+$/.test(p) ? [...p] : [...p].reverse()) : [...title];
+    for (let k = 0; k < n; k++) { a += pad; for (const c of run) { const q = x.measureText(c).width + .5; list.push([c, (a + q / 2) / rr]); a += q } a += pad; list.push(['•', a / rr]) }
+    mRing = { key, list }
+  }
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; for (const [c, a] of mRing.list) { x.save(); x.rotate(a + MP.spin); x.globalAlpha = c === '•' ? .4 : .92; x.fillText(c, 0, -rr); x.restore() } x.globalAlpha = 1
+}
+function miniDisc(now) {
+  const dt = Math.min(60, now - (MP.t || now)), shown = player.classList.contains('show'), playing = cur >= 0 && !audio.paused; MP.t = now;
+  const o0 = MP.o; MP.o += ((shown ? 1 : 0) - MP.o) * (calm ? 1 : 1 - Math.pow(.993, dt)); if (Math.abs((shown ? 1 : 0) - MP.o) < .003) MP.o = shown ? 1 : 0;
+  MP.v = (MP.v || 0) + ((playing && !calm ? 1 : 0) - (MP.v || 0)) * .04; MP.spin += dt * .00022 * MP.v;      // it takes a moment to start and to stop turning, like a record
+  if (!playing && MP.o === o0 && MP.v < .004 && !MP.dirty) return; MP.dirty = MP.v >= .004;
+  const x = mdx, k = mdisc.width / MP.S, S = MP.S, o = eio(MP.o), s = now / 1000, r = MP.r * o, R = 24 + (MP.r + MP.band - 24) * o, amp = calm ? 0 : (1.1 + 4.2 * beatPulse) * (.35 + .65 * MP.v);
+  const rim = (q, a0, a1) => { x.beginPath(); const n = 90; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, w = amp * (Math.sin(a * 7 + s * 2.4) * .5 + Math.sin(a * 12 - s * 3.1) * .32 + Math.sin(a * 19 + s * 4.6) * .18), p = q + w; i ? x.lineTo(Math.cos(a) * p, Math.sin(a) * p) : x.moveTo(Math.cos(a) * p, Math.sin(a) * p) } };
+  x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, S, S); x.translate(S / 2, S / 2);
+  rim(R, 0, Math.PI * 2); x.closePath(); x.fillStyle = '#000'; x.fill();
+  if (r > 2) {
+    x.save(); x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.clip(); const z = 1 + beatPulse * .05; x.drawImage(mcv, -r * z, -r * z, r * 2 * z, r * 2 * z); if (!playing) { x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(-r, -r, r * 2, r * 2) } x.restore();
+    if (o > .6 && cur >= 0) { x.save(); x.globalAlpha = (o - .6) * 2.5; miniRing(x, MP.r + MP.band * .5, B[cur].t); x.restore() }
+  }
+  x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,255,255,.3)'; rim(R, 0, Math.PI * 2); x.closePath(); x.stroke();
+  if (cur >= 0) { const pr = Math.min(1, audio.currentTime / (audio.duration || B[cur].d || 1)); if (pr > .002) { x.lineWidth = 2.4; x.strokeStyle = '#6fe3a8'; rim(R, -Math.PI / 2, -Math.PI / 2 + pr * Math.PI * 2); x.stroke() } }
+}
+function miniFrame(now) {
+  if (vw) return; if (!MP.tuck || MP.o < 1) miniDisc(now); else if (MP.dirty || !audio.paused) miniDisc(now);
+  if (cur < 0 || MP.tuck) return; const b = B[cur], G = b.g; if (!G) return;
   if (audio.paused && (XY.phShown[0] === 'm' || (typeof XY.anF === 'string' && XY.anF[0] === 'm'))) return;     // paused: the last picture stays
   const rate = RATES[XY.band], pos = beatPos(audio.currentTime + LEAD, G.g);
   if (G.ph && (XY.x >= .5 || !G.an)) xyPhotos(G, pos, rate, TM); else if (G.an) xyAnime(G, pos, rate, G.bpm, TM)

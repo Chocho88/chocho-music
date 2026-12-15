@@ -71,6 +71,10 @@ html.hascur,html.hascur *{cursor:none!important}
 .rev .sc .lt{position:absolute;inset-inline:0;top:calc(100% + 7px);font-size:clamp(13px,1.15vw,16px);line-height:1.2;letter-spacing:-.01em;transition:opacity .3s}
 .rev .sc:focus-visible{outline-offset:6px}
 .rev:has(.sc:hover) .sc:not(:hover) .lt{opacity:.35}
+.rev .more{position:absolute;font-size:clamp(16px,1.5vw,20px);line-height:1.5;font-weight:320}
+.rev .more p{margin:0 0 .85em;font-size:inherit;line-height:inherit}
+.rev .more a{pointer-events:auto}.rev .more p:not(.ap) a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;display:inline-block;padding-block:6px}
+.rev .ln{display:flex;flex-wrap:wrap;gap:4px 18px}
 .rev .cap{position:absolute;margin:0;font-size:clamp(16px,1.5vw,20px);line-height:1.45;font-weight:320;text-wrap:balance}
 .index,.make,.top{position:relative;z-index:2}
 
@@ -225,35 +229,38 @@ html.hascur,html.hascur *{cursor:none!important}
 .xy .back svg{transform:none}
 .xy .go{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;border-radius:50%;display:grid;place-items:center;color:#000;background:#fff}
 
-/* the floating player: a small black window on every page. JS places it (corner, drag, tuck) with transform. */
-.mini{--mw:228px;position:fixed;left:0;top:0;z-index:45;width:var(--mw);background:#000;color:#fff;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--ring),var(--lift);touch-action:none;will-change:transform;direction:ltr;-webkit-user-select:none;user-select:none;transition:opacity .3s}
-.mini.snap{transition:transform .5s var(--ease),opacity .3s}
-.mini.tuck{opacity:.92}
-.mini-pic{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:0}
-.mini-pic canvas{display:block;width:100%;height:100%}
-.mini .bar{display:block;height:2px;background:#fff;transform-origin:left;transform:scaleX(0)}
-.mini-row{display:flex;align-items:center;gap:2px;padding:2px 4px}
-.mini-row button{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .2s,transform .15s}
-.mini-row button:hover{background:rgba(255,255,255,.1)}.mini-row button:active{transform:scale(.92)}
-.mini-row .pt{flex:1;width:auto;min-width:0;display:block;border-radius:8px;padding-inline:6px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:14px}
-.mini-row .pt:active{transform:none}
-.mini :focus-visible{outline-color:#6fe3a8;outline-offset:-3px}
-/* before anything was played: only a small round play button */
-.mini:not(.show){width:48px;border-radius:24px}
-.mini:not(.show) .mini-pic,.mini:not(.show) .bar,.mini:not(.show) .pt,.mini:not(.show) #plNext{display:none}
-.mini:not(.show) .mini-row{padding:4px}
-body.xyon .mini{opacity:0;pointer-events:none}
+/* the floating player: the doorway of the home page, small. One canvas draws it (app.js: miniDisc); the buttons lie on top. JS places it with transform. */
+.mini{position:fixed;left:0;top:0;z-index:45;width:var(--ms,148px);height:var(--ms,148px);color:#fff;touch-action:none;will-change:transform;direction:ltr;-webkit-user-select:none;user-select:none;pointer-events:none;transition:opacity .3s}
+.mini.snap{transition:transform .6s var(--ease),opacity .3s}
+.mini canvas{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 16px rgba(0,0,0,.28));transition:scale .35s var(--ease)}
+.mini.held canvas{scale:.97}
+.mini button{pointer-events:auto;-webkit-tap-highlight-color:transparent}
+/* the turning name is the button for the list, the picture on top of it the one for the player */
+.mini .pt{position:absolute;inset:9px;border-radius:50%;overflow:hidden;font-size:0;color:transparent}
+.mini-pic{position:absolute;z-index:1;inset:calc(9px + 17px);border-radius:50%}
+.moon{position:absolute;z-index:2;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;display:grid;place-items:center;transform:translate(var(--mx,0px),var(--my,0px));transition:transform .6s var(--ease)}
+.moon::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.28);transition:background .2s,scale .3s var(--ease)}
+.moon svg{position:relative;width:15px;height:15px}
+.moon:hover::before{background:#262624}.moon:active::before{scale:.88}
+.mini :focus-visible{outline-color:#6fe3a8;outline-offset:-2px;border-radius:50%}
+/* before anything was played the doorway is shut: only the play button */
+.mini:not(.show) .mini-pic,.mini:not(.show) .pt,.mini:not(.show) #plNext{display:none}
+.mini:not(.show) .moon::before{background:none;box-shadow:none}
+.mini:not(.show) .moon svg{width:18px;height:18px}
+.mini.tuck .moon{opacity:0;pointer-events:none}
+body.xyon .mini{opacity:0}body.xyon .mini button{pointer-events:none}
 
 @media (max-width:980px){
   .hg{grid-template-columns:minmax(0,1fr);row-gap:26px}
   .lt{font-size:clamp(20px,5.4vw,26px)}
   .mark{width:96px;height:50px}.mk-cho{width:46px}
-  .mini{--mw:164px}.mini-row .pt{font-size:13px}
   .stack img{width:118px;height:150px;margin-left:-38px}
 }
 /* one column (phones): the page is exactly one screen. Words on top, the stage under them, and the one sentence beside him at the end of the page */
-.home.one{display:flex;flex-direction:column;height:100svh;padding-bottom:0;overflow:hidden}
+.home.one{touch-action:none;display:flex;flex-direction:column;height:100svh;padding-bottom:0;overflow:hidden}
 .home.one .make{position:fixed;z-index:1;margin:0;font-size:19px;line-height:1.3;transition:opacity .35s}
 .home.one:has(.ix.foc) .make{opacity:0}
 .home.one .ix{font-size:clamp(38px,12vw,60px)}
+.home.one .sc .lt{font-size:clamp(14px,3.6vw,17px);line-height:1.25}
+.home.one .index{pointer-events:none}.home.one .ix{pointer-events:auto}
 .home.one .index{touch-action:none;-webkit-user-select:none;user-select:none}
