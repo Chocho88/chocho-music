@@ -60,11 +60,19 @@ html.hascur,html.hascur *{cursor:none!important}
 .make{font-size:17px;color:var(--muted);margin:clamp(18px,6vh,60px) 0 clamp(14px,2.4vh,26px)}
 .hg{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(40px,8vw,130px);align-items:start}
 .index{display:flex;flex-direction:column;align-items:flex-start}
-.ix{display:block;font-size:clamp(42px,12vw,86px);line-height:1.1;letter-spacing:-.035em;font-weight:280;font-variation-settings:"opsz" 96;padding-block:.02em;cursor:pointer;transition:opacity .35s;-webkit-tap-highlight-color:transparent;white-space:normal;max-width:6.2em;text-wrap:balance}
+.ix{display:block;font-size:clamp(34px,min(12vw,11vh),86px);line-height:1.1;letter-spacing:-.035em;font-weight:280;font-variation-settings:"opsz" 96;padding-block:.02em;cursor:pointer;transition:opacity .35s;-webkit-tap-highlight-color:transparent;white-space:normal;max-width:6.2em;text-wrap:balance}
 [lang="he"] .ix,[lang="he"] .sheet h1{letter-spacing:-.01em}
 @media (hover:hover){.index:has(.ix:hover) .ix:not(:hover):not(.foc){opacity:.3}}
 .index:has(.foc) .ix:not(.foc){opacity:.34}
-.rev{min-width:0;padding-top:.9em;max-width:520px}
+/* the stage: one canvas behind the words. app.js moves the same pictures between the pages' formations; the few words that go with them sit in .rev, placed by app.js */
+.stage{position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
+.rev{position:fixed;inset:0;pointer-events:none;z-index:1}
+.rev .sc{position:absolute;left:0;top:0;display:block;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;will-change:transform}
+.rev .sc .lt{position:absolute;inset-inline:0;top:calc(100% + 7px);font-size:clamp(13px,1.15vw,16px);line-height:1.2;letter-spacing:-.01em;transition:opacity .3s}
+.rev .sc:focus-visible{outline-offset:6px}
+.rev:has(.sc:hover) .sc:not(:hover) .lt{opacity:.35}
+.rev .cap{position:absolute;margin:0;font-size:clamp(16px,1.5vw,20px);line-height:1.45;font-weight:320;text-wrap:balance}
+.index,.make,.top{position:relative;z-index:2}
 
 /* rows of living text, shared by the reveal and the pages */
 .rows{display:flex;flex-direction:column}
@@ -114,19 +122,15 @@ html.hascur,html.hascur *{cursor:none!important}
 .sheet[data-id="photos"] .back,.sheet[data-id="photos"] h1,.sheet[data-id="photos"] .tags{margin-inline-start:14px;margin-inline-end:14px}
 .sheet[data-id="photos"] .back{margin-inline-start:4px}
 .about{max-width:64ch}
-/* the portrait: framed like every photo here. He is black and white and still; the city behind him is a layer of its own
-   (--c colour 0..1, --x --y sway, --k the beat) that app.js moves while a beat plays. Pressing it plays / pauses. */
-.me{display:block;position:relative;width:min(100%,540px);aspect-ratio:4/3;margin:0 0 30px;padding:0;border:4px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring),var(--lift);background:#16161a;overflow:hidden;cursor:default;--c:0;--x:0px;--y:0px;--k:0;transition:transform .5s var(--ease)}
-.me:active{transform:scale(.985)}
-.me-bg{position:absolute;inset:-5%;background-size:cover;background-position:center;filter:grayscale(calc(1 - var(--c))) brightness(calc(.92 + var(--k)*.16)) contrast(1.04);transform:translate3d(var(--x),var(--y),0) scale(calc(1 + var(--k)*.02));will-change:transform,filter}
-.me-fg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.07);pointer-events:none}
+/* his photo: in colour here, framed like every photo on the site. On the home page he is black and white */
+.me{display:block;width:min(100%,540px);height:auto;margin:0 0 30px;border:4px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring),var(--lift)}
 /* a word that leads somewhere: a marker line drawn under it once, which swells into a highlight when it is touched (the marker of the green folder) */
 .kw{position:relative;display:inline-block;color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .kw::after{content:'';position:absolute;inset-inline-start:-.08em;bottom:.1em;width:calc(100% + .16em);height:.13em;border-radius:.07em;background:var(--accent);opacity:.9;z-index:-1;rotate:-.7deg;transform-origin:50% 100%;transition:height .28s var(--ease),opacity .28s,bottom .28s var(--ease);animation:kwDraw .6s var(--ease) backwards;animation-delay:calc(var(--d,0)*1ms + 520ms)}
 .kw.hot::after,.kw:focus-visible::after{height:1.02em;bottom:.12em;opacity:.3}
 .kw:active::after{opacity:.5}
 @keyframes kwDraw{from{width:0}}
-@media (prefers-reduced-motion:reduce){.kw::after{animation:none}.me,.me-bg{transition:none}}
+@media (prefers-reduced-motion:reduce){.kw::after{animation:none}}
 .mail{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:22px}
 .mail span{user-select:all;font-weight:500}
 .copy{height:36px;min-width:44px;padding-inline:8px;border-radius:8px;color:var(--muted);display:grid;place-items:center;transition:background .2s,color .2s}
@@ -154,6 +158,16 @@ html.hascur,html.hascur *{cursor:none!important}
 .dlink svg{flex:none;transition:transform .25s var(--ease)}
 .dlink:hover svg,.dlink:focus-visible svg{transform:translate(3px,-3px)}
 .dlink:active{opacity:.6}
+/* "try me": KooK's own button (paper, ink frame, hard shadow in its burnt orange) with the original chef, hopping the way he does while a recipe loads there */
+.try{--ink:#16130e;display:inline-flex;align-items:center;gap:12px;height:60px;padding:0 22px 0 14px;margin:4px 0 30px;direction:ltr;background:#fffdf8;color:#16130e;border:2px solid #16130e;border-radius:12px;box-shadow:0 5px 0 0 #bb6d41;font-size:22px;font-weight:800;letter-spacing:-.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,box-shadow .12s}
+.try-i{position:relative;display:block;width:34px;height:43px;margin-top:-8px}
+.try-i img{position:relative;z-index:1;display:block;width:100%;height:100%;object-fit:contain;transform-origin:50% 100%;animation:chefHop 900ms cubic-bezier(.33,0,.3,1) infinite}
+.try-i i{position:absolute;left:4px;right:4px;bottom:-4px;height:5px;border-radius:50%;background:#16130e;opacity:.2;animation:shadowHop 900ms cubic-bezier(.33,0,.3,1) infinite}
+@keyframes chefHop{0%,100%{transform:translateY(0) scale(1.1,.88)}14%{transform:translateY(0) scale(.96,1.05)}48%{transform:translateY(-13px) rotate(-5deg)}62%{transform:translateY(-11px) rotate(4deg)}86%{transform:translateY(0) scale(1,1)}}
+@keyframes shadowHop{0%,86%,100%{transform:scaleX(1);opacity:.2}48%{transform:scaleX(.6);opacity:.1}}
+.try:hover{transform:translateY(-2px);box-shadow:0 7px 0 0 #bb6d41}
+.try:active{transform:translateY(5px);box-shadow:0 0 0 0 #bb6d41}
+.st .kw{z-index:0}.st:hover .kw::after,.st:focus-visible .kw::after{height:1.02em;bottom:.12em;opacity:.3}
 .peek img{transition:opacity .2s}
 
 /* productions: songs he produced, as Spotify players under the projects */
@@ -232,9 +246,14 @@ body.xyon .mini{opacity:0;pointer-events:none}
 
 @media (max-width:980px){
   .hg{grid-template-columns:minmax(0,1fr);row-gap:26px}
-  .rev{padding-top:0;max-width:none;min-height:40vh}
   .lt{font-size:clamp(20px,5.4vw,26px)}
   .mark{width:96px;height:50px}.mk-cho{width:46px}
   .mini{--mw:164px}.mini-row .pt{font-size:13px}
   .stack img{width:118px;height:150px;margin-left:-38px}
 }
+/* one column (phones): the page is exactly one screen. Words on top, the stage under them, and the one sentence beside him at the end of the page */
+.home.one{display:flex;flex-direction:column;height:100svh;padding-bottom:0;overflow:hidden}
+.home.one .make{position:fixed;z-index:1;margin:0;font-size:19px;line-height:1.3;transition:opacity .35s}
+.home.one:has(.ix.foc) .make{opacity:0}
+.home.one .ix{font-size:clamp(38px,12vw,60px)}
+.home.one .index{touch-action:none;-webkit-user-select:none;user-select:none}

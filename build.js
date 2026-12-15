@@ -99,17 +99,18 @@ const ACCESS = ['public', 'link', 'password', 'claude'];
 const pages = registry.map((p) => ({ access: 'link', ...p })).filter((p) => p.slug && ACCESS.includes(p.access));
 const listed = (p) => (p.access === 'public' || p.listed === true);
 const pageRow = (p) => ({
-  img: p.img ? u(p.img) : null,
+  img: p.img ? u(p.img) : null, ar: p.img ? ratio(`content/${p.img}`) : null,
   en: p.title_en || p.slug, he: p.title_he || p.title_en || p.slug, den: p.desc_en || '', dhe: p.desc_he || p.desc_en || '',
   ...(p.access === 'claude' ? { url: p.url, ext: 1 } : { x: p.slug }),
 });
 
+const ratio = (f) => { if (!exists(f)) return null; const s = imageSize(f); return +(s.h / s.w).toFixed(3); };   // height / width of a row's picture: the home page lays the pictures out before they load
 const moreImgs = (img) => { if (!img) return []; const base = img.replace(/\.[^.]+$/, ''); const out = []; for (let i = 1; i <= 9; i++) if (exists(`content/ai/img/${base}-${i}.jpg`)) out.push(u(`ai/img/${base}-${i}.jpg`)); return out; };
 const built = [
   ...ai.map((a) => ({
     imgs: moreImgs(a.img),
     en: a.title, he: a.title_he || a.title, den: a.desc || '', dhe: a.desc_he || a.desc || '',
-    img: a.img ? u(`ai/img/${a.img}`) : null,
+    img: a.img ? u(`ai/img/${a.img}`) : null, ar: a.img ? ratio(`content/ai/img/${a.img}`) : null,
     url: a.internal ? u(a.url) : a.url, ext: a.internal ? 0 : 1,
   })),
   ...pages.filter((p) => p.section === 'built' && listed(p)).map(pageRow),
@@ -123,7 +124,8 @@ const demos = (exists('content/demos') ? fs.readdirSync('content/demos') : [])
   .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 for (const d of demos) {
   const row = { en: d.title_en, he: d.title_he || d.title_en, den: d.line_en || '', dhe: d.line_he || d.line_en || '',
-    img: exists(`content/demos/${d.dir}/poster.jpg`) ? u(`demos/${d.slug}/poster.jpg`) : null, url: u(`${d.slug}/`), ext: 0, art: d.slug };
+    img: exists(`content/demos/${d.dir}/poster.jpg`) ? u(`demos/${d.slug}/poster.jpg`) : null, url: u(`${d.slug}/`), ext: 0, art: d.slug,
+    ar: ratio(`content/demos/${d.dir}/poster.jpg`), imgs: [1, 2, 3, 4].filter((i) => exists(`content/demos/${d.dir}/peek-${i}.jpg`)).map((i) => u(`demos/${d.slug}/peek-${i}.jpg`)) };
   const at = d.replaces ? built.findIndex((r) => r.en === d.replaces) : -1;      // "replaces": the title of a row in ai.json that this demo takes over
   if (at >= 0) { if (!row.den) { row.den = built[at].den; row.dhe = built[at].dhe; } built[at] = row; } else built.push(row);
 }
@@ -131,9 +133,9 @@ for (const d of demos) {
 const ytOf = (md) => (md.match(/\{\{yt\s+([\w-]+)\}\}/) || [])[1];
 const artlistMd = pagesMd.find((p) => p.slug === 'artlist');
 const projects = [
-  ...projectsMd.map((p) => ({ img: exists(`content/projects/img/${p.slug}.jpg`) ? u(`projects/img/${p.slug}.jpg`) : null,   // the hover peek: a frame of the project's video
+  ...projectsMd.map((p) => ({ ar: ratio(`content/projects/img/${p.slug}.jpg`), img: exists(`content/projects/img/${p.slug}.jpg`) ? u(`projects/img/${p.slug}.jpg`) : null,   // the hover peek: a frame of the project's video
     en: p.title, he: p.titleHe || p.title, den: p.short, dhe: p.shortHe || p.short, date: p.date, url: ytOf(p.body) ? `https://www.youtube.com/watch?v=${ytOf(p.body)}` : null, ext: 1 })),
-  ...(artlistMd ? [{ img: exists('content/projects/img/artlist.jpg') ? u('projects/img/artlist.jpg') : null, en: artlistMd.title, he: artlistMd.titleHe || artlistMd.title, den: artlistMd.short, dhe: artlistMd.shortHe || artlistMd.short, date: artlistMd.date, url: u('artlist/'), ext: 0, art: 'artlist' }] : []),
+  ...(artlistMd ? [{ ar: ratio('content/projects/img/artlist.jpg'), img: exists('content/projects/img/artlist.jpg') ? u('projects/img/artlist.jpg') : null, en: artlistMd.title, he: artlistMd.titleHe || artlistMd.title, den: artlistMd.short, dhe: artlistMd.shortHe || artlistMd.short, date: artlistMd.date, url: u('artlist/'), ext: 0, art: 'artlist' }] : []),
 ].filter((p) => p.url).sort((a, b) => (b.date || 0) - (a.date || 0))
   .map(({ date, ...p }) => ({ ...p, y: date ? date.getUTCFullYear() : null }));
 
@@ -172,11 +174,11 @@ if (artlistMd) {
 for (const d of demos) {
   articles[d.slug] = { en: d.title_en, he: d.title_he || d.title_en, back: 'built',
     demo: { src: u(`demos/${d.slug}/demo.mp4`), poster: exists(`content/demos/${d.dir}/poster.jpg`) ? u(`demos/${d.slug}/poster.jpg`) : '', w: d.w || 1280, h: d.h || 800, steps: d.steps || [],
-      en: d.line_en || '', he: d.line_he || d.line_en || '', url: d.url || '' } };
+      en: d.line_en || '', he: d.line_he || d.line_en || '', url: d.url || '', cta: d.cta || '', icon: d.cta_icon === 'kook' ? u('brand/kook-chef.webp') : '' } };
 }
 
 const DATA = {
-  prefix: PREFIX, audio: AUDIO || PREFIX, media: MEDIA || PREFIX, produced: json('content/beats/produced.json', null), beats: tracks, photos, built, adam, projects, about, articles, me: exists('site/me/me.webp') && exists('site/me/bg.jpg') ? { fg: u('me/me.webp'), bg: u('me/bg.jpg') } : null,
+  prefix: PREFIX, audio: AUDIO || PREFIX, media: MEDIA || PREFIX, produced: json('content/beats/produced.json', null), beats: tracks, photos, built, adam, projects, about, articles, me: exists('site/me/me.jpg') ? { photo: u('me/me.jpg'), home: u('me/home.webp'), city: u('me/city.jpg') } : null, anime: json('content/home.json', {}).anime || [],
   x: Object.fromEntries(pages.filter((p) => p.access !== 'claude').map((p) => [p.slug, p.title_en || p.slug])),
   clips: Object.keys(clipsIndex).length > 0,
 };
@@ -246,12 +248,13 @@ for (const p of pages) {
 
 /* ---------- static assets + media ---------- */
 fs.cpSync('site/fonts', path.join(OUT, 'fonts'), { recursive: true });
+if (exists('site/brand')) fs.cpSync('site/brand', path.join(OUT, 'brand'), { recursive: true });
 if (exists('site/me')) fs.cpSync('site/me', path.join(OUT, 'me'), { recursive: true });
 for (const f of ['style.css', 'app.js', 'publish.css', 'favicon.svg']) if (exists(`site/${f}`)) fs.copyFileSync(`site/${f}`, path.join(OUT, f));
 if (exists('covers')) fs.cpSync('covers', path.join(OUT, 'covers'), { recursive: true });
 if (exists('content/photos/img')) fs.cpSync('content/photos/img', path.join(OUT, 'photos/img'), { recursive: true });
 if (exists('content/projects/img')) fs.cpSync('content/projects/img', path.join(OUT, 'projects/img'), { recursive: true });
-for (const d of demos) for (const f of ['demo.mp4', 'poster.jpg']) if (exists(`content/demos/${d.dir}/${f}`)) { fs.mkdirSync(path.join(OUT, 'demos', d.slug), { recursive: true }); fs.copyFileSync(`content/demos/${d.dir}/${f}`, path.join(OUT, 'demos', d.slug, f)); }
+for (const d of demos) for (const f of ['demo.mp4', 'poster.jpg', 'peek-1.jpg', 'peek-2.jpg', 'peek-3.jpg', 'peek-4.jpg']) if (exists(`content/demos/${d.dir}/${f}`)) { fs.mkdirSync(path.join(OUT, 'demos', d.slug), { recursive: true }); fs.copyFileSync(`content/demos/${d.dir}/${f}`, path.join(OUT, 'demos', d.slug, f)); }
 if (exists('clips')) fs.cpSync('clips', path.join(OUT, 'clips'), { recursive: true, filter: (src) => !(MEDIA && /clips\/(p|t|a)(\/|$)/.test(src.replace(/\\/g, '/'))) });
 for (const f of fs.readdirSync('.')) {
   if (/\.(mp3|m4a|png|jpe?g|webp)$/i.test(f) && !(AUDIO && /\.(mp3|m4a)$/i.test(f))) fs.copyFileSync(f, path.join(OUT, f));

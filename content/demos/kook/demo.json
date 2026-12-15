@@ -36,5 +36,7 @@
       "en": "at the end, snap your dish and send the recipe to whoever you want.",
       "he": "בסוף מצלמים את המנה ושולחים את המתכון למי שרוצים."
     }
-  ]
+  ],
+  "cta": "try me",
+  "cta_icon": "kook"
 }

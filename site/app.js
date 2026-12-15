@@ -38,7 +38,7 @@ const SEC = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
 const ART = D.articles || {};
 // the list of all beats is a page of the player (opened from the title in the player pill); it carries the player's name
 const pageOf = id => SEC[id] && id !== 'player' ? SEC[id] : ART[id] || (id === 'music' ? SEC.player : null);
-const pageRows = list => list.map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? u(r.x + '/') : r.url, ext: r.ext, x: r.x, art: r.art, peek: r.imgs && r.imgs.length ? r.imgs[0] : r.img, peeks: r.imgs && r.imgs.length > 1 ? r.imgs : null }));
+const pageRows = list => list.map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? u(r.x + '/') : r.url, ext: r.ext, x: r.x, art: r.art, ar: r.ar, img: r.img, imgs: r.imgs, peek: r.imgs && r.imgs.length ? r.imgs[0] : r.img, peeks: r.imgs && r.imgs.length > 1 ? r.imgs : null }));
 const ROWS = {
   music: full => (full ? B : B.slice(0, 10)).map((b, i) => ({ t: b.t, m: [b.y, fmt(b.d)].filter(Boolean).join(' · '), beat: i, peek: b.c ? u(b.c) : null })),
   built: () => pageRows(D.built), adam: () => pageRows(D.adam),
@@ -80,16 +80,17 @@ document.addEventListener('click', e => {
   tg.innerHTML = tagRows(); fill(tg); g.innerHTML = grid(); sheet.scrollTop = Math.min(sheet.scrollTop, tg.offsetTop); const again = tg.querySelector(`.tg[data-k="${k}"][data-v="${CSS.escape(String(v))}"]`); if (again && keys) again.focus()
 });
 // a demo: a short silent video of the thing running on sample data; the lines beside it follow the video, and a line jumps the video to its moment
+const stepLink = st => { const t = lang === 'he' ? st.he || st.en : st.en, w = lang === 'he' ? st.word_he : st.word_en, i = w ? t.indexOf(w) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + `<span class="kw">${esc(w)}</span>` + esc(t.slice(i + w.length)) };   // a line that opens a page of the site
 function demoView(d) {
-  return `${d.en ? `<p class="dl" ${bi(d.en, d.he || d.en)}></p>` : ''}${d.url ? `<a class="dlink" href="${esc(d.url)}" target="_blank" rel="noopener"><span>${esc(d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span><svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><path d="M4 11 11 4M5.2 4H11v5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}<div class="demo${d.h > d.w ? ' tall' : ''}"><button class="dv" id="demoV" aria-label="Play" style="aspect-ratio:${d.w}/${d.h}"><video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ''} muted playsinline loop autoplay preload="metadata"></video></button>
-  <ol class="steps" id="demoS">${d.steps.map((st, i) => `<li><button class="st" data-t="${+st.t || 0}" ${bi(st.en, st.he || st.en)} style="--n:${i}"></button></li>`).join('')}</ol></div>`
+  return `${d.en ? `<p class="dl" ${bi(d.en, d.he || d.en)}></p>` : ''}${d.url && d.cta ? `<a class="try" href="${esc(d.url)}" target="_blank" rel="noopener" aria-label="${esc(d.cta + ' - ' + d.url.replace(/^https?:\/\//, ''))}">${d.icon ? `<span class="try-i"><img src="${esc(d.icon)}" width="207" height="260" alt=""><i></i></span>` : ''}<b>${esc(d.cta)}</b></a>` : d.url ? `<a class="dlink" href="${esc(d.url)}" target="_blank" rel="noopener"><span>${esc(d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span><svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><path d="M4 11 11 4M5.2 4H11v5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}<div class="demo${d.h > d.w ? ' tall' : ''}"><button class="dv" id="demoV" aria-label="Play" style="aspect-ratio:${d.w}/${d.h}"><video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ''} muted playsinline loop autoplay preload="metadata"></video></button>
+  <ol class="steps" id="demoS">${d.steps.map((st, i) => st.go ? `<li><a class="st" href="${u(st.go + '/')}" data-go="${esc(st.go)}" data-t="${+st.t || 0}" style="--n:${i}">${stepLink(st)}</a></li>` : `<li><button class="st" data-t="${+st.t || 0}" ${bi(st.en, st.he || st.en)} style="--n:${i}"></button></li>`).join('')}</ol></div>`
 }
 function demoInit() {
   const b = $('#demoV'), v = b && $('video', b), list = $('#demoS'); if (!v) return; const st = $$('.st', list);
   const mark = () => { let on = -1; st.forEach((el, i) => { if (v.currentTime + .05 >= +el.dataset.t) on = i }); st.forEach((el, i) => el.classList.toggle('on', i === on)) };
   v.addEventListener('timeupdate', mark); mark();
   b.onclick = () => { v.paused ? v.play().catch(() => { }) : v.pause() };
-  list.onclick = e => { const el = e.target.closest('.st'); if (!el) return; v.currentTime = +el.dataset.t; v.play().catch(() => { }) };
+  list.onclick = e => { const el = e.target.closest('.st'); if (!el || el.dataset.go) return; v.currentTime = +el.dataset.t; v.play().catch(() => { }) };
   if (calm) { v.removeAttribute('autoplay'); v.pause() }
 }
 // the songs he produced for other artists, under the projects: the words are his, from the old site
@@ -107,7 +108,7 @@ function content(id, full) {
     : `<div class="thumbs">${[...new Set(order)].slice(0, 9).map((i, n) => `<button data-photo="${i}" aria-label="Photo ${i + 1}" style="--n:${n}"><img src="${pim(P[i], 1)}" alt=""></button>`).join('')}</div>`;
   if (id === 'about') {
     const A = D.about;
-    return full ? `<div class="about">${D.me ? `<button class="me" id="me" aria-label="Play" aria-pressed="false"><span class="me-bg" style="background-image:url(${esc(D.me.bg)})"></span><img class="me-fg" src="${esc(D.me.fg)}" width="1200" height="900" alt="Chocho" decoding="async"></button>` : ''}${A.en.map((_, i) => `<p class="ap lv" ${bi(A.en[i], A.he[i] || A.en[i])} data-b="320" data-a="380" data-st="3" data-d0="${120 + i * 120}" style="--n:${i + 1}"></p>`).join('')}
+    return full ? `<div class="about">${D.me ? `<img class="me" src="${esc(D.me.photo)}" width="1200" height="900" alt="Chocho" decoding="async">` : ''}${A.en.map((_, i) => `<p class="ap lv" ${bi(A.en[i], A.he[i] || A.en[i])} data-b="320" data-a="380" data-st="3" data-d0="${120 + i * 120}" style="--n:${i + 1}"></p>`).join('')}
     ${A.mail ? `<div class="mail" style="--n:4"><span>${esc(A.mail)}</span><button class="copy" id="copy" aria-label="Copy email">${I.copy}</button></div>` : ''}
     <div class="links" style="--n:5">${A.links.map(l => `<a href="${esc(l[2])}" target="_blank" rel="noopener" ${bi(l[0], l[1])}></a>`).join('')}</div></div>`
       : `<p class="ap lv" ${bi(A.en[0], A.he[0] || A.en[0])} data-b="320" data-a="380" data-st="5" data-d0="60"></p>`;
@@ -127,8 +128,9 @@ const KW = [
   { id: 'beats', en: 'beats', he: 'ביטים', to: 'player' },
   { id: 'artlist', en: 'artlist', he: 'ארטליסט', to: 'artlist' },
   { id: 'tools', en: 'tools', he: 'כלים', to: 'built' },
+  { id: 'tlv', en: 'tel aviv', he: 'תל אביב', to: 'photos', pf: { p: 'Tel Aviv' } },
   { id: 'ny', en: 'new york', he: 'ניו יורק', to: 'photos', pf: { p: 'New York' } },
-  { id: 'skate', en: 'skater', he: 'סקייטר', to: 'photos', pf: { g: 'Skate' } }
+  { id: 'skate', en: 'skateboarding', he: 'סקייטבורד', to: 'photos', pf: { g: 'Skate' } }
 ];
 let kwSeen = new Set();
 function kwFind(tokens) {
@@ -185,22 +187,23 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { di
 /* ---------- home: index and reveal ---------- */
 const index = $('#index'), rev = $('#rev'), sheet = $('#sheet'), sbody = $('#sheetBody'), home = $('#home'), glow = $('#glow');
 SECTIONS.forEach((s, i) => index.appendChild(h(`<a class="ix lv" href="${u(s.id + '/')}" data-id="${s.id}" data-ix="${i}" data-b="280" data-a="520" data-st="17" data-d0="${140 + i * 75}" ${bi(s.en, s.he)}></a>`)));
-const ixs = $$('.ix', index); let focusId = null, focusIx = -1, lastPT = 'mouse', keys = false;
+const ixs = $$('.ix', index); let tapWas = null, focusId = null, focusIx = -1, lastPT = 'mouse', keys = false;
 addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Escape') { keys = true; document.documentElement.classList.remove('quiet') } }, true);
 addEventListener('pointerdown', () => { keys = false; document.documentElement.classList.add('quiet') }, true);
 const focusOn = el => { if (el) el.focus({ preventScroll: true }) };
 function setFocus(id) {
   if (focusId === id) return; focusId = id; focusIx = SECTIONS.findIndex(s => s.id === id);
   ixs.forEach(a => a.classList.toggle('foc', a.dataset.id === id));
-  rev.innerHTML = id ? content(id, false) : ''; fill(rev); LV.rev = []; liven(rev, 'rev'); markBeat();
+  rev.innerHTML = id ? stageHtml(id) : ''; fill(rev); LV.rev = []; liven(rev, 'rev'); stageSet(id);
   if (id) { glow.style.setProperty('--t', SEC[id].tint); glow.classList.add('on') } else glow.classList.remove('on');
 }
 ixs.forEach(el => {
   el.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') setFocus(el.dataset.id) });
+  el.addEventListener('pointerdown', () => { tapWas = focusId });
   el.addEventListener('focus', () => { if (lastPT !== 'touch') setFocus(el.dataset.id) });
   el.addEventListener('click', e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault();
-    if (lastPT === 'touch' && focusId !== el.dataset.id) { setFocus(el.dataset.id); setTimeout(() => rev.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' }), 120); return }
+    if (lastPT === 'touch' && tapWas !== el.dataset.id) { setFocus(el.dataset.id); return }   // a first tap shows what is inside, the second goes in
     go(el.dataset.id)
   });
 });
@@ -273,7 +276,7 @@ addEventListener('keydown', e => { if (e.key !== 'Escape' || lb) return; if (vw)
 function applyLang() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
   fill(document); $('#lang').textContent = lang === 'he' ? 'EN' : 'עב'; $('#lang').setAttribute('aria-label', lang === 'he' ? 'English' : 'עברית');
-  LV.home = []; liven(index, 'home'); const f = focusId; focusId = null; setFocus(f); if (openId) renderSheet(); setTitle(); miniPlace(false)
+  LV.home = []; liven(index, 'home'); const f = focusId; focusId = null; setFocus(f); stageSize(); if (openId) renderSheet(); setTitle(); miniPlace(false)
 }
 $('#lang').onclick = () => { lang = lang === 'he' ? 'en' : 'he'; try { localStorage.setItem('lang', lang) } catch (e) { } applyLang() };
 
@@ -285,9 +288,15 @@ function markBeat() { $$('.li[data-beat]').forEach(r => { const on = +r.dataset.
 // the beat's own file from BeatLife: the grid on its real drum hits, loudness, the photo order and the anime deck
 function gridOf(i) {
   const b = B[i]; if (!b || !b.v || b.g || b.gp) return;
-  b.gp = fetch(u('clips/b/' + encodeURIComponent(b.id) + '.json')).then(r => r.ok ? r.json() : null).then(d => { if (d && d.g && d.g.length > 8) b.g = d }).catch(() => { })
+  b.gp = fetch(u('clips/b/' + encodeURIComponent(b.id) + '.json')).then(r => r.ok ? r.json() : null).then(d => { if (d && d.g && d.g.length > 8) { b.g = d; if (i === cur) takeOf(b) } }).catch(() => { })
 }
-function load(i) { cur = i; audio.src = D.audio + encodeURIComponent(B[i].f); $('#plTitle').textContent = B[i].t; if (!player.classList.contains('show')) { player.classList.add('show'); miniPlace(false) } markBeat(); gridOf(i); XY.phKey = XY.anKey = null; XY.phShown = ''; XY.anF = -1 }
+// BeatLife cut the anime of every beat more than once. Every play takes one of the cuts at random, never the one that ran last
+function takeOf(b) {
+  const A = b.g && b.g.an; if (!A || !A.takes) return; A.main = A.main || { clips: A.clips, v: A.v }; const L = [0, ...A.takes].filter(n => n !== A.now), n = L[Math.floor(Math.random() * L.length)];
+  const set = d => { A.clips = d.clips; A.v = d.v; A.now = n; XY.anKey = XY.an = null; XY.anF = -1 }; if (!n) return set(A.main);
+  fetch(u('clips/b/' + encodeURIComponent(b.id) + '.v' + n + '.json')).then(r => r.ok ? r.json() : null).then(d => { if (d && d.v && b.g.an === A) set(d) }).catch(() => { })
+}
+function load(i) { cur = i; audio.src = D.audio + encodeURIComponent(B[i].f); $('#plTitle').textContent = B[i].t; if (!player.classList.contains('show')) { player.classList.add('show'); miniPlace(false) } markBeat(); if (B[i].g) takeOf(B[i]); else gridOf(i); XY.phKey = XY.anKey = null; XY.phShown = ''; XY.anF = -1 }
 function play(i) { if (i !== cur) load(i); return audio.play().catch(() => { }) }
 // the player's own order of the beats: shuffled anew on every visit. The dial shows this order and "next" follows it.
 const ORD = B.map((_, i) => i); for (let i = ORD.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[ORD[i], ORD[j]] = [ORD[j], ORD[i]] }
@@ -296,7 +305,7 @@ function nextI(step = 1) { const n = B.length; if (!shuffle) return ((cur < 0 ? 
 function toggle() { if (cur < 0) return play(shuffle ? nextI() : 0); audio.paused ? audio.play().catch(() => { }) : audio.pause() }
 function sync() {
   const p = !audio.paused, l = p ? 'Pause' : 'Play';
-  [plPlay, hdPlay].forEach(b => { b.innerHTML = p ? I.pause : I.play; b.setAttribute('aria-label', l) }); const me = $('#me'); if (me) { me.setAttribute('aria-label', l); me.setAttribute('aria-pressed', p) } hdPlay.classList.toggle('on', p); if (p) { $('#xyGo').hidden = true; loop() } else beatPulse = 0
+  [plPlay, hdPlay].forEach(b => { b.innerHTML = p ? I.pause : I.play; b.setAttribute('aria-label', l) }); hdPlay.classList.toggle('on', p); if (p) { $('#xyGo').hidden = true; loop() } else beatPulse = 0
 }
 audio.addEventListener('play', sync); audio.addEventListener('pause', sync);
 audio.addEventListener('ended', () => play(nextI()));
@@ -374,24 +383,11 @@ const buf = new Array(48).fill(0);
 if (fine) document.documentElement.classList.add('hascur');
 addEventListener('pointermove', e => {
   lastPT = e.pointerType; mx = e.clientX; my = e.clientY; pact = true; wake();
-  if (fine) { hot = !!(e.target.closest && e.target.closest('a,button')); curEl.classList.add('show') }
+  if (fine) { hot = !!(e.target.closest && e.target.closest('a,button')) || (!openId && !XY.on && !vw && stageHot(e)); curEl.classList.add('show') }
 }, { passive: true });
 const rest = e => { if (e.pointerType !== 'mouse') { pact = false; wake() } };
 addEventListener('pointerup', rest); addEventListener('pointercancel', rest);
 document.documentElement.addEventListener('mouseleave', () => { pact = false; curEl.classList.remove('show'); wake() });
-// the portrait on the About page: he stays black and white and still; while a beat plays the city behind him takes its colour back,
-// sways with the bar and jumps a little on every beat. A fine pointer nudges the city the other way.
-let meC = 0, meX = 0, meY = 0;
-function meFrame() {
-  const el = openId === 'about' && $('#me'); if (!el) { meC = 0; return }
-  const playing = cur >= 0 && !audio.paused, G = playing && B[cur].g, pos = G ? beatPos(audio.currentTime, G.g) : 0;
-  meC += ((playing ? 1 : 0) - meC) * .05; if (meC < .002) meC = 0;
-  let tx = 0, ty = 0; if (fine && !calm) { const r = el.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (mx - r.left - r.width / 2) / innerWidth * 2)) * -4; ty = Math.max(-1, Math.min(1, (my - r.top - r.height / 2) / innerHeight * 2)) * -3 }
-  if (!calm) { tx += Math.sin(pos * Math.PI / 2) * 6 * meC; ty += Math.cos(pos * Math.PI / 4) * 2 * meC }
-  meX += (tx - meX) * .12; meY += (ty - meY) * .12;
-  el.style.setProperty('--c', meC.toFixed(3)); el.style.setProperty('--x', meX.toFixed(2) + 'px'); el.style.setProperty('--y', meY.toFixed(2) + 'px'); el.style.setProperty('--k', (calm ? 0 : beatPulse * meC).toFixed(3))
-}
-document.addEventListener('click', e => { if (e.target.closest('#me')) toggle() });
 function frame(t) {
   requestAnimationFrame(frame); if (document.hidden) return;
   const now = t / 1000, rtl = lang === 'he', W = innerWidth, H = innerHeight;
@@ -401,7 +397,7 @@ function frame(t) {
     curPath.setAttribute('d', d); curEl.style.transform = `translate(${(cxp - 20).toFixed(1)}px,${(cyp - 10).toFixed(1)}px)`; curEl.classList.toggle('hot', hot && !XY.on)
   }
   if (XY.on) { xyFrame(t); return }
-  miniFrame(); meFrame();
+  miniFrame(); if (!openId && !vw) stageFrame(t);
   if (vw) return;
   if (!mark.classList.contains('cho') && (!calm || fc < 2)) drawLine(t);
   buf.unshift(beatPulse); buf.pop();
@@ -424,6 +420,209 @@ function frame(t) {
     peek.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${Math.max(-9, Math.min(9, pr)).toFixed(2)}deg)`
   }
 }
+
+/* ---------- the stage: what the home page shows beside the words ----------
+   One canvas and one set of picture tiles that never goes away. Every word is a formation of the same tiles:
+     nothing pointed at - he stands there, the tiles wait behind him
+     photos   - his best photos, a wall of columns that drift past each other
+     player   - a round doorway. Inside it anime flies by on the left and his photos on the right, out of a small screen that cuts on the beat
+     things   - the pictures of the things, each with its name          music & sound - the same, riding a sound wave
+     about    - the city opens behind him
+   Moving between words never starts over: each tile leaves from where it is right now, on a small curve, a moment after its neighbour. */
+const ST = { cv: $('#stage'), W: 0, H: 0, k: 1, F: null, one: false, mode: '', t0: 0, T: [], ready: false, cards: [], por: 0, px: 0, py: 0, R: 0, hover: -1, me: { x: 0, y: 0, h: 0, a: 0 }, city: 0, out: 0, tz: 0, vx: 0, vy: 0, beat: 0, vt: 0, lt: 0 };
+const sx = ST.cv.getContext('2d'), SI = new Map();
+const simg = src => { let im = SI.get(src); if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; SI.set(src, im) } return im };
+const eio = x => x < 0 ? 0 : x > 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, mix = (a, b, e) => a + (b - a) * e;
+const frac = x => x - Math.floor(x), rnd = i => frac(Math.sin(i * 127.1 + 11.7) * 43758.5453);
+// the best rated photos, in a new order on every visit
+const BEST = P.map((p, i) => [i, p.r == null ? 0 : p.r]).sort((a, b) => b[1] - a[1]).slice(0, saver0() ? 40 : 96).map(x => [x[0], Math.random()]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+function saver0() { return !!(navigator.connection && navigator.connection.saveData) }
+const AN = D.anime || [];
+const srcP = n => { const i = BEST[((n % BEST.length) + BEST.length) % BEST.length], p = P[i]; return { key: 'p' + i, url: pim(p, 1), ar: p.h / p.w, photo: i } };
+const srcA = n => { const c = AN[((n % AN.length) + AN.length) % AN.length]; return { key: 'a' + c[0], url: D.media + 'clips/a/' + c[0] + '.webp', ar: 240 / c[2], clip: c } };
+const stageRows = id => ROWS[id] ? ROWS[id](id === 'projects').filter(r => r.img) : [];
+function stageHtml(id) {
+  if (id === 'player') return `<p class="cap lv" ${bi(B.length + ' beats. every one becomes a video.', B.length + ' ביטים. כל אחד הופך לסרטון.')} data-b="320" data-a="380" data-st="12" data-d0="420"></p>`;
+  if (id === 'about') return `<p class="cap lv" ${bi(D.about.en[0], D.about.he[0] || D.about.en[0])} data-b="320" data-a="380" data-st="5" data-d0="260"></p>`;
+  if (id === 'built' || id === 'adam' || id === 'projects') return stageRows(id).map((r, i) => `<a class="sc" href="${esc(r.href)}"${r.ext ? ' target="_blank" rel="noopener"' : ''}${r.x ? ` data-x="${esc(r.x)}"` : ''}${r.art ? ` data-go="${esc(r.art)}"` : ''} data-n="${i}"><span class="lt lv" ${bi(r.en, r.he)} data-d0="${380 + i * 60}" data-st="12"></span></a>`).join('');
+  return ''
+}
+// the free area: beside the words on a wide window, under them on a phone
+function stageSize() {
+  const d = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight; ST.W = W; ST.H = H; ST.k = d;
+  ST.one = W <= 980 && H > W * .9; home.classList.toggle('one', ST.one);
+  if (ST.cv.width !== Math.round(W * d) || ST.cv.height !== Math.round(H * d)) { ST.cv.width = Math.round(W * d); ST.cv.height = Math.round(H * d) }
+  let l = 1e9, r = 0, b = 0; for (const a of ixs) { const q = a.getBoundingClientRect(); let w0 = 1e9, w1 = 0; for (const s of $$('.wd', a)) { const z = s.getBoundingClientRect(); w0 = Math.min(w0, z.left); w1 = Math.max(w1, z.right) } if (w1) { l = Math.min(l, w0); r = Math.max(r, w1) } b = Math.max(b, q.bottom) }
+  const rtl = lang === 'he', gap = Math.max(28, W * .035);
+  ST.F = ST.one ? { x: 0, y: Math.round(b + 18), w: W, h: H - Math.round(b + 18) } : rtl ? { x: 0, y: 0, w: Math.max(200, l - gap), h: H } : { x: Math.min(r + gap, W - 200), y: 0, w: Math.max(200, W - r - gap), h: H };
+  ST.rtl = rtl; const F = ST.F; ST.R = ST.one ? Math.min(F.w * .47, (F.h - 66) / 2) : Math.min(F.w * .44, F.h * .39); ST.px = F.x + F.w * .5; ST.py = F.y + (ST.one ? ST.R + 8 + (F.h - 66 - ST.R * 2) * .35 : F.h * .46);
+  const tw = W <= 600 ? 96 : 124, nc = Math.max(3, Math.round(F.w / tw)), n = Math.max(36, Math.min(99, nc * Math.ceil(F.h / (tw * 1.12) + 1.9))); ST.nc = nc; while (ST.T.length < n) { const i = ST.T.length; ST.T.push({ i, x: ST.px, y: H, w: 10, h: 10, a: 0, r: 0, z: 0, fx: 0, fy: 0, fw: 0, fh: 0, fa: 0, fr: 0, vx: 0, vy: 0, d: 0, c: 0, s: null, s2: null, m: 1, up: 0 }) } ST.T.length = n;
+  if (ST.one) { const mk = $('.make'), hM = stageMe('').h; mk.style.top = Math.round(H - hM * .93) + 'px'; mk.style.insetInlineStart = '22px'; mk.style.maxWidth = Math.round(W * .3) + 'px' } else $('.make').style.cssText = '';
+  stageWall(); stageCards(); stageLabels(); ST.ready = true; ST.dirty = true
+}
+addEventListener('resize', stageSize); if (document.fonts && document.fonts.ready) document.fonts.ready.then(stageSize);
+// where he stands. The cutout is 831 x 882; y is his bottom edge
+function stageMe(mode) {
+  const F = ST.F, H = ST.H, W = ST.W, sgn = ST.rtl ? -1 : 1;
+  if (mode === 'about') { const top = ST.one ? 96 : 190, h = Math.min((F.h - top) * (ST.one ? .9 : .8), F.w * .74); return { x: F.x + F.w / 2, y: ST.one ? H - 22 : Math.min(H - 54, F.y + top + h + 70), h, a: 1 } }
+  if (mode === 'player') return { x: ST.px, y: ST.py, h: 0, a: 0 };
+  const h = ST.one ? Math.min(F.h * .96, W * .86) : Math.min(H * .8, F.w * .98), x = ST.one ? (ST.rtl ? h * .42 : W - h * .42) : F.x + F.w / 2 - sgn * F.w * .02;
+  return mode ? { x, y: H + h * .55, h: h * .9, a: 0 } : { x, y: H, h, a: 1 }
+}
+function stageWall() {
+  const F = ST.F, gap = ST.one ? 5 : 7, n = ST.nc, cw = (F.w - gap * (n - (ST.one ? 1 : 0))) / (n - (ST.one ? 0 : .35));      // the last column runs off the edge of the window
+  ST.wall = { n, gap, cw, cols: [] }; for (let c = 0; c < n; c++) ST.wall.cols.push({ list: [], L: 0 });
+  ST.T.forEach((t, i) => { const c = i % n, col = ST.wall.cols[c], h = cw * srcP(i).ar; t.wc = c; t.wy = col.L; t.wh = h; col.L += h + gap; col.list.push(t) });
+  // every column is at least as long as the area and its own tallest picture, so it never shows a hole when it wraps around
+  for (let k = 0; k < 5; k++) ST.wall.cols.forEach(c => { c.lead = Math.max(...c.list.map(t => t.wh)) + gap; const need = F.h + c.lead + 2; if (c.L < need) { const f = need / c.L, add = (need - c.L) / c.list.length; let y = 0; c.list.forEach(t => { t.wh += add; t.wy = y; y += t.wh + gap }); c.L = y } })
+}
+// the pictures of a page: columns of different heights, centred, each with room for its name
+function lines(tx, w, fs) { sx.font = `330 ${fs}px "Bricolage Grotesque","Noto Sans Hebrew",sans-serif`; const sp = sx.measureText(' ').width; let n = 1, x = 0; for (const wd of tx.split(' ')) { const q = sx.measureText(wd).width * 1.04; if (x && x + sp + q > w) { n++; x = q } else x += (x ? sp : 0) + q } return n }
+function stageCards() {
+  ST.cards = []; const id = ST.mode; if (id !== 'built' && id !== 'projects' && id !== 'adam') return; const list = stageRows(id), F = ST.F; if (!list.length) return;
+  const top = ST.one ? 4 : 70, bot = ST.one ? 30 : 46, gap = ST.one ? 12 : 26, fs = Math.max(13, Math.min(16, ST.W * .0115)), lab = (i, w) => 14 + lines(lang === 'he' ? list[i].he : list[i].en, w, fs) * fs * 1.2, side = ST.one ? 22 : Math.max(22, F.w * .05), ars = list.map(r => Math.max(.56, Math.min(ST.one ? 1.1 : 1.35, r.ar || .7)));
+  let best = null; for (let n = 2; n <= (ST.one && F.h > 360 ? 3 : 4); n++) {
+    const cols = Array.from({ length: n }, () => ({ h: 0, it: [] })); ars.forEach((a, i) => { let c = cols[0]; for (const x of cols) if (x.h < c.h - 1e-6) c = x; c.it.push(i); c.h += a });
+    const wMax = (F.w - side * 2 - gap * (n - 1)) / n; let w = wMax; for (let k = 0; k < 3; k++) w = Math.min(wMax, ...cols.map(c => (F.h - top - bot - c.it.reduce((s, i) => s + lab(i, Math.max(40, w)), 0) - (c.it.length - 1) * gap * .4) / c.h)); if (w > 0 && (!best || w > best.w)) best = { n, w, cols }
+  }
+  if (!best) return; const { n, w, cols } = best, x0 = F.x + (F.w - (w * n + gap * (n - 1))) / 2;
+  cols.forEach((c, k) => { const kk = ST.rtl ? n - 1 - k : k, tot = c.it.reduce((s, i) => s + ars[i] * w + lab(i, w), 0) + (c.it.length - 1) * gap * .4; let y = F.y + top + (F.h - top - bot - tot) / 2; for (const i of c.it) { const h = ars[i] * w; ST.cards[i] = { x: x0 + kk * (w + gap) + w / 2, y: y + h / 2, w, h, col: kk, r: list[i] }; y += h + lab(i, w) + gap * .4 } })
+}
+function stageLabels() {
+  const F = ST.F, cap = $('.cap', rev); $$('.sc', rev).forEach((a, i) => { const c = ST.cards[i]; if (!c) return; a.style.width = c.w + 'px'; a.style.height = c.h + 'px'; a.style.transform = `translate(${c.x - c.w / 2}px,${c.y - c.h / 2}px)` });
+  if (!cap) return; const pl = ST.mode === 'player', w = pl ? Math.min(F.w - (ST.one ? 150 : 44), 420) : Math.min(F.w - 44, 560), x = pl ? ST.px - w / 2 : F.x + (F.w - w) / 2;
+  cap.style.width = w + 'px'; cap.style.left = x + 'px'; cap.style.top = (pl ? ST.py + ST.R + (ST.one ? 12 : 30) : F.y + (ST.one ? 2 : 92)) + 'px'; for (const l of [cap]) l.style.textAlign = pl ? 'center' : ''
+}
+function stageSet(id) {
+  id = id || ''; if (!ST.ready) { ST.mode = id; return } const now = performance.now(), from = index.querySelector('.foc'), q = from && from.getBoundingClientRect(), ox = q ? (ST.rtl ? q.left : q.right) : ST.px, oy = q ? q.top + q.height / 2 : ST.H;
+  for (const t of ST.T) { t.fx = t.x; t.fy = t.y; t.fw = t.w; t.fh = t.h; t.fa = t.a; t.fr = t.r; const dd = Math.hypot(t.x - ox, t.y - oy); t.d = calm ? 0 : Math.min(260, dd * .16) + rnd(t.i) * 120; t.c = (rnd(t.i + 50) - .5) * 260 }
+  Object.assign(ST.me, { fx: ST.me.x, fy: ST.me.y, fh: ST.me.h, fa: ST.me.a }); ST.was = ST.mode; ST.mode = id; ST.t0 = now; ST.hover = -1; stageCards(); stageLabels(); ST.dirty = true
+}
+// where tile t wants to be right now in the current formation
+const G_ = { x: 0, y: 0, w: 0, h: 0, a: 0, r: 0, z: 0, s: null };
+function stageGoal(t, now) {
+  const F = ST.F, g = G_, s = now / 1000, i = t.i; g.r = 0; g.z = 0; g.s = null; g.a = 1;
+  if (ST.mode === 'photos') {
+    const W = ST.wall, c = W.cols[t.wc], dir = t.wc % 2 ? 1 : -1, raw = t.wy + (calm ? 0 : dir * s * (9 + t.wc % 3 * 3)) + c.L * 40, n = Math.floor(raw / c.L), y = raw - n * c.L, lead = c.lead;
+    g.w = W.cw; g.h = t.wh; g.x = (ST.rtl ? F.x + F.w - (t.wc * (W.cw + W.gap) + W.cw / 2) : F.x + t.wc * (W.cw + W.gap) + W.cw / 2) + ST.vx * (4 + t.wc % 3 * 3); g.y = F.y + y - lead + g.h / 2 + ST.vy * (3 + t.wc % 2 * 4);
+    g.s = srcP(i + (n - 40) * dir * -ST.T.length); if (ST.hover === i) { g.w *= 1.22; g.h *= 1.22; g.z = 9 } return g
+  }
+  if (ST.mode === 'player') {
+    const pp = i / ST.T.length + (i % 2) * .5 + ST.tz, p = frac(pp), lap = Math.floor(pp), q = .07 * Math.exp(p * 3.5), left = i % 2, an = (left ? Math.PI : 0) + (rnd(i + 9) - .5) * Math.PI * .92, rr = ST.R * (.7 + .5 * rnd(i + 23));
+    g.s = left && AN.length ? srcA(i * 5 + lap) : srcP(i * 3 + lap * 7); g.w = ST.R * .6 * q * (g.s.ar > 1 ? .75 : 1); g.h = g.w * g.s.ar;
+    g.x = ST.px + (Math.cos(an) * rr) * q * 1.5 - ST.vx * ST.R * .16 * (1 - q); g.y = ST.py + (Math.sin(an) * rr) * q * 1.5 - ST.vy * ST.R * .16 * (1 - q); g.a = Math.min(1, p * 6); g.z = q; g.r = (rnd(i + 31) - .5) * .16; return g
+  }
+  const c = ST.cards[i];
+  if (c) {
+    const wv = ST.mode === 'projects', amp = calm ? 0 : wv ? 9 + ST.beat * 10 : 3.5; g.x = c.x + ST.vx * 5; g.y = c.y + Math.sin(s * (wv ? 1.7 : .8) + (wv ? c.x * .009 : i * 1.7)) * amp; g.w = c.w; g.h = c.h; c.dy = g.y - c.y; c.dx = g.x - c.x;
+    const im = c.r.imgs && c.r.imgs.length ? c.r.imgs : [c.r.img], step = im.length > 1 ? Math.floor(s / 1.5 + i * .37) : 0; g.s = { key: 'u' + im[calm ? 0 : step % im.length], url: im[calm ? 0 : step % im.length], ar: c.h / c.w }; g.r = (rnd(i + 70) - .5) * .022;
+    if (ST.hover === i) { g.w *= 1.07; g.h *= 1.07; g.z = 9; g.r = 0 } else if (ST.hover >= 0) g.a = .38; return g
+  }
+  // not needed here: he holds them behind his back (or they wait behind the pictures)
+  const m = ST.mode === '' || ST.mode === 'about' ? stageMe(ST.mode) : null; g.x = m ? m.x + (rnd(i) - .5) * m.h * .3 : F.x + F.w * (.2 + .6 * rnd(i)); g.y = m ? m.y - m.h * (.2 + .3 * rnd(i + 4)) : F.y + F.h * (.25 + .5 * rnd(i + 4)); g.w = 34; g.h = 40; g.a = 0; g.z = -1; return g
+}
+function stageDraw(t, s, a) {
+  const im = simg(s.url); if (!(im.complete && im.naturalWidth)) return false; const w = t.w, h = t.h; let ix = 0, iy = 0, iw = im.naturalWidth, ih = im.naturalHeight;
+  if (s.clip) { const n = s.clip[1], per = Math.max(1, 2 * (n - 1)), f0 = calm ? 0 : Math.floor(ST.now / 100 + t.i * 5) % per, f = f0 < n ? f0 : per - f0; iw = s.clip[2] - 1; ih = 239; ix = (f % 4) * s.clip[2] + .5; iy = Math.floor(f / 4) * 240 + .5 }
+  const ar = h / w, ia = ih / iw; let cw = iw, ch = ih; if (ia > ar) { ch = iw * ar; iy += (ih - ch) * .35 } else { cw = ih / ar; ix += (iw - cw) / 2 }
+  sx.globalAlpha = a; sx.drawImage(im, ix, iy, cw, ch, -w / 2, -h / 2, w, h); return true
+}
+let sFrame = '#fff', sBg = '#fff', sInk = '#000', sRing = '#ddd'; const stageInk = () => { const c = getComputedStyle(document.documentElement); sFrame = c.getPropertyValue('--frame').trim(); sBg = c.getPropertyValue('--bg').trim(); sInk = c.getPropertyValue('--ink').trim(); sRing = c.getPropertyValue('--ring').trim(); ST.dirty = true };
+stageInk(); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => setTimeout(stageInk, 30));
+// the doorway's edge: a circle that carries a sound wave, the same line as the logo's
+function stageRim(R, s, amp) { sx.beginPath(); const n = 120; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, w = calm ? 0 : amp * (Math.sin(a * 7 + s * 2.1) * .5 + Math.sin(a * 13 - s * 3.3) * .3 + Math.sin(a * 23 + s * 5) * .2), r = R + w; i ? sx.lineTo(ST.px + Math.cos(a) * r, ST.py + Math.sin(a) * r) : sx.moveTo(ST.px + r, ST.py) } sx.closePath() }
+const ready = s => { const im = simg(s.url); return im.complete && im.naturalWidth > 0 };
+function stageFrame(now) {
+  if (!ST.ready || home.inert) return; const F = ST.F, dt = Math.min(50, now - (ST.lt || now)); ST.lt = now; ST.now = now; const mode = ST.mode, s = now / 1000;
+  // the beat: the real one while music plays, a quiet 92 bpm when it does not
+  const playing = cur >= 0 && !audio.paused && B[cur].g; const pos = playing ? beatPos(audio.currentTime, B[cur].g.g) : s * 92 / 60; ST.beat = calm ? 0 : playing ? beatPulse : Math.exp(-5 * frac(pos)) * .5;
+  const nx = fine && pact ? Math.max(-1, Math.min(1, (mx - F.x - F.w / 2) / F.w * 2)) : 0, ny = fine && pact ? Math.max(-1, Math.min(1, (my - F.y - F.h / 2) / F.h * 2)) : 0; ST.vx += (nx - ST.vx) * .05; ST.vy += (ny - ST.vy) * .05;
+  const age = now - ST.t0, por = mode === 'player' ? 1 : 0; ST.por += (por - ST.por) * (calm ? 1 : 1 - Math.pow(por ? .9965 : .993, dt)); if (Math.abs(por - ST.por) < .002) ST.por = por;
+  if (!calm && ST.por > .01) ST.tz += dt / 1000 * (.085 + ST.beat * .2);
+  const city = mode === 'about' ? 1 : 0; ST.city += (city - ST.city) * (calm ? 1 : 1 - Math.pow(.9955, dt)); if (Math.abs(city - ST.city) < .002) ST.city = city;
+  const still = !mode && age > 1600 && Math.abs(nx - ST.vx) < .004 && Math.abs(ny - ST.vy) < .004 && !ST.por && !ST.city; if (still && !ST.dirty) return; ST.dirty = false;
+  // the tiles
+  sx.setTransform(ST.k, 0, 0, ST.k, 0, 0); sx.globalAlpha = 1; sx.clearRect(0, 0, ST.W, ST.H); sx.imageSmoothingQuality = 'high'; const draw = [];
+  const dur = calm ? 1 : mode ? 900 : 760;
+  for (const t of ST.T) {
+    const g = stageGoal(t, now), tau = age - t.d, e = eio(tau / dur), bend = Math.sin(Math.PI * Math.max(0, Math.min(1, tau / dur))) * t.c, ddx = g.x - t.fx, ddy = g.y - t.fy, L = Math.hypot(ddx, ddy) || 1, bk = Math.min(1, L / 500);
+    const hv = mode === 'photos' || ST.cards[t.i] ? .18 : 1;
+    if (e >= 1 && hv < 1 && t.in) { t.w += (g.w - t.w) * hv; t.h += (g.h - t.h) * hv; t.a += (g.a - t.a) * hv } else { t.w = mix(t.fw, g.w, e); t.h = mix(t.fh, g.h, e); t.a = mix(t.fa, g.a, g.a ? Math.min(1, e * 7) : Math.max(0, e * 2.5 - 1.5)) } t.in = e >= 1;
+    t.x = mix(t.fx, g.x, e) - ddy / L * bend * bk; t.y = mix(t.fy, g.y, e) + ddx / L * bend * bk; t.r = mix(t.fr, g.r, e) + (e < 1 && !calm ? Math.sin(Math.PI * e) * t.c * .0006 : 0); t.z = g.z + (e < 1 && g.a ? .001 : 0);
+    if (g.s && (!t.s || g.s.key !== t.s.key) && (e > .12 || t.a < .05) && (!t.s || t.a < .05 || ready(g.s))) { if (t.s && t.a > .05 && mode !== 'player') { t.s2 = t.s; t.m = 0 } else { t.s2 = null; t.m = 1 } t.s = g.s; t.up = ready(g.s) ? 1 : 0 }
+    if (t.m < 1) t.m = Math.min(1, t.m + dt / (t.s && t.s.key[0] === 'u' ? 170 : 320));
+    if (t.a > .01 && t.w > 1 && t.s) draw.push(t)
+  }
+  draw.sort((a, b) => a.z - b.z);
+  const amp = 4 + ST.beat * 13, RR = ST.R * ST.por;
+  // the hole, then everything that is inside it
+  if (ST.por > 0) { sx.save(); stageRim(Math.max(0, RR + 3), s, amp * ST.por); sx.fillStyle = sInk; sx.fill(); stageRim(Math.max(0, RR), s, amp * ST.por); sx.fillStyle = '#000'; sx.fill(); sx.restore() }
+  if (mode === 'projects' || ST.was === 'projects') stageWave(s, mode === 'projects' ? Math.min(1, age / 900) : Math.max(0, 1 - age / 400));
+  const city0 = ST.city; if (city0 > 0) stageCity(s, city0);
+  const inside = mode === 'player' && ST.por > .02; let clipped = false;
+  if (inside) { const open = 1 - eio(age / 1000), big = Math.hypot(ST.W, ST.H); sx.save(); stageRim(RR + big * open * open, s, amp * (1 - open)); sx.clip(); clipped = true; stageRings(s, amp) }
+  const bw = ST.one ? 1.5 : 2; let screen = !inside;
+  for (const t of draw) {
+    if (!screen && t.z > .24) { screen = true; stageScreen(pos) }
+    const sh = inside ? Math.min(1, .25 + t.z * 1.5) : 1; sx.save(); sx.translate(t.x, t.y); if (t.r) sx.rotate(t.r);
+    const im = simg(t.s.url), okI = im.complete && im.naturalWidth; t.up = okI ? Math.min(1, t.up + dt / 260) : t.up; const a = t.a * (t.s2 ? 1 : t.up) * (inside ? sh : 1);
+    if (a > .004) { const b2 = inside ? Math.max(.6, bw * Math.min(1.6, t.z * 1.6)) : bw; sx.globalAlpha = a; if (!inside) { sx.fillStyle = sRing; sx.fillRect(-t.w / 2 - b2 - 1, -t.h / 2 - b2 - 1, t.w + 2 * b2 + 2, t.h + 2 * b2 + 2) } sx.fillStyle = sFrame; sx.fillRect(-t.w / 2 - b2, -t.h / 2 - b2, t.w + 2 * b2, t.h + 2 * b2); if (t.s2 && t.m < 1) { stageDraw(t, t.s2, a); if (okI) stageDraw(t, t.s, a * t.m); else t.m = 0 } else { t.s2 = null; stageDraw(t, t.s, a) } }
+    sx.restore()
+  }
+  if (!screen) stageScreen(pos); if (clipped) sx.restore();
+  // the wall fades out under the language button, so nothing sits on a picture
+  if (!ST.one && (mode === 'photos' || ST.was === 'photos')) { const g = sx.createLinearGradient(0, 14, 0, 104); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = mode === 'photos' ? 1 : Math.max(0, 1 - age / 700); sx.fillStyle = g; sx.fillRect(F.x - 20, 0, F.w + 40, 104); sx.globalCompositeOperation = 'source-over' }
+  if (ST.one && (mode === 'photos' || ST.was === 'photos' && age < 900)) { const g = sx.createLinearGradient(0, F.y - 14, 0, F.y + 34); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = mode === 'photos' ? 1 : Math.max(0, 1 - age / 500); sx.fillStyle = g; sx.fillRect(0, 0, ST.W, F.y + 34); sx.globalCompositeOperation = 'source-over' }
+  // he
+  const m = stageMe(mode), M = ST.me, em = eio((age - (mode ? 0 : 120)) / (calm ? 1 : 820)); if (M.fh == null) Object.assign(M, { fx: m.x, fy: ST.H + m.h * .3, fh: m.h, fa: 0 });
+  M.x = mix(M.fx, m.x, em); M.y = mix(M.fy, m.y, em); M.h = mix(M.fh, m.h, em); M.a = mix(M.fa, m.a, m.a ? Math.min(1, em * 1.6) : em);
+  if (D.me && D.me.home && M.a > .005 && M.h > 2) { const im = simg(D.me.home); if (im.complete && im.naturalWidth) { const w = M.h * im.naturalWidth / im.naturalHeight; sx.globalAlpha = M.a; sx.drawImage(im, M.x - w / 2 + ST.vx * 5, M.y - M.h, w, M.h + (mode ? 0 : 1)); sx.globalAlpha = 1 } else ST.dirty = true }
+  $$('.sc', rev).forEach((a, i) => { const c = ST.cards[i]; if (c) a.style.transform = `translate(${(c.x - c.w / 2 + (c.dx || 0)).toFixed(1)}px,${(c.y - c.h / 2 + (c.dy || 0)).toFixed(1)}px)` })
+}
+// the small screen at the end of the tunnel: the player itself, changing picture on every beat
+function stageScreen(pos) {
+  const n = Math.floor(pos), an = n % 2 && AN.length, s = an ? srcA(n) : srcP(n * 5), w0 = ST.R * .4, t = { i: 0, w: s.ar > 1 ? w0 / s.ar : w0, h: s.ar > 1 ? w0 : w0 * s.ar }, next = (n + 1) % 2 && AN.length ? srcA(n + 1) : srcP((n + 1) * 5); simg(next.url); const k = 1 + ST.beat * .12;
+  sx.save(); sx.translate(ST.px - ST.vx * ST.R * .14, ST.py - ST.vy * ST.R * .14); sx.scale(k, k); sx.globalAlpha = ST.por; sx.fillStyle = '#f6f4ee'; sx.fillRect(-t.w / 2 - 2, -t.h / 2 - 2, t.w + 4, t.h + 4); if (!stageDraw(t, s, ST.por) && ST.last) stageDraw(t, ST.last, ST.por); else ST.last = s; sx.restore(); sx.globalAlpha = 1
+}
+// rings of the same wave, coming out of the depth: the walls of the tunnel
+function stageRings(s, amp) {
+  sx.strokeStyle = '#fff'; sx.lineWidth = 1; const n = 9; for (let i = 0; i < n; i++) { const p = frac(i / n + ST.tz), q = .07 * Math.exp(p * 3.5); sx.globalAlpha = Math.min(1, p * 4) * .3 * (1 - p * .6) * ST.por; sx.save(); sx.translate(-ST.vx * ST.R * .16 * (1 - q), -ST.vy * ST.R * .16 * (1 - q)); stageRim(ST.R * q * 1.1, s + i, amp * q * .8); sx.stroke(); sx.restore() } sx.globalAlpha = 1
+}
+function stageWave(s, a) {
+  const F = ST.F; if (a <= 0) return; sx.save(); sx.globalAlpha = a * .5; sx.strokeStyle = sInk; sx.lineWidth = ST.one ? 2 : 3; sx.lineCap = sx.lineJoin = 'round';
+  sx.beginPath(); const y0 = F.y + F.h * .5, A = F.h * (.07 + ST.beat * .07); const x0 = ST.rtl || ST.one ? -10 : 34, x1 = F.w + (ST.rtl && !ST.one ? -40 : 10); for (let x = x0; x <= x1; x += 5) { const q = x / F.w, y = y0 + Math.sin(q * 11 - s * 1.7) * A * Math.sin(q * 3.1 + s * .4) + Math.sin(q * 34 + s * 3) * A * .28 * (calm ? 0 : 1); x === x0 ? sx.moveTo(F.x + x, y) : sx.lineTo(F.x + x, y) } sx.stroke(); sx.restore()
+}
+// about: a framed window of New York opens behind him, black and white like him, and he is taller than the frame. In the page itself the photo is in colour
+function stageCity(s, e) {
+  const im = D.me && simg(D.me.city); if (!(im && im.complete && im.naturalWidth)) { ST.dirty = true; return } const M = ST.me, w = M.h * 1.28 * (.5 + .5 * e), h = M.h * .84 * e, x = M.x - w / 2, y = M.y - h, b = ST.one ? 3 : 4, o = 0;
+  sx.save(); sx.globalAlpha = Math.min(1, e * 1.5); sx.fillStyle = sFrame; sx.fillRect(x - b, y - b, w + 2 * b, h + 2 * b); sx.beginPath(); sx.rect(x, y, w, h); sx.clip(); const W2 = w * 1.1, H2 = W2 * .75; sx.drawImage(im, x - w * .05 + o - ST.vx * 8, y - (H2 - h) * .62, W2, H2); sx.restore()
+}
+// pointing and pressing on the stage itself
+const stageAt = (x, y) => { if (ST.mode === 'photos') { let hit = -1, z = -1; for (const t of ST.T) if (t.a > .5 && Math.abs(x - t.x) < t.w / 2 && Math.abs(y - t.y) < t.h / 2 && t.z > z) { hit = t.i; z = t.z } return hit } return -1 };
+function stageHot(e) {
+  if (!ST.ready || lb) return false; const el = e.target, x = e.clientX, y = e.clientY, free = !el.closest('a,button,.mini'); const card = el.closest && el.closest('.sc');
+  ST.hover = card ? +card.dataset.n : free && ST.mode === 'photos' ? stageAt(x, y) : -1;
+  if (!free) return false; if (ST.mode === 'photos') return ST.hover >= 0; if (ST.mode === 'player') return Math.hypot(x - ST.px, y - ST.py) < ST.R; const M = ST.me; return (ST.mode === '' || ST.mode === 'about') && Math.abs(x - M.x) < M.h * .3 && y > M.y - M.h && y < M.y
+}
+addEventListener('click', e => {
+  if (openId || XY.on || vw || lb || !ST.ready || e.defaultPrevented || e.target.closest('a,button,.mini,.lb')) return; const x = e.clientX, y = e.clientY;
+  if (ST.mode === 'photos') { const i = stageAt(x, y); if (i >= 0 && ST.T[i].s) { lbOpen(ST.T[i].s.photo, null); return } }
+  else if (ST.mode === 'player') { if (Math.hypot(x - ST.px, y - ST.py) < ST.R * 1.05) { go('player'); return } }
+  else { const M = ST.me; if (M.a > .5 && Math.abs(x - M.x) < M.h * .36 && y > M.y - M.h && y < M.y) { if (ST.mode === 'about' || lastPT !== 'touch') go('about'); else setFocus('about'); return } }
+  if (lastPT === 'touch') setFocus(null)
+});
+// back to him: when the pointer rests somewhere that is neither a word nor the stage, or leaves the window
+let homeT = 0; const homeSoon = ms => { if (!homeT) homeT = setTimeout(() => { homeT = 0; if (!openId && !XY.on && !lb) setFocus(null) }, ms) }, homeStay = () => { clearTimeout(homeT); homeT = 0 };
+addEventListener('pointermove', e => { if (e.pointerType === 'touch' || !focusId || openId || XY.on || !ST.F) return; const F = ST.F, inF = e.clientX > F.x - 30 && e.clientX < F.x + F.w + 30 && e.clientY > F.y && (ST.one || e.clientY > 60); if (inF || e.target.closest('.ix,.sc,.mini')) homeStay(); else homeSoon(650) }, { passive: true });
+document.documentElement.addEventListener('mouseleave', () => { if (focusId && !openId && !XY.on) homeSoon(500) });
+// a finger that slides over the words passes through all of them
+let scrub = null;
+index.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || !ST.one) return; scrub = { id: e.pointerId, y: e.clientY, x: e.clientX, on: false }; const a = e.target.closest('.ix'); if (a) setFocus(a.dataset.id) });
+addEventListener('pointermove', e => { if (!scrub || scrub.id !== e.pointerId) return; if (!scrub.on && Math.hypot(e.clientX - scrub.x, e.clientY - scrub.y) < 8) return; scrub.on = true; const el = document.elementFromPoint(e.clientX, e.clientY), a = el && el.closest('.ix'); if (a) setFocus(a.dataset.id) }, { passive: true });
+const scrubEnd = () => { if (scrub && scrub.on) { scrub.dead = performance.now(); ST.dead = scrub.dead } scrub = null }; addEventListener('pointerup', scrubEnd); addEventListener('pointercancel', scrubEnd);
+index.addEventListener('click', e => { if (ST.dead && performance.now() - ST.dead < 120) { e.preventDefault(); e.stopPropagation() } }, true);
+// get the pictures ready while nobody asked for them yet
+addEventListener('load', () => setTimeout(() => { if (saver0()) return; const todo = [...ST.T.keys()].map(i => srcP(i).url).concat(stageRows('built').concat(stageRows('projects')).flatMap(r => r.imgs && r.imgs.length ? r.imgs : [r.img]), D.me ? [D.me.home, D.me.city] : [], AN.slice(0, ST.one ? 6 : 12).map((_, i) => srcA(i).url)); const next = () => { const x = todo.shift(); if (!x) return; const im = simg(x); if (im.complete) next(); else { im.addEventListener('load', next, { once: true }); im.addEventListener('error', next, { once: true }) } }; for (let i = 0; i < 4; i++) next() }, 500));
 
 /* ---------- the player: the screen is an XY pad, fed by BeatLife ----------
    x: anime clips on the left half, his photos on the right half.   y: a cut every 1/16, 1/8, 1/4, 1/2 or whole bar.
@@ -624,7 +823,7 @@ dial.addEventListener('wheel', e => {
 }, { passive: false });
 dial.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || !trail.length) return; const now = performance.now(); let old = trail[0]; for (const p of trail) if (now - p[0] >= 320) old = p; XY.x = old[1]; XY.y = old[2] });
 function xyOpen() {
-  if (XY.on) return; XY.on = true; shuffle = true; xy.hidden = false; home.inert = true; document.body.classList.add('xyon'); peekOff(); reveal(xy); xySize(); XY.t0 = performance.now(); XY.phKey = XY.anKey = null;
+  if (XY.on) return; XY.on = true; shuffle = true; xy.hidden = false; home.inert = true; document.body.classList.add('xyon'); peekOff(); if (focusId === 'player' && ST.ready) origin = [ST.px, ST.py]; reveal(xy); xySize(); XY.t0 = performance.now(); XY.phKey = XY.anKey = null;
   const want = decodeURIComponent(location.hash.slice(1)), wi = want ? B.findIndex(b => b.id === want) : -1;
   if (wi >= 0) play(wi); else if (audio.paused) play(cur < 0 ? nextI() : cur);
   setTimeout(() => { if (XY.on && audio.paused) $('#xyGo').hidden = false }, 600);
@@ -722,6 +921,6 @@ function lbClose() { if (!lb) return; const el = lb; lb = null; el.classList.rem
 addEventListener('keydown', e => { if (!lb) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); lbClose() } if (e.key === 'ArrowLeft') lbShow(li - 1); if (e.key === 'ArrowRight') lbShow(li + 1) }, true);
 async function copyMail(e) { const b = e.currentTarget; try { await navigator.clipboard.writeText(D.about.mail); b.innerHTML = I.ok; setTimeout(() => b.innerHTML = I.copy, 1400) } catch (_) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r) } }
 
-applyLang(); fromRoute(); requestAnimationFrame(frame);
-window.__chocho = { XY, B, audio, play, go, DL, ORD };   // for the QA scripts
+stageSize(); applyLang(); fromRoute(); requestAnimationFrame(frame);
+window.__chocho = { ST, setFocus, XY, B, audio, play, go, DL, ORD };   // for the QA scripts
 })();

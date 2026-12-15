@@ -32,7 +32,10 @@
     {
       "t": 14.5,
       "en": "the same cuts run the player on this site.",
-      "he": "אותם חיתוכים מפעילים את הנגן באתר הזה."
+      "he": "אותם חיתוכים מפעילים את הנגן באתר הזה.",
+      "go": "player",
+      "word_en": "the player",
+      "word_he": "הנגן"
     }
   ]
 }

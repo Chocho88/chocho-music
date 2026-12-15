@@ -9,6 +9,7 @@ It only READS BeatLife (data/analysis, data/edits, data/anime/sequences, the pho
 It writes into <site repo>/clips/ :
 
   clips/b/<beat>.json   the beat grid (real drum hits), 64 loudness peaks, the photo order and the anime deck
+  clips/b/<beat>.v2.json ... .v4.json   other anime takes of the same beat (clips + cuts only); the player picks one take per play
   clips/p/<photo>.jpg   photo, 1280 px long edge          clips/t/<photo>.jpg   small copy, 420 px
   clips/a/<clip>.webp   an anime clip as one picture: up to 16 frames (10 per second), 4 across, each 240 px high
   clips/index.json      what every beat has (theme, mood, counts)
@@ -106,6 +107,9 @@ def export_photo(job):
     pid, src, full, thumb = job
     from PIL import Image, ImageOps
     try:
+        if src.suffix.lower() in (".heic", ".heif"):             # iPhone originals
+            import pillow_heif
+            pillow_heif.register_heif_opener()
         im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
         if not full.exists():
             a = im.copy(); a.thumbnail((FULL_EDGE, FULL_EDGE), Image.LANCZOS)
@@ -233,12 +237,16 @@ def main() -> int:
             outside = {r["id"] for r in con.execute("SELECT id FROM media")} - pool
             blocked = len(outside)
             private |= outside
-    clip_files = {p.stem: p for p in (BL / "data/anime/clips").rglob("*.mp4")}
+    # tools/beatlife/hold.json: photos and clips put aside by eye until he decides
+    hold = load(HERE / "hold.json") if (HERE / "hold.json").exists() else {}
+    private |= {i for ids in hold.get("photos", {}).values() for i in ids}
+    held_clips = {i for ids in hold.get("clips", {}).values() for i in ids}
+    clip_files = {p.stem: p for p in (BL / "data/anime/clips").rglob("*.mp4") if p.stem not in held_clips}
     meta_path = OUT / "a/meta.json"
     clip_meta: dict[str, list] = load(meta_path) if meta_path.exists() else {}
 
     index, want_photos, want_clips, missing = {}, {}, {}, []
-    per_beat = {}
+    per_beat, takes = {}, {}
     for bid in beat_ids:
         ap_ = BL / f"data/analysis/{bid}.json"
         if not ap_.exists():
@@ -264,6 +272,16 @@ def main() -> int:
                         want_clips[c] = None
                 for c in deck:
                     want_clips[c] = None
+            for n in (2, 3, 4):                                    # BeatLife's other takes of the same beat
+                tp = BL / f"data/anime/sequences/versions/{bid}.v{n}.json"
+                if not tp.exists():
+                    continue
+                tv = cuts_of(load(tp), clip_files)
+                if tv:
+                    takes.setdefault(bid, {})[n] = tv
+                    for v in tv.values():
+                        for c in v[1]:
+                            want_clips[c] = None
         per_beat[bid] = out
 
     # the selected photos for the site's photos page (written by the BeatLife photo-bank session)
@@ -356,6 +374,26 @@ def main() -> int:
                 entry.update(mood=an["mood"], look=an["look"], clips=len(an["clips"]))
             else:
                 out.pop("an")
+        done = []
+        if out.get("an"):
+            for n, tv in takes.get(bid, {}).items():
+                order, pos, v_out = [], {}, {}
+                for rate, (ts, cs) in tv.items():
+                    t2, c2 = [], []
+                    for tt, c in zip(ts, cs):
+                        if c not in clip_meta:
+                            continue
+                        if c not in pos:
+                            pos[c] = len(order); order.append(c)
+                        t2.append(tt); c2.append(pos[c])
+                    if t2:
+                        v_out[rate] = [t2, c2]
+                if v_out:
+                    with open(OUT / f"b/{bid}.v{n}.json", "w", encoding="utf-8") as f:
+                        json.dump({"clips": [[c, *clip_meta[c]] for c in order], "v": v_out}, f, ensure_ascii=False, separators=(",", ":"))
+                    done.append(n)
+            if done:
+                out["an"]["takes"] = done                          # which extra takes exist, so the player never asks for a missing file
         index[bid] = entry
         with open(OUT / f"b/{bid}.json", "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
@@ -384,7 +422,7 @@ def main() -> int:
                 if p.suffix in (".jpg", ".webp") and p.stem not in keep:
                     p.unlink(); gone += 1
         for p in (OUT / "b").glob("*.json"):
-            if p.stem not in per_beat:
+            if p.name.split(".v")[0].removesuffix(".json") not in per_beat and p.stem not in per_beat:
                 p.unlink(); gone += 1
         print("pruned files:", gone)
 

@@ -30,11 +30,10 @@ const C = (p, f) => p.evaluate(f);
   await p.mouse.move(r[0], r[1], { steps: 5 }); await sleep(700);
   const w1 = await C(p, () => getComputedStyle(document.querySelector('.ix[data-id="player"] .ch')).fontWeight);
   t('letters: weight grows under the pointer', +w1 > +w0 + 150, `${w0} -> ${w1}`);
-  t('reveal: pointing at Player fills the other side with beats', await C(p, () => document.querySelectorAll('#rev .li[data-beat]').length === 10 && document.querySelector('#glow').classList.contains('on')));
-  // play straight from the reveal
-  await p.click('#rev .li[data-beat="1"]'); await sleep(2500);
-  const a1 = await C(p, () => ({ t: window.__chocho.audio.currentTime, paused: window.__chocho.audio.paused, pill: document.querySelector('#player').classList.contains('show'), on: !!document.querySelector('#rev .li.on'), g: !!window.__chocho.B[1].g }));
-  t('player: a row plays the beat, pill shows, row marked', !a1.paused && a1.t > 1 && a1.pill && a1.on, JSON.stringify(a1));
+  t('reveal: pointing at Player opens the doorway', await C(p, () => window.__chocho.ST.mode === 'player' && !!document.querySelector('#rev .cap') && document.querySelector('#glow').classList.contains('on')));
+  await C(p, () => window.__chocho.play(1)); await sleep(2500);
+  const a1 = await C(p, () => ({ t: window.__chocho.audio.currentTime, paused: window.__chocho.audio.paused, pill: document.querySelector('#player').classList.contains('show'), g: !!window.__chocho.B[1].g }));
+  t('player: a beat plays, pill shows', !a1.paused && a1.t > 1 && a1.pill, JSON.stringify(a1));
   t('BeatLife grid loaded for the playing beat', a1.g);
   let maxBp = 0; for (let i = 0; i < 40; i++) { maxBp = Math.max(maxBp, +(await C(p, () => document.querySelector('#hdPlay').style.getPropertyValue('--bp')))); await sleep(40) }
   t('beat pulse runs with the music', maxBp > .3, 'max ' + maxBp);
@@ -145,9 +144,7 @@ const C = (p, f) => p.evaluate(f);
 { // phone
   const p = await mk(M, { lang: 'he' }); await p.goto(BASE, { waitUntil: 'networkidle2' }); await sleep(900);
   await p.tap('.ix[data-id="player"]'); await sleep(900);
-  t('phone: first tap reveals under the list, stays on /', (await path(p)) === '/' && await C(p, () => document.querySelectorAll('#rev .li').length === 10));
-  await p.tap('#rev .li[data-beat="0"]'); await sleep(1800);
-  t('phone: rows are tappable right away', await C(p, () => !window.__chocho.audio.paused));
+  t('phone: first tap reveals under the list, stays on /', (await path(p)) === '/' && await C(p, () => window.__chocho.ST.mode === 'player'));
   await p.tap('.ix[data-id="player"]'); await sleep(1000);
   t('phone: second tap opens the player', (await path(p)) === '/player/');
   await p.goto(BASE + 'player/', { waitUntil: 'networkidle2' }); await sleep(2500);
