@@ -1,39 +1,54 @@
 {
- "_note": "Found while looking over batch 2 (2026-12-15). The export leaves these out until Chocho says what to do with them; then take the id out of the list.",
+ "_note": "Photos and clips the export leaves out. Chocho went over the 109 photos that were put aside from batch 2 (2026-12-15): everything goes up except the children, where only the really good ones do, mostly from behind (19 chosen). The rest of the children stay here.",
  "photos": {
   "children": [
-   "0c14f0d1026c",
-   "0c7831926410",
-   "1be82ffe3273",
    "3a6a05827704",
-   "905cef7723b9",
-   "d1c6d843db74",
-   "e1bf6f55210c",
-   "ea607c848e04",
-   "f3ceb8aed443"
-  ],
-  "made by AI": [
-   "cd27281f1d5b",
-   "fccea27f7e54"
-  ],
-  "lying on the side": [
-   "1010454391fe",
-   "31e88156bcc9",
-   "815408c0057b"
-  ],
-  "almost empty or black": [
-   "ac79b49dd207",
-   "dd033f2ebcc9"
-  ],
-  "pictures of other people's art": [
-   "00038cc7af27",
-   "4a994e7fa82e",
-   "81d5166b0f67",
-   "8ea19e2f3393",
-   "a1b29950e278"
-  ],
-  "people sleeping in the street": [
-   "fef1fd83c942"
+   "f3ceb8aed443",
+   "0a634dbf1a85",
+   "0c763a7fa22d",
+   "0f8b2ad3f048",
+   "13a52d4dd87c",
+   "17cf2bb465e0",
+   "17f661898809",
+   "2736625219a1",
+   "2b52174fd5f1",
+   "3d5c815be7dc",
+   "4713d7148948",
+   "4eb95cee3a80",
+   "563223b22f3a",
+   "58396bec47b6",
+   "80d0a947f78e",
+   "83e0d9a196ca",
+   "84f59007ab25",
+   "88a83a612087",
+   "99d8aa2ca0b8",
+   "a3148cb48e56",
+   "a5c7aa3549bb",
+   "a9fbcd393425",
+   "abd9b37d9bf9",
+   "b256ee7e7b65",
+   "b2cf714f997c",
+   "b31b168c7af4",
+   "b62eab2dcbc1",
+   "b6fc92f3c051",
+   "b70677e0f426",
+   "ba8f94065e74",
+   "be14b428150a",
+   "bed52718c4b3",
+   "c4ed4e7d4a4f",
+   "cafa8daa2667",
+   "cb8e901c114b",
+   "cda4fd876ba7",
+   "d0e8cfd43e1c",
+   "d36bf29c26d0",
+   "d3ff1d5b745f",
+   "e11c704b38f5",
+   "e48e223cf553",
+   "e6dfd803bacc",
+   "eee272c41d57",
+   "f4ce1e57cabd",
+   "f8c219dc1050",
+   "fccb0b637985"
   ]
  },
  "clips": {

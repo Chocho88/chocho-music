@@ -65,7 +65,7 @@ const C = (p, f) => p.evaluate(f);
   t('Escape closes the list, back home', (await path(p)) === '/' && await C(p, () => document.querySelector('#sheet').hidden));
   await p.goBack(); await sleep(900); // browser back after an in-app back: forward stack; just make sure nothing breaks
   await p.goto(BASE + 'photos/', { waitUntil: 'networkidle2' }); await sleep(900);
-  t('direct load /photos/ shows the masonry', await C(p, () => document.querySelectorAll('.masonry button').length === 1049));
+  t('direct load /photos/ shows the masonry', await C(p, () => document.querySelectorAll('.masonry button').length === 2488));
   await p.click('.masonry button'); await sleep(600);
   t('lightbox opens with the full photo', await C(p, () => { const i = document.querySelector('.lb img'); return i && (/photos\/img\/(?!thumb-)/.test(i.src) || /clips\/p\//.test(i.src)) }));
   await p.keyboard.press('ArrowRight'); await p.keyboard.press('Escape'); await sleep(500);

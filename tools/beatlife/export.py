@@ -9,9 +9,10 @@ It only READS BeatLife (data/analysis, data/edits, data/anime/sequences, the pho
 It writes into <site repo>/clips/ :
 
   clips/b/<beat>.json   the beat grid (real drum hits), 64 loudness peaks, the photo order and the anime deck
-  clips/b/<beat>.v2.json ... .v4.json   other anime takes of the same beat (clips + cuts only); the player picks one take per play
+  clips/b/<beat>.v2.json ... .v4.json   other takes of the same beat (anime clips + cuts, and the photos when BeatLife has a photo take); the player picks one take per play
   clips/p/<photo>.jpg   photo, 1280 px long edge          clips/t/<photo>.jpg   small copy, 420 px
   clips/a/<clip>.webp   an anime clip as one picture: up to 16 frames (10 per second), 4 across, each 240 px high
+  clips/h/<clip>.webp   the same picture twice as large (480 px high, the size of the source): the player swaps to it when it has arrived
   clips/index.json      what every beat has (theme, mood, counts)
   clips/gallery.json    the selected photos for the photos page, from BeatLife's data/share/selected_photos.json
                         (theme, place, date, camera); their files are the same clips/p and clips/t copies
@@ -38,6 +39,7 @@ SITE = HERE.parent.parent
 FULL_EDGE, FULL_Q = 1280, 78
 THUMB_EDGE, THUMB_Q = 420, 70
 SHEET_H, SHEET_FPS, SHEET_MAX, SHEET_COLS, SHEET_Q = 240, 10, 16, 4, 45
+HD, HD_Q = 2, 50           # clips/h: how many times larger, and its quality
 DECK_MAX = 56            # anime clips per beat on the web; the page walks this deck in order and wraps
 SNAP_16TH = 0.025        # a 1/16 between two grid points moves onto a drum hit this close (seconds), like BeatLife
 
@@ -79,6 +81,9 @@ def grid_of(a: dict) -> dict:
 
 
 # ---------- photos ----------
+TURN = {k: v for k, v in (load(HERE / "turn.json") if (HERE / "turn.json").exists() else {}).items() if k != "_note"}   # photos that lie on their side: id -> degrees
+
+
 def photo_part(edit: dict, n_beats: int, grid16: list[float], private: set[str]) -> dict | None:
     cuts = [c for c in edit.get("cuts", []) if c.get("photo") and c["photo"] not in private
             and not edit["photos"].get(c["photo"], {}).get("private")]
@@ -98,7 +103,7 @@ def photo_part(edit: dict, n_beats: int, grid16: list[float], private: set[str])
         q.append(pos[pid])
     return {
         "theme": edit.get("theme"),
-        "ids": [[i, edit["photos"][i]["w"], edit["photos"][i]["h"]] for i in ids],
+        "ids": [[i, *((edit["photos"][i]["h"], edit["photos"][i]["w"]) if TURN.get(i, 0) % 180 else (edit["photos"][i]["w"], edit["photos"][i]["h"]))] for i in ids],
         "q": q,                                                    # the photo on every beat, as BeatLife cut it
     }
 
@@ -111,6 +116,8 @@ def export_photo(job):
             import pillow_heif
             pillow_heif.register_heif_opener()
         im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+        if pid in TURN:
+            im = im.rotate(TURN[pid], expand=True)
         if not full.exists():
             a = im.copy(); a.thumbnail((FULL_EDGE, FULL_EDGE), Image.LANCZOS)
             a.save(full, "JPEG", quality=FULL_Q, progressive=True, optimize=True)
@@ -189,10 +196,18 @@ def export_clip(job):
         for i, f in enumerate(pick):
             y, x = (i // SHEET_COLS) * SHEET_H, (i % SHEET_COLS) * W
             sheet[y:y + SHEET_H, x:x + W] = cv2.resize(f, (W, SHEET_H), interpolation=cv2.INTER_AREA)
-        tmp = dst.with_suffix(".part.webp")
-        if not cv2.imwrite(str(tmp), sheet, [cv2.IMWRITE_WEBP_QUALITY, SHEET_Q]):
-            return cid, None, "could not write"
-        tmp.replace(dst)
+        big = np.zeros((SHEET_H * HD * rows, W * HD * SHEET_COLS, 3), np.uint8)
+        for i, f in enumerate(pick):
+            y, x = (i // SHEET_COLS) * SHEET_H * HD, (i % SHEET_COLS) * W * HD
+            big[y:y + SHEET_H * HD, x:x + W * HD] = cv2.resize(f, (W * HD, SHEET_H * HD), interpolation=cv2.INTER_AREA)
+        hd = dst.parent.parent / "h" / dst.name
+        for out, im, q in ((dst, sheet, SHEET_Q), (hd, big, HD_Q)):
+            if out.exists():
+                continue
+            tmp = out.with_suffix(".part.webp")
+            if not cv2.imwrite(str(tmp), im, [cv2.IMWRITE_WEBP_QUALITY, q]):
+                return cid, None, "could not write"
+            tmp.replace(out)
         return cid, [n, W], None
     except Exception as ex:  # noqa: BLE001
         return cid, None, str(ex)
@@ -205,7 +220,7 @@ def main() -> int:
     ap.add_argument("--prune", action="store_true", help="delete photos and clips that no beat uses any more")
     args = ap.parse_args()
     BL, OUT = Path(args.beatlife), Path(args.out)
-    for d in "bpta":
+    for d in "bptah":
         (OUT / d).mkdir(parents=True, exist_ok=True)
 
     tracks = load(SITE / "content/beats/beats.json")["tracks"]
@@ -241,12 +256,14 @@ def main() -> int:
     hold = load(HERE / "hold.json") if (HERE / "hold.json").exists() else {}
     private |= {i for ids in hold.get("photos", {}).values() for i in ids}
     held_clips = {i for ids in hold.get("clips", {}).values() for i in ids}
-    clip_files = {p.stem: p for p in (BL / "data/anime/clips").rglob("*.mp4") if p.stem not in held_clips}
+    clip_files = {p.stem: p for p in (BL / "data/anime/clips").rglob("*.mp4") if p.stem not in held_clips and not p.name.startswith("._")}
+    # clips that BeatLife cropped on disk (the originals moved to clips_uncropped): the site always shows the whole picture, so it reads the original
+    clip_files.update({p.stem: p for p in (BL / "data/anime/clips_uncropped").rglob("*.mp4") if p.stem in clip_files and not p.name.startswith("._")})
     meta_path = OUT / "a/meta.json"
     clip_meta: dict[str, list] = load(meta_path) if meta_path.exists() else {}
 
     index, want_photos, want_clips, missing = {}, {}, {}, []
-    per_beat, takes = {}, {}
+    per_beat, takes, ph_takes = {}, {}, {}
     for bid in beat_ids:
         ap_ = BL / f"data/analysis/{bid}.json"
         if not ap_.exists():
@@ -261,6 +278,13 @@ def main() -> int:
                 out["ph"] = ph
                 for pid, _, _ in ph["ids"]:
                     want_photos[pid] = None
+            for n in (2, 3, 4):                                    # BeatLife's other photo takes of the same beat
+                vp = BL / f"data/edits/versions/{bid}.v{n}.json"
+                pv = photo_part(load(vp), n_beats, out["g"], private) if vp.exists() else None
+                if pv:
+                    ph_takes.setdefault(bid, {})[n] = pv
+                    for pid, _, _ in pv["ids"]:
+                        want_photos[pid] = None
         sp = BL / f"data/anime/sequences/{bid}.json"
         if sp.exists():
             seq = load(sp)
@@ -322,7 +346,7 @@ def main() -> int:
 
     # anime clips
     jobs = [(c, clip_files[c], OUT / f"a/{c}.webp") for c in want_clips
-            if not ((OUT / f"a/{c}.webp").exists() and c in clip_meta)]
+            if not ((OUT / f"a/{c}.webp").exists() and (OUT / f"h/{c}.webp").exists() and c in clip_meta)]
     if jobs:
         print(f"anime clips to make: {len(jobs)}")
         with ThreadPoolExecutor(6) as ex:
@@ -333,21 +357,25 @@ def main() -> int:
                     clip_meta[cid] = m
     clip_meta = {c: m for c, m in clip_meta.items() if (OUT / f"a/{c}.webp").exists()}
 
+    def keep_ph(ph: dict) -> dict | None:
+        """Only the photos that could be made; a missing one leaves the one before it on screen."""
+        keep = [i for i, (pid, _, _) in enumerate(ph["ids"]) if pid in have_photos]
+        if not keep:
+            return None
+        remap = {old: new for new, old in enumerate(keep)}
+        last, q = next((remap[x] for x in ph["q"] if x in remap), 0), []
+        for x in ph["q"]:
+            last = remap.get(x, last)
+            q.append(last)
+        return {**ph, "ids": [ph["ids"][i] for i in keep], "q": q}
+
     # per-beat files
     for bid, out in per_beat.items():
         entry = {}
         ph = out.get("ph")
         if ph:
-            keep = [i for i, (pid, _, _) in enumerate(ph["ids"]) if pid in have_photos]
-            if len(keep) != len(ph["ids"]):
-                remap = {old: new for new, old in enumerate(keep)}
-                last = 0
-                q = []
-                for x in ph["q"]:
-                    last = remap.get(x, last)
-                    q.append(last)
-                ph["ids"], ph["q"] = [ph["ids"][i] for i in keep], q
-            if ph["ids"]:
+            ph = out["ph"] = keep_ph(ph)
+            if ph:
                 entry.update(theme=ph["theme"], photos=len(ph["ids"]))
             else:
                 out.pop("ph")
@@ -390,7 +418,8 @@ def main() -> int:
                         v_out[rate] = [t2, c2]
                 if v_out:
                     with open(OUT / f"b/{bid}.v{n}.json", "w", encoding="utf-8") as f:
-                        json.dump({"clips": [[c, *clip_meta[c]] for c in order], "v": v_out}, f, ensure_ascii=False, separators=(",", ":"))
+                        pv = keep_ph(ph_takes[bid][n]) if n in ph_takes.get(bid, {}) else None
+                        json.dump({"clips": [[c, *clip_meta[c]] for c in order], "v": v_out, **({"ph": pv} if pv else {})}, f, ensure_ascii=False, separators=(",", ":"))
                     done.append(n)
             if done:
                 out["an"]["takes"] = done                          # which extra takes exist, so the player never asks for a missing file
@@ -417,7 +446,7 @@ def main() -> int:
 
     if args.prune:
         gone = 0
-        for d, keep in (("p", want_photos), ("t", want_photos), ("a", want_clips)):
+        for d, keep in (("p", want_photos), ("t", want_photos), ("a", want_clips), ("h", want_clips)):
             for p in (OUT / d).iterdir():
                 if p.suffix in (".jpg", ".webp") and p.stem not in keep:
                     p.unlink(); gone += 1

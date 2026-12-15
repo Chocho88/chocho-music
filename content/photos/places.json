@@ -1,5 +1,5 @@
 {
- "_note": "Place words for the photos page. Key: the place name as it arrives (the automatic lookup in clips/gallery.json, or the last part of loc in photos.json). Value: [English, Hebrew] as shown in the filter row, or null for no place word. Neighbourhoods fold into their city, small places in Israel into North / Center / South, other small places into their country. Chocho left the choice to Claude on 2026-12-14 ('טפל בזה שיהיה הגיוני ולא להעמיס סתם'). Four names were placed from the photo coordinates by the BeatLife photo session on 2026-12-14 (Kinneret shore and Gilboa to North, Lahav to South, Al Jīzah is near Amman so Jordan). Majengo stays null: its latitude is exactly 0, which looks like a broken GPS reading. A name that is not in this map should be shown as it arrives.",
+ "_note": "Place words for the photos page. Key: the place name as it arrives (the automatic lookup in clips/gallery.json, or the last part of loc in photos.json). Value: [English, Hebrew] as shown in the filter row, or null for no place word. Neighbourhoods fold into their city, small places in Israel into North / Center / South, other small places into their country. Chocho left the choice to Claude on 2026-12-14 ('טפל בזה שיהיה הגיוני ולא להעמיס סתם'). Four names were placed from the photo coordinates by the BeatLife photo session on 2026-12-14 (Kinneret shore and Gilboa to North, Lahav to South, Al Jīzah is near Amman so Jordan). Majengo stays null: its latitude is exactly 0, which looks like a broken GPS reading. A name that is not in this map should be shown as it arrives. The 47 new names of batch 2 were placed the same way on 2026-12-15 (Jamaica is the one in Queens; East Jerusalem has no word).",
  "places": {
   "Tel Aviv": [
    "Tel Aviv",
@@ -269,6 +269,191 @@
   "Faqqū‘ah": [
    "North",
    "צפון"
-  ]
+  ],
+  "Herzliya": [
+   "Center",
+   "מרכז"
+  ],
+  "Bet Shemesh": [
+   "Center",
+   "מרכז"
+  ],
+  "Eshta’ol": [
+   "Center",
+   "מרכז"
+  ],
+  "Rishpon": [
+   "Center",
+   "מרכז"
+  ],
+  "Bet Dagan": [
+   "Center",
+   "מרכז"
+  ],
+  "Hod HaSharon": [
+   "Center",
+   "מרכז"
+  ],
+  "Petaẖ Tiqva": [
+   "Center",
+   "מרכז"
+  ],
+  "Kfar HaRo’e": [
+   "Center",
+   "מרכז"
+  ],
+  "Bnei Brak": [
+   "Center",
+   "מרכז"
+  ],
+  "‘Ein Naqūbā": [
+   "Center",
+   "מרכז"
+  ],
+  "Modi‘in Makkabbim Re‘ut": [
+   "Center",
+   "מרכז"
+  ],
+  "Yehud-Monosson": [
+   "Center",
+   "מרכז"
+  ],
+  "Karmé Yosef": [
+   "Center",
+   "מרכז"
+  ],
+  "Kfar Saba": [
+   "Center",
+   "מרכז"
+  ],
+  "Or Akiva": [
+   "Center",
+   "מרכז"
+  ],
+  "Shoham": [
+   "Center",
+   "מרכז"
+  ],
+  "Safed": [
+   "North",
+   "צפון"
+  ],
+  "Bet Alfa": [
+   "North",
+   "צפון"
+  ],
+  "‘En Dor": [
+   "North",
+   "צפון"
+  ],
+  "Kafr Kammā": [
+   "North",
+   "צפון"
+  ],
+  "Katzrin": [
+   "North",
+   "צפון"
+  ],
+  "Menaẖemya": [
+   "North",
+   "צפון"
+  ],
+  "‘Ara-‘Ar‘ara": [
+   "North",
+   "צפון"
+  ],
+  "Umm el Faḥm": [
+   "North",
+   "צפון"
+  ],
+  "Zikhron Ya‘aqov": [
+   "North",
+   "צפון"
+  ],
+  "Rama": [
+   "North",
+   "צפון"
+  ],
+  "Atlit": [
+   "North",
+   "צפון"
+  ],
+  "Lisciano Niccone": [
+   "Italy",
+   "איטליה"
+  ],
+  "Siena": [
+   "Italy",
+   "איטליה"
+  ],
+  "Favignana": [
+   "Italy",
+   "איטליה"
+  ],
+  "Sakai": [
+   "Japan",
+   "יפן"
+  ],
+  "Nikkō": [
+   "Japan",
+   "יפן"
+  ],
+  "Maihama": [
+   "Japan",
+   "יפן"
+  ],
+  "Nara-shi": [
+   "Japan",
+   "יפן"
+  ],
+  "Itabashi": [
+   "Japan",
+   "יפן"
+  ],
+  "Meguro": [
+   "Japan",
+   "יפן"
+  ],
+  "Chūō": [
+   "Japan",
+   "יפן"
+  ],
+  "Gotemba": [
+   "Japan",
+   "יפן"
+  ],
+  "Jamaica": [
+   "New York",
+   "ניו יורק"
+  ],
+  "Times Square": [
+   "New York",
+   "ניו יורק"
+  ],
+  "Mae Hi": [
+   "Thailand",
+   "תאילנד"
+  ],
+  "Don Sak": [
+   "Thailand",
+   "תאילנד"
+  ],
+  "Ban Ao Nang": [
+   "Thailand",
+   "תאילנד"
+  ],
+  "Ðà Lạt": [
+   "Vietnam",
+   "וייטנאם"
+  ],
+  "Mui Ne": [
+   "Vietnam",
+   "וייטנאם"
+  ],
+  "Spáta": [
+   "Athens",
+   "אתונה"
+  ],
+  "East Jerusalem": null
  }
 }
