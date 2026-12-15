@@ -131,8 +131,9 @@ for (const d of demos) {
 const ytOf = (md) => (md.match(/\{\{yt\s+([\w-]+)\}\}/) || [])[1];
 const artlistMd = pagesMd.find((p) => p.slug === 'artlist');
 const projects = [
-  ...projectsMd.map((p) => ({ en: p.title, he: p.titleHe || p.title, den: p.short, dhe: p.shortHe || p.short, date: p.date, url: ytOf(p.body) ? `https://www.youtube.com/watch?v=${ytOf(p.body)}` : null, ext: 1 })),
-  ...(artlistMd ? [{ en: artlistMd.title, he: artlistMd.titleHe || artlistMd.title, den: artlistMd.short, dhe: artlistMd.shortHe || artlistMd.short, date: artlistMd.date, url: u('artlist/'), ext: 0, art: 'artlist' }] : []),
+  ...projectsMd.map((p) => ({ img: exists(`content/projects/img/${p.slug}.jpg`) ? u(`projects/img/${p.slug}.jpg`) : null,   // the hover peek: a frame of the project's video
+    en: p.title, he: p.titleHe || p.title, den: p.short, dhe: p.shortHe || p.short, date: p.date, url: ytOf(p.body) ? `https://www.youtube.com/watch?v=${ytOf(p.body)}` : null, ext: 1 })),
+  ...(artlistMd ? [{ img: exists('content/projects/img/artlist.jpg') ? u('projects/img/artlist.jpg') : null, en: artlistMd.title, he: artlistMd.titleHe || artlistMd.title, den: artlistMd.short, dhe: artlistMd.shortHe || artlistMd.short, date: artlistMd.date, url: u('artlist/'), ext: 0, art: 'artlist' }] : []),
 ].filter((p) => p.url).sort((a, b) => (b.date || 0) - (a.date || 0))
   .map(({ date, ...p }) => ({ ...p, y: date ? date.getUTCFullYear() : null }));
 
@@ -248,6 +249,7 @@ fs.cpSync('site/fonts', path.join(OUT, 'fonts'), { recursive: true });
 for (const f of ['style.css', 'app.js', 'publish.css', 'favicon.svg']) if (exists(`site/${f}`)) fs.copyFileSync(`site/${f}`, path.join(OUT, f));
 if (exists('covers')) fs.cpSync('covers', path.join(OUT, 'covers'), { recursive: true });
 if (exists('content/photos/img')) fs.cpSync('content/photos/img', path.join(OUT, 'photos/img'), { recursive: true });
+if (exists('content/projects/img')) fs.cpSync('content/projects/img', path.join(OUT, 'projects/img'), { recursive: true });
 for (const d of demos) for (const f of ['demo.mp4', 'poster.jpg']) if (exists(`content/demos/${d.dir}/${f}`)) { fs.mkdirSync(path.join(OUT, 'demos', d.slug), { recursive: true }); fs.copyFileSync(`content/demos/${d.dir}/${f}`, path.join(OUT, 'demos', d.slug, f)); }
 if (exists('clips')) fs.cpSync('clips', path.join(OUT, 'clips'), { recursive: true, filter: (src) => !(MEDIA && /clips\/(p|t|a)(\/|$)/.test(src.replace(/\\/g, '/'))) });
 for (const f of fs.readdirSync('.')) {

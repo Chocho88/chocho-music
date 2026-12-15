@@ -1,5 +1,7 @@
 # Copy proposal - NOT approved yet
 
+**Where he approves: the section "טקסטים לאישור" of his checklist page, https://claude.ai/artifact/6CtCQdVwWqzkU5USdfr8dS. Each draft below is an item there with "מאשר" / "צריך עבודה" and a note; his marks are in the artifact's database under `reviews/<id>` (`v` is `ok` or `work`). Read them with `db_list` before writing anything into the content files.**
+
 Drafts for Chocho, in his voice. Lowercase in English. Nothing here goes into the content files until he approves that item. Rewritten on 2026-12-14 (evening) after his round of answers; what he already decided is at the bottom.
 
 ## 1. About (`content/pages/about.md`)
@@ -42,9 +44,14 @@ The six timed lines of each demo: approved by him as they are ("מעולה בג�
 |---|---|---|
 | Yotam Olmer | He wrote: "Landing page for my Yotam's debut album." Open: keep "my Yotam's" or "my brother Yotam's". | stays: דף נחיתה לאלבום הבכורה של אחי יותם. |
 | TLV-MON | a game boy style rpg in tel aviv. the karaoke empire is taking over the city, zone by zone, and you fight them on the way to a rent-controlled apartment. | משחק תפקידים בסגנון גיימבוי בתל אביב. אימפריית הקריוקי משתלטת על העיר, אזור אחרי אזור, ואתה נלחם בה בדרך לדירה בשכירות מפוקחת. |
-| KooK | paste a recipe video or link from anywhere. kook turns it into clean steps and talks you through the cooking. | מדביקים סרטון או לינק של מתכון מכל מקום. קוק הופך אותו לשלבים מסודרים ומלווה אותך בקול בזמן הבישול. |
+| KooK | like cooking together with whoever came up with the recipe, on an open voice call. it also keeps every recipe you loved from any platform, with sharing, a shopping list and more. | כמו לבשל יחד עם מי שהמציא את המתכון, בשיחה קולית פתוחה. וגם שומר את כל המתכונים שאהבת מכל פלטפורמה, עם שיתוף, רשימת קניות ועוד. |
 
-Screenshots for TLV-MON and a short video for KooK are with the redesign session.
+The KooK line follows his sentence of 2026-12-14 (night): "בטקסט צריך להדגיש שזה כמו לבשל ביחד עם מי שהמציא את המתכון בשיחה קולית פתוחה, וגם שומר את כל המתכונים שאהבת מכל פלטפורמה, נוח לשיתוף, לרשימת קניות ועוד." It goes into `content/demos/kook/demo.json` (`line_en` / `line_he`). The KooK video is being recut by the redesign session (more dishes, faster to the cooking).
+
+Four Colors (`content/pages.json`, entry `four-colors`). His ask: a better title and more context, "זה בעצם איך שאני מבין את הספר מוקף באידיוטים שמחלק את כל סוגי האנשים ל4 טיפוסים כלליים".
+- title EN: four kinds of people. title HE: ארבעה טיפוסים של אנשים. (other option: surrounded by idiots, my map / מוקף באידיוטים, המפה שלי)
+- line EN: how i read thomas erikson's book surrounded by idiots, which sorts everyone into four behavior types: red, yellow, green and blue. place someone on the map and see what they need from you.
+- line HE: איך שאני מבין את הספר "מוקף באידיוטים" של תומס אריקסון, שמחלק את כולם לארבעה טיפוסי התנהגות: אדום, צהוב, ירוק וכחול. ממקמים מישהו על המפה ורואים מה הוא צריך מכם.
 
 ## 4. The six project texts (`content/projects/*.md`)
 
@@ -103,8 +110,6 @@ HE:
 ## 6. Still open with him
 
 - Index words: the English "Things" and "About" are our reading of his "דברים" and "מי אני".
-- "Kook 1": the row links to kook-neon.vercel.app, which shows KOOK-v2 today.
-- Hello world: an unlisted redirect from chocho.lol/hello-world to the claude.ai page, or a full copy on the site (which would put the baby's photos and details into the public repo).
 - The other seven candidates for Things (hanukkiah, BeatLife, chocho city, sharbut, contrast book, strollers, conversation graph). He picked Four Colors and said nothing about the rest.
 
 ## Decided by him (2026-12-14)
@@ -113,7 +118,7 @@ HE:
 - Index: Player / נגן, Things / דברים, Photos / תמונות, Music & sound / מוזיקה וסאונד, About / מי אני.
 - Things keeps KooK, Yotam Olmer, TLV-MON, plus the three demos. Four Colors joins after a restyle in "תיק ירוק", without the font and colour pickers.
 - Productions are back on the projects page.
-- No Adam word on the home page, the hanukkiah stays as it is ("לא צריך את אדם והחנוכייה"). Hello world is off the site's lists.
+- No Adam word on the home page, the hanukkiah stays as it is ("לא צריך את אדם והחנוכייה"). Hello world: hidden from the main site, with a full copy on the domain that he can share and that does not open inside Claude ("מוסתר מהאתר הראשי. אני רוצה עותק מלא באתר שאוכל לשתף בלי שייפתח בתוך קלוד"); he chose this after being told a full copy puts the photos into the public repo.
 - Beat names stay as they are ("שמות הביטים בסדר מבחינתי").
 - The Google line stays ("מעולה, תשדרג אם צריך"): "Chocho Isac Olmer - Trying to do stuff."
 - Photo filter words: left to Claude ("טפל בזה שיהיה הגיוני ולא להעמיס סתם").
