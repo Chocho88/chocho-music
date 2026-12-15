@@ -1,9 +1,9 @@
 // chocho-media: serves the site's pictures from the R2 bucket "chocho-media" (bound as MEDIA).
-// Only GET / HEAD of clips/p/*.jpg, clips/t/*.jpg, clips/a/*.webp. Everything else is 404.
+// Only GET / HEAD of clips/p/*.jpg, clips/t/*.jpg, clips/a/*.webp, clips/h/*.webp. Everything else is 404.
 // Answers are kept in Cloudflare's edge cache, so a repeat request does not reach R2.
 // The files never change under the same name, so they are cached for a year ("immutable").
 
-const OK = /^clips\/(p|t)\/[A-Za-z0-9_-]+\.jpg$|^clips\/a\/[A-Za-z0-9_-]+\.webp$/;
+const OK = /^clips\/(p|t)\/[A-Za-z0-9_-]+\.jpg$|^clips\/[ah]\/[A-Za-z0-9_-]+\.webp$/;
 const CACHE = 'public, max-age=31536000, immutable';
 
 export default {
