@@ -176,7 +176,7 @@ for (const d of demos) {
 }
 
 const DATA = {
-  prefix: PREFIX, audio: AUDIO || PREFIX, media: MEDIA || PREFIX, produced: json('content/beats/produced.json', null), beats: tracks, photos, built, adam, projects, about, articles,
+  prefix: PREFIX, audio: AUDIO || PREFIX, media: MEDIA || PREFIX, produced: json('content/beats/produced.json', null), beats: tracks, photos, built, adam, projects, about, articles, me: exists('site/me/me.webp') && exists('site/me/bg.jpg') ? { fg: u('me/me.webp'), bg: u('me/bg.jpg') } : null,
   x: Object.fromEntries(pages.filter((p) => p.access !== 'claude').map((p) => [p.slug, p.title_en || p.slug])),
   clips: Object.keys(clipsIndex).length > 0,
 };
@@ -246,6 +246,7 @@ for (const p of pages) {
 
 /* ---------- static assets + media ---------- */
 fs.cpSync('site/fonts', path.join(OUT, 'fonts'), { recursive: true });
+if (exists('site/me')) fs.cpSync('site/me', path.join(OUT, 'me'), { recursive: true });
 for (const f of ['style.css', 'app.js', 'publish.css', 'favicon.svg']) if (exists(`site/${f}`)) fs.copyFileSync(`site/${f}`, path.join(OUT, f));
 if (exists('covers')) fs.cpSync('covers', path.join(OUT, 'covers'), { recursive: true });
 if (exists('content/photos/img')) fs.cpSync('content/photos/img', path.join(OUT, 'photos/img'), { recursive: true });

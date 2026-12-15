@@ -81,8 +81,8 @@ document.addEventListener('click', e => {
 });
 // a demo: a short silent video of the thing running on sample data; the lines beside it follow the video, and a line jumps the video to its moment
 function demoView(d) {
-  return `${d.en ? `<p class="dl" ${bi(d.en, d.he || d.en)}></p>` : ''}<div class="demo${d.h > d.w ? ' tall' : ''}"><button class="dv" id="demoV" aria-label="Play" style="aspect-ratio:${d.w}/${d.h}"><video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ''} muted playsinline loop autoplay preload="metadata"></video></button>
-  <ol class="steps" id="demoS">${d.steps.map((st, i) => `<li><button class="st" data-t="${+st.t || 0}" ${bi(st.en, st.he || st.en)} style="--n:${i}"></button></li>`).join('')}${d.url ? `<li><a class="dlink" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a></li>` : ''}</ol></div>`
+  return `${d.en ? `<p class="dl" ${bi(d.en, d.he || d.en)}></p>` : ''}${d.url ? `<a class="dlink" href="${esc(d.url)}" target="_blank" rel="noopener"><span>${esc(d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span><svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><path d="M4 11 11 4M5.2 4H11v5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}<div class="demo${d.h > d.w ? ' tall' : ''}"><button class="dv" id="demoV" aria-label="Play" style="aspect-ratio:${d.w}/${d.h}"><video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ''} muted playsinline loop autoplay preload="metadata"></video></button>
+  <ol class="steps" id="demoS">${d.steps.map((st, i) => `<li><button class="st" data-t="${+st.t || 0}" ${bi(st.en, st.he || st.en)} style="--n:${i}"></button></li>`).join('')}</ol></div>`
 }
 function demoInit() {
   const b = $('#demoV'), v = b && $('video', b), list = $('#demoS'); if (!v) return; const st = $$('.st', list);
@@ -107,7 +107,7 @@ function content(id, full) {
     : `<div class="thumbs">${[...new Set(order)].slice(0, 9).map((i, n) => `<button data-photo="${i}" aria-label="Photo ${i + 1}" style="--n:${n}"><img src="${pim(P[i], 1)}" alt=""></button>`).join('')}</div>`;
   if (id === 'about') {
     const A = D.about;
-    return full ? `<div class="about">${A.en.map((_, i) => `<p class="ap lv" ${bi(A.en[i], A.he[i] || A.en[i])} data-b="320" data-a="380" data-st="3" data-d0="${120 + i * 120}" style="--n:${i}"></p>`).join('')}
+    return full ? `<div class="about">${D.me ? `<button class="me" id="me" aria-label="Play" aria-pressed="false"><span class="me-bg" style="background-image:url(${esc(D.me.bg)})"></span><img class="me-fg" src="${esc(D.me.fg)}" width="1200" height="900" alt="Chocho" decoding="async"></button>` : ''}${A.en.map((_, i) => `<p class="ap lv" ${bi(A.en[i], A.he[i] || A.en[i])} data-b="320" data-a="380" data-st="3" data-d0="${120 + i * 120}" style="--n:${i + 1}"></p>`).join('')}
     ${A.mail ? `<div class="mail" style="--n:4"><span>${esc(A.mail)}</span><button class="copy" id="copy" aria-label="Copy email">${I.copy}</button></div>` : ''}
     <div class="links" style="--n:5">${A.links.map(l => `<a href="${esc(l[2])}" target="_blank" rel="noopener" ${bi(l[0], l[1])}></a>`).join('')}</div></div>`
       : `<p class="ap lv" ${bi(A.en[0], A.he[0] || A.en[0])} data-b="320" data-a="380" data-st="5" data-d0="60"></p>`;
@@ -122,6 +122,32 @@ let lang = 'en'; try { lang = localStorage.getItem('lang') || ((navigator.langua
 const LV = { home: [], rev: [], sheet: [] }; let ACT = [], dirty = true, awake = 0;
 const wake = () => { awake = performance.now() };
 const HEB = /[֐-׿]/, LAT = /[A-Za-zÀ-ɏ0-9]/;
+// words in the About text that open a place on the site (each one once, at its first appearance). `to` is the page, `pf` a photo filter.
+const KW = [
+  { id: 'beats', en: 'beats', he: 'ביטים', to: 'player' },
+  { id: 'artlist', en: 'artlist', he: 'ארטליסט', to: 'artlist' },
+  { id: 'tools', en: 'tools', he: 'כלים', to: 'built' },
+  { id: 'ny', en: 'new york', he: 'ניו יורק', to: 'photos', pf: { p: 'New York' } },
+  { id: 'skate', en: 'skater', he: 'סקייטר', to: 'photos', pf: { g: 'Skate' } }
+];
+let kwSeen = new Set();
+function kwFind(tokens) {
+  const out = {}, low = tokens.map(t => t.toLowerCase());
+  for (const k of KW) {
+    if (kwSeen.has(k.id)) continue; const parts = k[lang].split(' ');
+    for (let i = 0; i + parts.length <= low.length; i++) {
+      const at = parts.map((pt, j) => { const x = low[i + j].indexOf(pt), end = x + pt.length; return x >= 0 && x <= (lang === 'he' ? 1 : 0) && !/[a-z\u0590-\u05ff]/.test(low[i + j].slice(end)) && !out[i + j] ? [x, end] : null });
+      if (at.every(Boolean)) { at.forEach((r, j) => { out[i + j] = { k, s: r[0], e: r[1] } }); kwSeen.add(k.id); break }
+    }
+  }
+  return out
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.kw'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; const k = KW.find(x => x.id === a.dataset.kw); if (!k) return;
+  e.preventDefault(); if (k.pf) { PF.g = PF.p = PF.c = PF.y = null; Object.assign(PF, k.pf) } go(k.to)
+});
+// a word of two parts ("new york") lights up as one
+document.addEventListener('pointerover', e => { const a = e.target.closest && e.target.closest('a.kw'); for (const x of $$('a.kw.hot')) x.classList.toggle('hot', false); if (a) for (const x of $$('a.kw')) if (x.dataset.kw === a.dataset.kw) x.classList.add('hot') });
 function fill(root) { $$('[data-en]', root).forEach(el => { if (!el.classList.contains('lv')) el.textContent = el.dataset[lang] }) }
 function liven(root, key) {
   $$('.lv', root).forEach(el => {
@@ -131,10 +157,21 @@ function liven(root, key) {
     const strong = (text.match(/[֐-׿A-Za-z]/) || [''])[0], ed = strong ? (HEB.test(strong) ? 'rtl' : 'ltr') : null;
     if (ed && ed !== document.documentElement.dir) { el.dir = ed; el.style.textAlign = document.documentElement.dir === 'rtl' ? 'right' : 'left' } else { el.removeAttribute('dir'); el.style.textAlign = '' }
     el.textContent = ''; el.appendChild(h(`<span class="sr">${esc(text)}</span>`));
+    const kws = el.classList.contains('ap') && key === 'sheet' ? kwFind(text.split(' ')) : null;
     text.split(' ').forEach((wd, wi, arr) => {
       const w = document.createElement('span'); w.className = 'wd'; w.setAttribute('aria-hidden', 'true');
       const wdir = HEB.test(wd) ? 'rtl' : LAT.test(wd) ? 'ltr' : null; if (wdir) w.dir = wdir;   // letters are separate boxes: each word needs its own direction
-      for (const c of wd) { const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; s.style.setProperty('--d', d0 + (n++) * st); w.appendChild(s); LV[key].push({ el: s, b, a, ix, w: 100, cx: 0, cy: 0, last: 0 }) }
+      const kw = kws && kws[wi]; let box = w, ci = 0;
+      if (kw) w.removeAttribute('aria-hidden');
+      for (const c of wd) {
+        const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; s.style.setProperty('--d', d0 + (n++) * st);
+        if (kw) {   // only the letters of the word itself are the link; a Hebrew prefix or a comma stays outside it
+          s.setAttribute('aria-hidden', 'true');
+          if (ci === kw.s) { box = document.createElement('a'); box.className = 'kw'; box.href = u(kw.k.to + '/'); box.dataset.kw = kw.k.id; box.setAttribute('aria-label', kw.k[lang]); box.style.setProperty('--d', d0 + n * st); w.appendChild(box) }
+          (ci >= kw.s && ci < kw.e ? box : w).appendChild(s); ci++
+        } else w.appendChild(s);
+        LV[key].push({ el: s, b, a, ix, w: 100, cx: 0, cy: 0, last: 0 })
+      }
       el.appendChild(w); if (wi < arr.length - 1) el.appendChild(document.createTextNode(' '))
     })
   });
@@ -201,7 +238,7 @@ function conceal(el, id, done) {
   el.style.transition = 'none'; el.style.clipPath = circle(Math.hypot(innerWidth, innerHeight)); void el.offsetWidth; el.style.transition = ''; el.style.clipPath = circle(0); setTimeout(done, 660)
 }
 function renderSheet() {
-  const t = $('#sheetTitle'), s = pageOf(openId); t.dataset.en = s.en; t.dataset.he = s.he; sbody.innerHTML = content(openId, true); fill(sbody); LV.sheet = []; liven(sheet, 'sheet'); markBeat();
+  const t = $('#sheetTitle'), s = pageOf(openId); t.dataset.en = s.en; t.dataset.he = s.he; sbody.innerHTML = content(openId, true); fill(sbody); LV.sheet = []; kwSeen = new Set(); liven(sheet, 'sheet'); markBeat();
   const c = $('#copy'); if (c) c.onclick = copyMail; demoInit()
 }
 function openSheet(id) {
@@ -259,7 +296,7 @@ function nextI(step = 1) { const n = B.length; if (!shuffle) return ((cur < 0 ? 
 function toggle() { if (cur < 0) return play(shuffle ? nextI() : 0); audio.paused ? audio.play().catch(() => { }) : audio.pause() }
 function sync() {
   const p = !audio.paused, l = p ? 'Pause' : 'Play';
-  [plPlay, hdPlay].forEach(b => { b.innerHTML = p ? I.pause : I.play; b.setAttribute('aria-label', l) }); hdPlay.classList.toggle('on', p); if (p) { $('#xyGo').hidden = true; loop() } else beatPulse = 0
+  [plPlay, hdPlay].forEach(b => { b.innerHTML = p ? I.pause : I.play; b.setAttribute('aria-label', l) }); const me = $('#me'); if (me) { me.setAttribute('aria-label', l); me.setAttribute('aria-pressed', p) } hdPlay.classList.toggle('on', p); if (p) { $('#xyGo').hidden = true; loop() } else beatPulse = 0
 }
 audio.addEventListener('play', sync); audio.addEventListener('pause', sync);
 audio.addEventListener('ended', () => play(nextI()));
@@ -342,6 +379,19 @@ addEventListener('pointermove', e => {
 const rest = e => { if (e.pointerType !== 'mouse') { pact = false; wake() } };
 addEventListener('pointerup', rest); addEventListener('pointercancel', rest);
 document.documentElement.addEventListener('mouseleave', () => { pact = false; curEl.classList.remove('show'); wake() });
+// the portrait on the About page: he stays black and white and still; while a beat plays the city behind him takes its colour back,
+// sways with the bar and jumps a little on every beat. A fine pointer nudges the city the other way.
+let meC = 0, meX = 0, meY = 0;
+function meFrame() {
+  const el = openId === 'about' && $('#me'); if (!el) { meC = 0; return }
+  const playing = cur >= 0 && !audio.paused, G = playing && B[cur].g, pos = G ? beatPos(audio.currentTime, G.g) : 0;
+  meC += ((playing ? 1 : 0) - meC) * .05; if (meC < .002) meC = 0;
+  let tx = 0, ty = 0; if (fine && !calm) { const r = el.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (mx - r.left - r.width / 2) / innerWidth * 2)) * -4; ty = Math.max(-1, Math.min(1, (my - r.top - r.height / 2) / innerHeight * 2)) * -3 }
+  if (!calm) { tx += Math.sin(pos * Math.PI / 2) * 6 * meC; ty += Math.cos(pos * Math.PI / 4) * 2 * meC }
+  meX += (tx - meX) * .12; meY += (ty - meY) * .12;
+  el.style.setProperty('--c', meC.toFixed(3)); el.style.setProperty('--x', meX.toFixed(2) + 'px'); el.style.setProperty('--y', meY.toFixed(2) + 'px'); el.style.setProperty('--k', (calm ? 0 : beatPulse * meC).toFixed(3))
+}
+document.addEventListener('click', e => { if (e.target.closest('#me')) toggle() });
 function frame(t) {
   requestAnimationFrame(frame); if (document.hidden) return;
   const now = t / 1000, rtl = lang === 'he', W = innerWidth, H = innerHeight;
@@ -351,7 +401,7 @@ function frame(t) {
     curPath.setAttribute('d', d); curEl.style.transform = `translate(${(cxp - 20).toFixed(1)}px,${(cyp - 10).toFixed(1)}px)`; curEl.classList.toggle('hot', hot && !XY.on)
   }
   if (XY.on) { xyFrame(t); return }
-  miniFrame();
+  miniFrame(); meFrame();
   if (vw) return;
   if (!mark.classList.contains('cho') && (!calm || fc < 2)) drawLine(t);
   buf.unshift(beatPulse); buf.pop();
