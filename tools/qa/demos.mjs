@@ -19,7 +19,7 @@ for (const vp in V) for (const lang of ['en', 'he']) {
   }
   await p.goto(BASE + 'built/', { waitUntil: 'networkidle2' }); await sleep(700);
   const r = await p.evaluate(() => [...document.querySelectorAll('#sheet [data-go]')].filter(e => ['kook', 'dich-boch', 'feedings', 'baby-name'].includes(e.dataset.go)).map(e => (e.dataset.peeks || '').split('|')));
-  T(`${vp} ${lang} rows: pictures in the language`, r.length === 4 && r.every(l => l.length === 4 && l.every(x => /\.en\.jpg$/.test(x) === (lang === 'en'))), JSON.stringify(r));
+  T(`${vp} ${lang} rows: pictures in the language`, r.length === 4 && r.every(l => l.length === 4 && l.every(x => /\.en\.(jpg|webp)$/.test(x) === (lang === 'en'))), JSON.stringify(r));
   T(`${vp} ${lang}: no errors`, !errs.length, errs.join(' | ')); await c.close();
 }
 await b.close(); console.log(bad ? bad + ' FAILED' : 'ALL GOOD'); process.exit(bad ? 1 : 0);

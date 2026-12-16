@@ -3,7 +3,9 @@
    Per-beat files (clips/b/<beat>.json) come from BeatLife via tools/beatlife/export.py. */
 (() => {
 'use strict';
-const D = window.D, LINE = window.LINE, B = D.beats, P = D.photos, PRE = D.prefix;
+const D = window.D, LINE = window.LINE, B = D.beats, PRE = D.prefix;
+// the photos: the ones he published himself, then the wall (written short in data.js, see shortPhotos in build.js)
+const P = D.ph.own.concat(D.ph.list.map(([id, w, h, g, p, c, y, r]) => ({ u: 'clips/p/' + id + '.jpg', t: 'clips/t/' + id + '.jpg', w, h, g: g.map(i => D.ph.g[i]), p: p < 0 ? null : D.ph.p[p], c: c < 0 ? null : D.ph.c[c], y, r })));
 const u = p => PRE + p;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild };
@@ -72,10 +74,10 @@ const PORD = P.map((p, i) => [i, (p.r == null ? .5 : p.r) + Math.random() * .35]
 const photoName = (i, k) => { const p = P[i]; return lang === 'en' && p.a ? p.a : al('Photo') + ' ' + (k + 1) + (p.p ? ', ' + p.p[lang === 'he' ? 1 : 0] : '') };
 function grid() {
   PV = PORD.filter(i => pMatch(P[i]));
-  const W = Math.min(innerWidth, 1720) - 16, n = Math.max(2, Math.min(8, Math.round(W / (innerWidth < 700 ? 124 : 214)))), cols = Array.from({ length: n }, () => ({ h: 0, html: '' }));
+  const W = Math.min(innerWidth, 1720) - 16, n = Math.max(2, Math.min(8, Math.round(W / (innerWidth < 700 ? 124 : 214)))), cols = Array.from({ length: n }, () => ({ h: 0, html: '' })), cw = (W + 4) / n - 8;
   PV.forEach((i, k) => {       // each photo goes to the column that is shortest so far
     let c = cols[0]; for (const x of cols) if (x.h < c.h - 1e-6) c = x; c.h += P[i].h / P[i].w;
-    c.html += `<button data-photo="${i}" aria-label="${esc(photoName(i, k))}" style="--n:${Math.min(k, 20)}"><img src="${pim(P[i], 1)}" width="${P[i].w}" height="${P[i].h}" alt="" loading="lazy" decoding="async"></button>`
+    c.html += `<button data-photo="${i}" aria-label="${esc(photoName(i, k))}" style="--n:${Math.min(k, 20)};--ih:${Math.round(cw * P[i].h / P[i].w)}px"><img src="${pim(P[i], 1)}" width="${P[i].w}" height="${P[i].h}" alt="" loading="lazy" decoding="async"></button>`
   });
   return cols.map(c => `<div class="mcol">${c.html}</div>`).join('')
 }
@@ -377,7 +379,7 @@ function drawLine(t) {
 drawLine(0);
 let rip = -1e9;
 mark.addEventListener('click', () => { const toCho = !mark.classList.contains('cho'); mark.classList.toggle('cho', toCho); if (cho) cho.classList.remove('play'); rip = performance.now() / 1000; wake() });
-if (!calm && cho) setInterval(() => { if (!mark.classList.contains('cho') || beatPulse || document.hidden) return; cho.classList.add('play'); setTimeout(() => { if (!beatPulse) cho.classList.remove('play') }, 1400) }, 8000);
+if (!calm && cho) setInterval(() => { if (openId || !mark.classList.contains('cho') || beatPulse || document.hidden) return; cho.classList.add('play'); setTimeout(() => { if (!beatPulse) cho.classList.remove('play') }, 1400) }, 8000);
 
 /* ---------- peek image for rows that have one ---------- */
 const peek = $('#peek'), peekImg = $('img', peek); let peekOn = false, px = 0, py = 0, pr = 0;
@@ -435,7 +437,7 @@ function frame(t) {
   if (XY.on) { xyFrame(t); return }
   miniFrame(t); if (!openId && !vw) stageFrame(t);
   if (vw) return; glint(t);
-  if (!mark.classList.contains('cho') && (!calm || fc < 2)) drawLine(t);
+  if (!openId && !mark.classList.contains('cho') && (!calm || fc < 2)) drawLine(t);
   buf.unshift(beatPulse); buf.pop();
   if (!calm && !pact && !beatPulse && !openId && t - started > 2800 && now - rip > 7.5) rip = now;
   if (beatPulse || now - rip < 2.6) wake();
@@ -700,15 +702,21 @@ index.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' || !S
 addEventListener('pointermove', e => { if (!scrub || scrub.id !== e.pointerId) return; if (!scrub.on && Math.hypot(e.clientX - scrub.x, e.clientY - scrub.y) < 8) return; scrub.on = true; const el = document.elementFromPoint(e.clientX, e.clientY), a = el && el.closest('.ix'); if (a) setFocus(a.dataset.id) }, { passive: true });
 const scrubEnd = () => { if (scrub && scrub.on) { scrub.dead = performance.now(); ST.dead = scrub.dead } scrub = null }; addEventListener('pointerup', scrubEnd); addEventListener('pointercancel', scrubEnd);
 index.addEventListener('click', e => { if (ST.dead && performance.now() - ST.dead < 120) { e.preventDefault(); e.stopPropagation() } }, true);
-// get the pictures ready while nobody asked for them yet
-let warmed = false;
-const warm = () => { if (warmed || openId || XY.on || saver0()) return; warmed = true; const todo = [...ST.T.keys()].map(i => srcP(i).url).concat(stageRows('built').concat(stageRows('projects')).flatMap(r => r.imgs && r.imgs.length ? r.imgs : [r.img]), D.me ? [D.me.home, D.me.city] : [], AN.slice(0, ST.one ? 6 : 12).map((_, i) => srcA(i).url)); const next = () => { const x = todo.shift(); if (!x) return; const im = simg(x); if (im.complete) next(); else { im.addEventListener('load', next, { once: true }); im.addEventListener('error', next, { once: true }) } }; for (let i = 0; i < 4; i++) next() };
-if (D.me) simg(D.me.home);
+// get the pictures ready before they are asked for, four at a time: first what stands on the screen and what the doorway shows when it opens by itself,
+// and the pictures of the other pages only after the first touch or movement
+const fetchAll = todo => { const next = () => { const x = todo.shift(); if (!x) return; const im = simg(x); if (im.complete) next(); else { im.addEventListener('load', next, { once: true }); im.addEventListener('error', next, { once: true }) } }; for (let i = 0; i < 4; i++) next() };
+let warmed = 0;
+const warm = () => {
+  if (warmed > 1 || openId || XY.on || saver0()) return;
+  if (!warmed) { warmed = 1; fetchAll((D.me ? [D.me.home] : []).concat(AN.slice(0, 6).map((_, i) => srcA(i).url), [...ST.T.keys()].slice(0, 24).map(i => srcP(i).url))) }
+  if (touched) { warmed = 2; fetchAll([...ST.T.keys()].slice(24).map(i => srcP(i).url).concat(stageRows('built').concat(stageRows('projects')).flatMap(r => r.imgs && r.imgs.length ? r.imgs.slice(0, 1) : [r.img]), D.me ? [D.me.city] : [], AN.slice(6, ST.one ? 6 : 12).map((_, i) => srcA(i + 6).url))) }
+};
+if (D.me && !routeOf()) simg(D.me.home);
 addEventListener('load', () => setTimeout(warm, 500));
 // (it stays open long enough to read his line)
 // nobody touched anything for two seconds: once in a visit the doorway opens by itself where he stands, and then he comes back
 let doorT = 0, doorOn = false, touched = false;
-const doorStop = e => { if (touched) return; if (e && e.type === 'pointermove' && Math.hypot(e.movementX || 0, e.movementY || 0) < 2) return; touched = true; clearTimeout(doorT); if (doorOn) { doorOn = false; if (!(e && e.target && e.target.closest && e.target.closest('.ix')) && focusId === 'player') setFocus(null) } };
+const doorStop = e => { if (touched) return; if (e && e.type === 'pointermove' && Math.hypot(e.movementX || 0, e.movementY || 0) < 2) return; touched = true; setTimeout(warm, 60); clearTimeout(doorT); if (doorOn) { doorOn = false; if (!(e && e.target && e.target.closest && e.target.closest('.ix')) && focusId === 'player') setFocus(null) } };
 for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(t, doorStop, { passive: true, capture: true });
 const doorSoon = () => { if (touched || calm || openId || XY.on || vw) return; doorT = setTimeout(() => { if (touched || focusId || openId || XY.on || document.hidden) return; doorOn = true; setFocus('player'); doorT = setTimeout(() => { doorOn = false; if (!touched && focusId === 'player') setFocus(null) }, 11000) }, 2400) };
 addEventListener('load', () => setTimeout(doorSoon, 400));
@@ -725,6 +733,7 @@ function xySize() {
   const d2 = Math.min(devicePixelRatio || 1, 2);
   XY.h = Math.max(120, innerHeight - dial.offsetHeight);
   for (const c of [xan, xph]) { c.width = Math.round(innerWidth * d2); c.height = Math.round(XY.h * d2) }
+  XY.lite = !!D.mid && innerWidth * d2 <= 880;      // the print is never wider than the window: a phone gets the 800 px copies
   XY.phShown = ''; XY.anF = -1; dialSize()
 }
 addEventListener('resize', () => { if (XY.on) xySize() });
@@ -739,7 +748,7 @@ function pic(src, kind) {
   return im
 }
 const ok = im => im && im.complete && im.naturalWidth > 0;
-const pFull = id => D.media + 'clips/p/' + id + '.jpg', pThumb = id => D.media + 'clips/t/' + id + '.jpg', aSheet = id => D.media + 'clips/a/' + id + '.webp', hSheet = id => D.media + 'clips/h/' + id + '.webp';   // D.media: the site itself, or the pictures' own host
+const pFull = id => D.media + (XY.lite ? 'clips/m/' + id + '.webp' : 'clips/p/' + id + '.jpg'), pThumb = id => D.media + 'clips/t/' + id + '.jpg', aSheet = id => D.media + 'clips/a/' + id + '.webp', hSheet = id => D.media + 'clips/h/' + id + '.webp';   // D.media: the site itself, or the pictures' own host
 
 // a soft, dark copy of a picture behind it: drawn tiny, then doubled in size a few times (a smooth blur in every browser, almost free)
 const SB = [8, 16, 32, 64, 128].map(w => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), w } });
@@ -782,9 +791,12 @@ function xyPhotos(G, pos, rate, T = TP) {
   const ids = phOf(G).ids, pk = phPick(G, pos, rate), id = ids[pk.ix], fast = rate < 1;
   if (pk.key !== XY.phKey) {     // a cut: get the next ones ready
     XY.phKey = pk.key;
-    for (let k = 1; k <= (fast ? 4 : 3); k++) { const nx = ids[phPick(G, pos + k * rate, rate).ix]; pic(pThumb(nx[0]), 't'); if (!fast && !saver && !T.mini && k < 3) pic(pFull(nx[0]), 'p') }
+    const small_ = fast || saver || T.mini; if (!small_ && XY.late) XY.late--;
+    for (let k = 1; k <= (fast ? 4 : 3); k++) { const nx = ids[phPick(G, pos + k * rate, rate).ix]; if (small_ || XY.late) pic(pThumb(nx[0]), 't'); if (!small_ && k < 3) pic(pFull(nx[0]), 'p') }
   }
-  const full = fast || saver || T.mini ? null : pic(pFull(id[0]), 'p'), th = pic(pThumb(id[0]), 't');   // the small window only ever needs the small copies
+  const full = fast || saver || T.mini ? null : pic(pFull(id[0]), 'p');
+  if (full && !ok(full)) XY.late = 8;      // a slow line: for the next cuts the small copies come along too
+  const th = ok(full) ? null : pic(pThumb(id[0]), 't');   // the small window only ever needs the small copies
   const im = ok(full) ? full : ok(th) ? th : null, tag = im ? (T.mini ? 'm' : '') + id[0] + (im === full ? 'f' : 't') : '';
   if (im && tag !== XY.phShown) {
     const q = PREP, W = T.c.width, H = T.c.height; XY.phShown = tag; XY.phAt = performance.now();
@@ -975,7 +987,7 @@ addEventListener('keydown', e => {
 function xyFrame(t) {
   const band = Math.min(4, Math.max(0, Math.floor(XY.y * 5))), rate = RATES[band]; XY.band = band;
   const b = cur >= 0 ? B[cur] : null, G = b && b.g, playing = b && !audio.paused;
-  const bpm = G ? G.bpm : 100, pos = playing && G ? beatPos(audio.currentTime + LEAD, G.g) : (t - XY.t0) / 1000 * bpm / 60;
+  const bpm = G ? G.bpm : 100, pos = playing && G ? beatPos(audio.currentTime + LEAD, G.g) : (t - XY.t0) / 1000 * bpm / 60 % 8;
   const ph = sstep(.44, .56, XY.x), an = 1 - ph, hasAn = !!(G && G.an), hasPh = !!(G && G.ph);
   xan.style.opacity = hasAn && XY.an ? (hasPh ? an : 1).toFixed(3) : 0; xph.style.opacity = hasPh && XY.phShown ? (hasAn ? ph : 1).toFixed(3) : 0;
   if (hasAn && (an > 0 || !hasPh)) xyAnime(G, pos, rate, bpm);

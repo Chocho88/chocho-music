@@ -53,7 +53,7 @@ Decided since 2026-12-14 (were open):
 - About is his own new text (2026-12-15). Things: KooK, BeatLife, Yotam Olmer, TLV-MON, surrounded by idiots, and private tools shown as short demo videos on invented data.
 - Bigger photo set hosted on Cloudflare R2.
 
-Still open with him: going live (merge to `main`), his own iPhone check. The launch list is `~/Desktop/chocho claudet/LAUNCH-CHECKLIST.md`.
+Live on chocho.lol since 2026-12-16, at his word. `/new/` stays as the trial address. Still open with him: his own iPhone check. The launch list is `~/Desktop/chocho claudet/LAUNCH-CHECKLIST.md`.
 
 ## Brand Commitments
 

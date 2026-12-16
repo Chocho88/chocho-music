@@ -1,5 +1,5 @@
 #!/bin/bash
-# Uploads the site's pictures (clips/p, clips/t, clips/a, clips/h) to the Cloudflare R2 bucket with Cloudflare's own tool, wrangler.
+# Uploads the site's pictures (clips/p, clips/t, clips/m, clips/a, clips/h) to the Cloudflare R2 bucket with Cloudflare's own tool, wrangler.
 # No key or token is ever typed or stored by this script: wrangler signs in through the browser once (npx wrangler login).
 # Uploading to the public bucket PUBLISHES these pictures. Run it only after Chocho said yes.
 #   bash tools/media/upload-wrangler.sh            shows how many files are new or changed, uploads nothing
@@ -13,7 +13,7 @@ BUCKET="${R2_BUCKET:-chocho-media}"
 W="${WRANGLER:-npx --yes wrangler@4}"
 STATE="$HOME/.config/chocho/r2-uploaded.txt"; mkdir -p "$(dirname "$STATE")"; touch "$STATE"
 TODO="$(mktemp)"; trap 'rm -f "$TODO"' EXIT
-for d in p t a h; do
+for d in p t m a h; do
   for f in clips/$d/*.jpg clips/$d/*.webp; do
     [ -f "$f" ] || continue
     if [ -n "${ONLY_IDS:-}" ]; then n="$(basename "$f")"; grep -qxF "${n%.*}" "$ONLY_IDS" || continue; fi   # ONLY_IDS=<file with one picture id per line>: send only those

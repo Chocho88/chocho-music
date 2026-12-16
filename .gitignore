@@ -9,6 +9,7 @@ handoff/screens/8-built-candidates.jpg
 # the pictures live in the Cloudflare bucket (see PROJECT.md, "Pictures on another host"); the export writes them here only to upload them
 clips/p/
 clips/t/
+clips/m/
 clips/a/
 clips/h/
 clips/x/

@@ -131,6 +131,15 @@ Tasks for later (2026-12-16, his words: "1,2,3 תרשום כמשימות להמ�
 3. **No swipe between photos on a phone**: `.lb` has no touch handler, the arrows sit on the photo. Swipe sideways, swipe down closes, arrows off the photo.
 Also found, not decided: filters that lead to an empty page; Things and Music & sound on a computer are poorer than their preview.
 
+**Made lighter 2026-12-16 ("חשוב לי שהאתר ירוץ חלק ובזריזות ולא יהיה כבד, מבלי להתפשר על איכות"), at his "כן, חיברתי מטען"** (3,025 new files in the bucket, `clips/m`, 250 MB, every one checked):
+- The data is one shared file (`data.js`, 48 KB on the wire), the photos of the wall written short; a page is 12 KB instead of 465. `shortPhotos` in `build.js`, opened again at the top of `app.js`.
+- Phones get `clips/m/<id>.webp` (800 px wide, quality 74) in the player: the print is never drawn wider there. Computers still get the 1280 px original, and so does the big view of a photo. Switch: `photos_mid` in `content/site.json`. After every new batch: `python3 tools/media/light.py --wall`, then upload.
+- The player asks for the small copy only when the large one was late, and goes round the same eight beats while nothing plays.
+- Home: first him and what the doorway shows; the pictures of the other pages after the first touch. The pictures of the things have light copies (`tools/media/light.py`); link previews keep the JPEG.
+- Photos page: photos out of sight are skipped (`content-visibility`), and the hidden logo is no longer drawn 60 times a second.
+- Phone size, before -> after: home in 3 s 5.1 -> 2.7 MB; player playing 28 s 11.3 -> 6.7 MB, 93 -> 62 files; player standing still 30 s 8.4 -> 1.1 MB, 85 -> 22 files; photos page processor 78% -> 12%.
+- `MEDIA_BASE=http://localhost:4181/ node build.js` plus links from `_site/clips/*` to `clips/*` tests pictures that are not in the bucket yet. On battery this Mac draws 30 frames a second, and the frame time checks of `func.mjs` fail on the live site too.
+
 Weight, measured 2026-12-16 on /new (phone size, processor slowed 4 times; `perf.mjs`): home 5.1 MB in the first 3 s (2.2 MB pictures of the things, 1.5 MB anime, 1.4 MB photos); player 11.3 MB in 28 s; photos 1.2 MB but the processor is 71% busy at rest; app.js 113 KB (40 KB on the wire), 44% of it used on home; 60 frames a second everywhere. The player asks the picture server for about 3 files a second; the free Worker plan stops at 100,000 requests a day, so about 9 hours of watching a day by all visitors together. He wants the site fast, light, no loss of quality, and the code clean and efficient (2026-12-16).
 
 Open, waiting for him

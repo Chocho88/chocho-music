@@ -105,11 +105,6 @@ html.hascur,html.hascur *{cursor:none!important}
 [dir="rtl"] .thumbs{justify-content:flex-end}
 .thumbs button{height:84px;border:3px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring);overflow:hidden;animation:rise .8s var(--ease) backwards;animation-delay:calc(var(--n)*45ms)}
 .thumbs img{height:100%;width:auto;display:block;max-width:none}
-.stack{display:flex;direction:ltr;padding:14px 10px;cursor:pointer;width:max-content;max-width:100%}
-[dir="rtl"] .stack{margin-inline-start:auto;margin-inline-end:0;margin-left:auto;margin-right:0}
-.stack img{width:150px;height:190px;object-fit:cover;border:4px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring),var(--lift);margin-left:-46px;animation:rise .8s var(--ease) backwards;transition:transform .5s var(--ease)}
-.stack img:nth-child(1){margin-left:0;transform:rotate(-6deg)}.stack img:nth-child(2){animation-delay:80ms}.stack img:nth-child(3){transform:rotate(5deg);animation-delay:160ms}
-.stack:hover img:nth-child(1){transform:translateX(-14px) rotate(-10deg)}.stack:hover img:nth-child(3){transform:translateX(14px) rotate(9deg)}
 .ap{font-size:clamp(18px,1.7vw,22px);line-height:1.5;font-weight:320;margin:0 0 .8em;text-wrap:pretty}
 .peek{position:fixed;left:0;top:0;z-index:35;pointer-events:none;opacity:0;transition:opacity .25s;will-change:transform}
 .peek.on{opacity:1}
@@ -132,6 +127,8 @@ html.hascur,html.hascur *{cursor:none!important}
 .masonry button{display:block;width:100%;border:2px solid var(--frame);border-radius:2px;box-shadow:0 0 0 1px var(--ring);overflow:hidden;background:var(--hover);transition:transform .35s var(--ease),box-shadow .35s}
 .masonry button:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--ring),var(--lift);position:relative;z-index:1}
 .masonry img{display:block;width:100%;height:auto}
+/* the photos out of sight are not laid out or painted; --ih is the height they will have */
+.masonry button{content-visibility:auto;contain-intrinsic-height:auto var(--ih,180px)}
 /* the photos page is a wall: it takes the whole width, with thin gaps */
 .sheet[data-id="photos"] .sheet-in{max-width:1720px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
 .sheet[data-id="photos"] .back,.sheet[data-id="photos"] h1,.sheet[data-id="photos"] .tags{margin-inline-start:14px;margin-inline-end:14px}
@@ -274,7 +271,6 @@ body.xyon .mini{opacity:0}body.xyon .mini button{pointer-events:none}
   .hg{grid-template-columns:minmax(0,1fr);row-gap:26px}
   .lt{font-size:clamp(20px,5.4vw,26px)}
   .mark{width:96px;height:50px}.mk-cho{width:46px}
-  .stack img{width:118px;height:150px;margin-left:-38px}
 }
 /* one column (phones): the page is exactly one screen. Words on top, the stage under them, and the one sentence beside him at the end of the page */
 .home.one{touch-action:none;display:flex;flex-direction:column;height:100svh;padding-bottom:0;overflow:hidden}
