@@ -1,17 +1,17 @@
 {
- "_note": "Place words for the photos page. Key: the place name as it arrives (the automatic lookup in clips/gallery.json, or the last part of loc in photos.json). Value: [English, Hebrew] as shown in the filter row, or null for no place word. Neighbourhoods fold into their city, small places in Israel into North / Center / South, other small places into their country. Chocho left the choice to Claude on 2026-12-14 ('טפל בזה שיהיה הגיוני ולא להעמיס סתם'). Four names were placed from the photo coordinates by the BeatLife photo session on 2026-12-14 (Kinneret shore and Gilboa to North, Lahav to South, Al Jīzah is near Amman so Jordan). Majengo stays null: its latitude is exactly 0, which looks like a broken GPS reading. A name that is not in this map should be shown as it arrives. The 47 new names of batch 2 were placed the same way on 2026-12-15 (Jamaica is the one in Queens; East Jerusalem has no word).",
+ "_note": "Place words for the photos page. Key: the place name as it arrives (the automatic lookup in clips/gallery.json, or the last part of loc in photos.json). Value: [English, Hebrew] as shown in the filter row, or null for no place word. Neighbourhoods fold into their city, small places in Israel into North / Center / South, other small places into their country. Chocho left the choice to Claude on 2026-12-14 ('טפל בזה שיהיה הגיוני ולא להעמיס סתם'). Four names were placed from the photo coordinates by the BeatLife photo session on 2026-12-14 (Kinneret shore and Gilboa to North, Lahav to South, Al Jīzah is near Amman so Jordan). Majengo stays null: its latitude is exactly 0, which looks like a broken GPS reading. A name that is not in this map should be shown as it arrives. The 47 new names of batch 2 were placed the same way on 2026-12-15 (Jamaica is the one in Queens; East Jerusalem has no word). On 2026-12-15 Chocho asked: a place word that is on fewer than 100 photos is shown as its country, not its city (\"מקומות שמופיעים בפחות מ100 תמונות - תקרא להם בשם המדינה ולא בשם העיר\"). Counted on the 2,425 gallery photos plus his published ones: Athens 99 and Rhodes 32 became Greece, Kyoto 79 Japan, Haifa 41, Jaffa 22 and South 31 Israel. Tel Aviv, New York, Berlin, Center, North and Barcelona stay (over 100). Check again after a new batch.",
  "places": {
   "Tel Aviv": [
    "Tel Aviv",
    "תל אביב"
   ],
   "Jaffa": [
-   "Jaffa",
-   "יפו"
+   "Israel",
+   "ישראל"
   ],
   "Haifa": [
-   "Haifa",
-   "חיפה"
+   "Israel",
+   "ישראל"
   ],
   "Berlin": [
    "Berlin",
@@ -50,20 +50,20 @@
    "ניו יורק"
   ],
   "Athens": [
-   "Athens",
-   "אתונה"
+   "Greece",
+   "יוון"
   ],
   "Gázi": [
-   "Athens",
-   "אתונה"
+   "Greece",
+   "יוון"
   ],
   "Koskinoù": [
-   "Rhodes",
-   "רודוס"
+   "Greece",
+   "יוון"
   ],
   "Rhodes": [
-   "Rhodes",
-   "רודוס"
+   "Greece",
+   "יוון"
   ],
   "Trachóni": [
    "Cyprus",
@@ -74,8 +74,8 @@
    "קפריסין"
   ],
   "Kyoto": [
-   "Kyoto",
-   "קיוטו"
+   "Japan",
+   "יפן"
   ],
   "Hakone": [
    "Japan",
@@ -242,16 +242,16 @@
    "צפון"
   ],
   "Eilat": [
-   "South",
-   "דרום"
+   "Israel",
+   "ישראל"
   ],
   "‘En Boqeq": [
-   "South",
-   "דרום"
+   "Israel",
+   "ישראל"
   ],
   "Midreshet Ben-Gurion": [
-   "South",
-   "דרום"
+   "Israel",
+   "ישראל"
   ],
   "Majengo": null,
   "Al Jīzah": [
@@ -263,8 +263,8 @@
    "צפון"
   ],
   "Ar Ramāḑīn": [
-   "South",
-   "דרום"
+   "Israel",
+   "ישראל"
   ],
   "Faqqū‘ah": [
    "North",
@@ -451,8 +451,8 @@
    "וייטנאם"
   ],
   "Spáta": [
-   "Athens",
-   "אתונה"
+   "Greece",
+   "יוון"
   ],
   "East Jerusalem": null
  }

@@ -17,7 +17,8 @@ async function mk(vp, opt = {}) {
   return p;
 }
 const D = { width: 1440, height: 900, deviceScaleFactor: 1 }, M = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-const path = p => p.evaluate(() => location.pathname + location.hash);
+const PRE = new URL(BASE).pathname;      // the folder the site sits in: / at home, /new/ on the trial address
+const path = p => p.evaluate(pre => (location.pathname.startsWith(pre) ? '/' + location.pathname.slice(pre.length) : location.pathname) + location.hash, PRE);
 const C = (p, f) => p.evaluate(f);
 
 { // desktop flow
