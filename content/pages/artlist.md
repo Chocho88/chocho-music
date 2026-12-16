@@ -14,7 +14,7 @@ in that time the sound catalog grew from 10,000 sounds to over 100,000. i record
 
 i worked with artists, business development, tech people and video creators, and tried to get everyone to speak the same language.
 
-its where i learned to work in a tech company: data, product and user experience, marketing, creative, content management and more.
+it's where i learned to work in a tech company: data, product and user experience, marketing, creative, content management and more.
 
 {{yt o_nNzFyMZ0g}}
 

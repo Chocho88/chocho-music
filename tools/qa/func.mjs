@@ -1,6 +1,6 @@
 // node func.mjs  - does it work: routes, player, clips timing, viewer, lightbox, keyboard, touch, old addresses
 import puppeteer from 'puppeteer-core';
-const BASE = process.env.BASE || 'http://localhost:4180/';
+const BASE = process.argv[2] || process.env.BASE || 'http://localhost:4181/';      // needs a server that answers Range requests (tools/qa/serve.py), or jumping inside a beat cannot work
 const browser = await puppeteer.launch({
   executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new',
   args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', '--use-angle=metal', '--enable-webgl', '--ignore-gpu-blocklist'],
@@ -22,6 +22,7 @@ const C = (p, f) => p.evaluate(f);
 
 { // desktop flow
   const p = await mk(D); await p.goto(BASE, { waitUntil: 'networkidle2' }); await sleep(1200);
+  await p.mouse.move(20, 400); await p.mouse.move(60, 500, { steps: 4 }); await sleep(1200);      // a hand on the mouse: the doorway does not open by itself
   t('home: five words (Player first), one sentence', await C(p, () => document.querySelectorAll('.ix').length === 5 && document.querySelector('.make').textContent === 'i make things'));
   t('home: nothing else on the page (no nav bar, footer, cards)', await C(p, () => !document.querySelector('footer,header,.card') && document.querySelector('#rev').children.length === 0));
   t('letters: every word split to letters, hidden plain copy for screen readers', await C(p, () => [...document.querySelectorAll('.ix')].every(a => a.querySelector('.sr') && a.querySelectorAll('.ch').length > 3 && a.querySelector('.wd').getAttribute('aria-hidden') === 'true')));
@@ -35,7 +36,7 @@ const C = (p, f) => p.evaluate(f);
   const a1 = await C(p, () => ({ t: window.__chocho.audio.currentTime, paused: window.__chocho.audio.paused, pill: document.querySelector('#player').classList.contains('show'), g: !!window.__chocho.B[1].g }));
   t('player: a beat plays, pill shows', !a1.paused && a1.t > 1 && a1.pill, JSON.stringify(a1));
   t('BeatLife grid loaded for the playing beat', a1.g);
-  let maxBp = 0; for (let i = 0; i < 40; i++) { maxBp = Math.max(maxBp, +(await C(p, () => document.querySelector('#hdPlay').style.getPropertyValue('--bp')))); await sleep(40) }
+  let maxBp = 0; for (let i = 0; i < 40; i++) { maxBp = Math.max(maxBp, await C(p, () => window.__chocho.pulse())); await sleep(40) }
   t('beat pulse runs with the music', maxBp > .3, 'max ' + maxBp);
   await p.click('.ix[data-id="player"]'); await sleep(1500);
   t('Player opens at /player/ as the full screen pad', (await path(p)) === '/player/' && await C(p, () => window.__chocho.XY.on && !document.querySelector('#gl')));
@@ -82,7 +83,7 @@ const C = (p, f) => p.evaluate(f);
   // built + viewer
   await p.goto(BASE + 'built/', { waitUntil: 'networkidle2' }); await sleep(800);
   await p.evaluate(() => { history.pushState({ n: 1, x: 1 }, '', location.pathname + '#dairy-fat'); dispatchEvent(new HashChangeEvent('hashchange')) }); await sleep(1200);
-  t('Things: seven rows; a page of his opens in the viewer, address shows chocho.lol/dairy-fat', await C(p, () => document.querySelectorAll('#sheet .li').length === 7) && await C(p, () => { const v = document.querySelector('.vw'); return v && v.querySelector('iframe').src.endsWith('/dairy-fat/') && v.querySelector('.vw-url').textContent === 'chocho.lol/dairy-fat' }) && (await path(p)) === '/built/#dairy-fat');
+  t('Things: seven rows; a page of his opens in the viewer, address shows chocho.lol/dairy-fat', await C(p, () => document.querySelectorAll('#sheet .li').length === 8) && await C(p, () => { const v = document.querySelector('.vw'); return v && v.querySelector('iframe').src.endsWith('/dairy-fat/') && v.querySelector('.vw-url').textContent === 'chocho.lol/dairy-fat' }) && (await path(p)) === '/built/#dairy-fat');
   await p.keyboard.press('Escape'); await sleep(700);
   t('viewer closes back to the page under it', (await path(p)) === '/built/' && await C(p, () => !document.querySelector('.vw.show')));
   t('external projects open in a new tab', await C(p, () => [...document.querySelectorAll('#sheet a.li:not([data-x])')].every(a => a.target === '_blank' || a.getAttribute('href').startsWith('/'))));
@@ -95,7 +96,7 @@ const C = (p, f) => p.evaluate(f);
   t('logo: click swaps the line for the CHO block', await C(p, () => document.querySelector('#mark').classList.contains('cho') && getComputedStyle(document.querySelector('.mk-cho')).opacity === '1'));
   // keyboard only
   await p.goto(BASE, { waitUntil: 'networkidle2' }); await sleep(500);
-  for (let i = 0; i < 4; i++) await p.keyboard.press('Tab'); await sleep(400);
+  for (let i = 0; i < 3; i++) await p.keyboard.press('Tab'); await sleep(400);
   const kb = await C(p, () => ({ foc: document.activeElement.dataset.id, rev: document.querySelector('#rev').children.length, ring: getComputedStyle(document.activeElement).outlineStyle }));
   t('keyboard: Tab reaches the words, focus reveals, ring visible', kb.foc === 'player' && kb.rev > 0 && kb.ring !== 'none', JSON.stringify(kb));
   await p.keyboard.press('Enter'); await sleep(900);
@@ -103,7 +104,7 @@ const C = (p, f) => p.evaluate(f);
   await p.close();
 }
 { // clips
-  const p = await mk(D); await p.goto(BASE + 'player/#hayu', { waitUntil: 'networkidle2' }); await sleep(3000);
+  const p = await mk(D); await p.goto(BASE + 'player/#hayu', { waitUntil: 'domcontentloaded' }); await sleep(2000); await sleep(3000);
   const s = await C(p, () => ({ on: window.__chocho.XY.on, id: window.__chocho.B.find(b => b.g && !window.__chocho.audio.paused)?.id, paused: window.__chocho.audio.paused }));
   t('player: /player/#hayu opens the pad and plays that beat', s.on && !s.paused && s.id === 'hayu', JSON.stringify(s));
   const PH = 900 - 104; const zone = async (x, y) => { await p.mouse.move(1440 * x, PH * y, { steps: 3 }); await sleep(1500); return C(p, () => ({ an: +document.querySelector('#xan').style.opacity, ph: +document.querySelector('#xph').style.opacity, hr: document.querySelector('#hr').textContent })) };
@@ -124,7 +125,7 @@ const C = (p, f) => p.evaluate(f);
   const fr = await p.evaluate(() => new Promise(done => { const out = []; let l = performance.now(), n = 0; const f = t => { out.push(t - l); l = t; if (++n < 180) requestAnimationFrame(f); else { out.sort((a, b) => a - b); done([out[90], out[171]].map(x => +x.toFixed(1))) } }; requestAnimationFrame(f) }));
   t('player: frame time on the anime side (median, 95%)', fr[0] < 20, fr.join(' / ') + ' ms');
   // the dial
-  const cs = () => C(p, () => { const c = window.__chocho; return { id: c.B.find(b => b === c.B[c.ORD[Math.round(c.DL.pos)]]).id, cur: c.B.findIndex(b => !c.audio.paused && c.audio.src.includes(encodeURIComponent(b.f))), pos: +c.DL.pos.toFixed(2), t: +c.audio.currentTime.toFixed(1), d: c.audio.duration, y: +c.XY.y.toFixed(2), band: c.XY.band } });
+  const cs = () => C(p, () => { const c = window.__chocho; return { id: c.B.find(b => b === c.B[c.ORD[Math.round(c.DL.pos)]]).id, cur: c.B.findIndex(b => !c.audio.paused && c.audio.src.endsWith('/' + encodeURIComponent(b.f))), pos: +c.DL.pos.toFixed(2), t: +c.audio.currentTime.toFixed(1), d: c.audio.duration, y: +c.XY.y.toFixed(2), band: c.XY.band } });
   await p.mouse.move(1440 * .8, PH * .5, { steps: 3 }); await sleep(600); const before = await cs();
   await p.mouse.move(720, 900 - 30, { steps: 4 }); await sleep(300); const reach = await cs();
   t('dial: reaching down for it does not drag the cut rate along', reach.band === before.band, `band ${before.band} -> ${reach.band}`);
@@ -132,8 +133,8 @@ const C = (p, f) => p.evaluate(f);
   t('dial: right arrow = next beat, the dial follows', nx.pos === before.pos + 1 && nx.id !== before.id && nx.t > 0, JSON.stringify([before.pos, nx.pos, nx.id]));
   const nameY = 900 - 104 + 23; await p.mouse.move(900, nameY); await p.mouse.down(); await p.mouse.move(900 - 330, nameY, { steps: 12 }); await sleep(150); const mid = await cs(); await p.mouse.up(); await sleep(1800); const dr = await cs();
   t('dial: dragging the names tunes to another beat, letting go plays it', dr.pos > nx.pos && Number.isInteger(dr.pos) && dr.id !== nx.id && dr.t > 0, JSON.stringify([nx.pos, mid.pos, dr.pos, dr.id]));
-  const geo = await C(p, () => { const c = window.__chocho, s = c.DL.slots.find(s => c.ORD[s.k] === c.B.findIndex(b => c.audio.src.includes(encodeURIComponent(b.f)))), r = document.querySelector('#dialCv').getBoundingClientRect(); return { x: r.left + (s.x0 + s.x1) / 2, y: r.top + r.height / 2, w: s.x1 - s.x0 } });
-  await p.mouse.click(geo.x, geo.y); await sleep(700); const sk = await cs();
+  await sleep(900); const geo = await C(p, () => { const c = window.__chocho, s = c.DL.slots.find(s => c.ORD[s.k] === c.B.findIndex(b => c.audio.src.endsWith('/' + encodeURIComponent(b.f)))), r = document.querySelector('#dialCv').getBoundingClientRect(); return { x: r.left + (s.x0 + s.x1) / 2, y: r.top + r.height / 2, w: s.x1 - s.x0 } });
+  await p.mouse.click(geo.x, geo.y); await sleep(700); const sk = await cs(); sk.t = await C(p, () => window.__chocho.audio.currentTime);
   t('dial: a click in the middle of the wave jumps to the middle of the beat', geo.w > 200 && Math.abs(sk.t / sk.d - .5) < .06 && sk.id === dr.id, `${sk.t} of ${sk.d && sk.d.toFixed(0)}`);
   await p.keyboard.press('Escape'); await sleep(1100);
   t('player: Escape goes home, music still playing', (await path(p)) === '/' && await C(p, () => !window.__chocho.XY.on && !window.__chocho.audio.paused));
@@ -147,7 +148,7 @@ const C = (p, f) => p.evaluate(f);
   t('phone: first tap reveals under the list, stays on /', (await path(p)) === '/' && await C(p, () => window.__chocho.ST.mode === 'player'));
   await p.tap('.ix[data-id="player"]'); await sleep(1000);
   t('phone: second tap opens the player', (await path(p)) === '/player/');
-  await p.goto(BASE + 'player/', { waitUntil: 'networkidle2' }); await sleep(2500);
+  await p.goto(BASE + 'player/', { waitUntil: 'domcontentloaded' }); await sleep(2000); await sleep(2500);
   await p.touchscreen.tap(390 * .9, 844 * .3); await sleep(1500);
   const z = await C(p, () => ({ ph: +document.querySelector('#xph').style.opacity, hr: document.querySelector('#hr').textContent, x: window.__chocho.XY.x.toFixed(2) }));
   t('phone player: the finger sets the spot and it stays there', z.ph === 1 && z.hr === '1/8' && z.x === '0.90', JSON.stringify(z));

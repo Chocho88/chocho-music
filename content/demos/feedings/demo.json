@@ -11,31 +11,37 @@
   "steps": [
     {
       "t": 0,
+      "t_en": 0,
       "en": "one screen. when he last ate, and by when the next feeding is due.",
       "he": "מסך אחד. מתי הוא אכל בפעם האחרונה, ועד מתי ההאכלה הבאה."
     },
     {
       "t": 3.1,
+      "t_en": 3.1,
       "en": "tap a side and a clock runs. the page marks which side is next.",
       "he": "נוגעים בצד והשעון רץ. העמוד מסמן איזה צד עכשיו בתור."
     },
     {
       "t": 7.3,
+      "t_en": 7.3,
       "en": "switch sides with one tap.",
       "he": "מחליפים צד בנגיעה אחת."
     },
     {
       "t": 10.8,
+      "t_en": 10.8,
       "en": "finish. the feeding is logged and the next one is worked out.",
       "he": "מסיימים. ההאכלה נרשמת והעמוד מחשב את הבאה."
     },
     {
       "t": 14.1,
+      "t_en": 14.1,
       "en": "a diaper is one sheet: pee, poop, how much, what color.",
       "he": "חיתול הוא גיליון אחד: פיפי, קקי, כמה ובאיזה צבע."
     },
     {
       "t": 22.0,
+      "t_en": 22.0,
       "en": "the last 24 hours in one strip, with counts and averages. the log sits under it.",
       "he": "24 השעות האחרונות ברצועה אחת, עם ספירות וממוצעים. היומן נמצא מתחת."
     }

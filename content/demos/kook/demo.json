@@ -13,26 +13,31 @@
   "steps": [
     {
       "t": 0,
+      "t_en": 0,
       "en": "every recipe you liked, from any platform, kept in one place.",
       "he": "כל המתכונים שאהבת, מכל פלטפורמה, שמורים במקום אחד."
     },
     {
       "t": 1.6,
+      "t_en": 1.6,
       "en": "open one: a clean page, easy to share, with a shopping list.",
       "he": "פותחים אחד: עמוד נקי, נוח לשיתוף, עם רשימת קניות."
     },
     {
       "t": 3.3,
+      "t_en": 3.2,
       "en": "then you cook. one step at a time, in big letters, with a timer when a step needs one.",
       "he": "ואז מבשלים. שלב אחד בכל פעם, באותיות גדולות, עם טיימר כשהשלב צריך."
     },
     {
       "t": 9.6,
+      "t_en": 10.2,
       "en": "the chef is with you the whole way, like cooking together with whoever invented the recipe on an open voice call. say hey chef and just talk.",
       "he": "השף איתך לאורך כל הדרך, כמו לבשל ביחד עם מי שהמציא את המתכון בשיחה קולית פתוחה. אומרים היי שף ופשוט מדברים."
     },
     {
       "t": 17.3,
+      "t_en": 16.9,
       "en": "at the end, snap your dish and send the recipe to whoever you want.",
       "he": "בסוף מצלמים את המנה ושולחים את המתכון למי שרוצים."
     }

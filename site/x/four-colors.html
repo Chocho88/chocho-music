@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f4efe4">
-<title>Four Colors Explorer</title>
+<title>surrounded by idiots</title>
 <meta name="description" content="Thomas Erikson · Surrounded by Idiots. Place someone on the two axes, then learn what they need from you.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316130e'/%3E%3Cpath fill='%23cc3724' d='M3 3h12v12H3z'/%3E%3Cpath fill='%23f5bf1f' d='M17 3h12v12H17z'/%3E%3Cpath fill='%232458c2' d='M3 17h12v12H3z'/%3E%3Cpath fill='%2312803e' d='M17 17h12v12H17z'/%3E%3C/svg%3E">
 <style>
@@ -51,6 +51,7 @@ h2{font-weight:900;font-size:clamp(1.65rem,3.2vw,2.15rem);line-height:1.05;lette
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .eyebrow{display:flex;align-items:center;gap:10px;font-size:.95rem;font-weight:700;color:var(--dim);line-height:1.25}
 .eyebrow svg{flex:none;width:28px;height:28px}
+.tosite{flex:none;display:block;width:74px;color:var(--ink);padding:6px 0;margin-inline-end:6px}.tosite[hidden]{display:none}.tosite svg{display:block;width:100%}
 .lang{display:flex;flex:none}
 .lang button{font:inherit;font-weight:700;font-size:.95rem;min-height:44px;padding:0 14px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;transition:background-color 120ms,color 120ms}
 .lang button:first-child{border-start-start-radius:var(--r-md);border-end-start-radius:var(--r-md)}
@@ -252,6 +253,7 @@ footer p+p{color:var(--dim)}
 <div class="wrap">
   <div class="hero">
     <div class="topbar">
+      <!--SITE-->
       <p class="eyebrow">
         <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--ink)"/><path fill="var(--red)" d="M3 3h12v12H3z"/><path fill="var(--yellow)" d="M17 3h12v12H17z"/><path fill="var(--blue)" d="M3 17h12v12H3z"/><path fill="var(--green)" d="M17 17h12v12H17z"/></svg>
         <span data-t="eyebrow"></span>
@@ -341,7 +343,7 @@ footer p+p{color:var(--dim)}
 <script>
 const ORDER=["red","yellow","green","blue"];
 const T={
-en:{eyebrow:"Thomas Erikson · Surrounded by Idiots",title:"Four Colors Explorer",
+en:{eyebrow:"Thomas Erikson · Surrounded by Idiots",title:"surrounded by idiots",
 lede:"Communication happens on the listener's terms. Place someone on the two axes, then learn what they need from you.",
 mapH:"The map",mapHint:"Drag the dot, or click a quadrant. Arrow keys work too.",
 axTop:"Extrovert",axTopS:"fast, acts first",axBot:"Introvert",axBotS:"measured, thinks first",
@@ -363,7 +365,7 @@ onionNote:"The trick is reading past the adapted layer to the core underneath.",
 lineH:"Where the colors come from",
 caveat:"A simplified model. Most research psychologists treat type systems like this as a conversation tool, not a measurement. Use it to adapt yourself, not to label others.",
 sources:"Compiled from summaries of the book (Shortform, Planet Success, getAbstract, Penguin Readers) and the book's table of contents."},
-he:{eyebrow:"תומאס אריקסון · מוקף באידיוטים",title:"ארבעת הצבעים",
+he:{eyebrow:"תומאס אריקסון · מוקף באידיוטים",title:"מוקף באידיוטים",
 lede:"תקשורת קורית בתנאים של מי שמקשיב. מקמו אדם על שני הצירים, וגלו מה הוא צריך מכם.",
 mapH:"המפה",mapHint:"גררו את הנקודה או לחצו על אחד הרבעים. אפשר גם עם החצים במקלדת.",
 axTop:"מוחצן",axTopS:"מהיר, פועל קודם",axBot:"מופנם",axBotS:"מדוד, חושב קודם",

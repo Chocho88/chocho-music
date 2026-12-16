@@ -424,27 +424,21 @@
   },
   {
     "file": "miss-liberty.jpg",
-    "tags": [
-      "NY"
-    ],
+    "tags": [],
     "loc": "New York",
     "alt": "Girl in a Statue of Liberty crown at a hot dog stand",
     "date": "2026-07-07"
   },
   {
     "file": "manhattan-night.jpg",
-    "tags": [
-      "NY"
-    ],
+    "tags": [],
     "loc": "New York",
     "alt": "Manhattan skyline at night, Empire State in red",
     "date": "2026-07-07"
   },
   {
     "file": "williamsburg-bridge.jpg",
-    "tags": [
-      "NY"
-    ],
+    "tags": [],
     "loc": "New York",
     "alt": "Williamsburg Bridge at dusk",
     "date": "2026-07-07"
@@ -452,7 +446,6 @@
   {
     "file": "joes-pizza.jpg",
     "tags": [
-      "NY",
       "Food"
     ],
     "loc": "New York",
@@ -462,7 +455,6 @@
   {
     "file": "bagel-lox.jpg",
     "tags": [
-      "NY",
       "Food"
     ],
     "loc": "New York",
@@ -471,45 +463,35 @@
   },
   {
     "file": "sheep-meadow.jpg",
-    "tags": [
-      "NY"
-    ],
+    "tags": [],
     "loc": "Central Park, New York",
     "alt": "Sheep Meadow, Central Park",
     "date": "2026-07-07"
   },
   {
     "file": "central-park-pond.jpg",
-    "tags": [
-      "NY"
-    ],
+    "tags": [],
     "loc": "Central Park, New York",
     "alt": "By the pond, Central Park",
     "date": "2026-07-07"
   },
   {
     "file": "manhattan-day.jpg",
-    "tags": [
-      "NY"
-    ],
+    "tags": [],
     "loc": "New York",
     "alt": "Manhattan from across the river",
     "date": "2026-07-07"
   },
   {
     "file": "squirrel.jpg",
-    "tags": [
-      "NY"
-    ],
+    "tags": [],
     "loc": "New York",
     "alt": "Squirrel climbing a tree",
     "date": "2026-07-07"
   },
   {
     "file": "track-toss.jpg",
-    "tags": [
-      "NY"
-    ],
+    "tags": [],
     "loc": "Brooklyn, New York",
     "alt": "Tennis ball toss on the running track",
     "date": "2026-07-07"
@@ -517,7 +499,6 @@
   {
     "file": "skate-tlv-01.jpg",
     "tags": [
-      "TLV",
       "Skate"
     ],
     "loc": "Tel Aviv",
@@ -527,7 +508,6 @@
   {
     "file": "skate-tlv-02.jpg",
     "tags": [
-      "TLV",
       "Skate"
     ],
     "loc": "Tel Aviv",
@@ -537,7 +517,6 @@
   {
     "file": "skate-tlv-03.jpg",
     "tags": [
-      "TLV",
       "Skate"
     ],
     "loc": "Tel Aviv",

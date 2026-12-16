@@ -6,6 +6,7 @@
 <title>{{TITLE}}</title>
 <meta name="description" content="{{DESC}}">
 {{ROBOTS}}
+{{OG}}
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme:dark)">
 <link rel="icon" type="image/svg+xml" href="{{PREFIX}}favicon.svg">
@@ -19,7 +20,6 @@
 <main class="home gut" id="home">
   <div class="top">
     <button class="mark" id="mark" aria-label="Chocho"><svg class="mk-line" id="mkLine" aria-hidden="true"><path pathLength="1"/></svg><span class="mk-cho">/*CHO*/</span></button>
-    <button class="dot" id="hdPlay" aria-label="Play"></button>
     <button class="lang" id="lang"></button>
   </div>
   <p class="make" data-en="i make things" data-he="אני עושה דברים">i make things</p>
@@ -27,7 +27,7 @@
 </main>
 <div class="peek" id="peek" aria-hidden="true"><img alt=""></div>
 <div class="sheet" id="sheet" hidden><div class="sheet-in gut">
-  <button class="back" id="back" aria-label="Back"></button>
+  <button class="back" id="back" data-al="Back" aria-label="Back"></button>
   <h1 class="lv" id="sheetTitle" data-b="640" data-a="160" data-st="38" data-d0="90"></h1>
   <div id="sheetBody"></div>
 </div></div>
@@ -35,16 +35,20 @@
   <canvas class="lay" id="xan"></canvas>
   <canvas class="lay" id="xph"></canvas>
   <i class="hx" id="hx"></i><i class="hy" id="hy"></i><span class="hr" id="hr"></span>
-  <button class="back" id="xyBack" aria-label="Back"></button>
-  <button class="go" id="xyGo" aria-label="Play" hidden></button>
+  <button class="back" id="xyBack" data-al="Back" aria-label="Back"></button>
+  <button class="xb" id="xyPp" data-al="Play" aria-label="Play"></button>
+  <button class="xb" id="xyLink" data-al="Copy a link to this beat" aria-label="Copy a link to this beat"></button>
+  <button class="xset" id="xySet" hidden></button>
+  <div class="hint" id="xyHint" aria-hidden="true" hidden><span class="hl" data-en="anime" data-he="אנימה"></span><span class="hr2" data-en="photos i took" data-he="תמונות שצילמתי"></span><span class="ht" data-en="fast" data-he="מהר"></span><span class="hb" data-en="slow" data-he="לאט"></span></div>
+  <button class="go" id="xyGo" data-al="Play" aria-label="Play" hidden></button>
   <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Player" aria-valuemin="1" aria-orientation="horizontal"><div class="dn"><div class="dn-t" id="dialNames"></div></div><canvas id="dialCv"></canvas></div>
 </div>
 <div class="mini" id="player" role="region" aria-label="Player">
   <canvas id="miniCv" aria-hidden="true"></canvas>
-  <button class="mini-pic" id="plOpen" aria-label="Player"></button>
+  <button class="mini-pic" id="plOpen" data-al="Player" aria-label="Player"></button>
   <button class="pt" id="plTitle" dir="auto"></button>
-  <button class="moon" id="plPlay" aria-label="Play"></button>
-  <button class="moon" id="plNext" aria-label="Next"></button>
+  <button class="moon" id="plPlay" data-al="Play" aria-label="Play"></button>
+  <button class="moon" id="plNext" data-al="Next" aria-label="Next"></button>
 </div>
 <div class="cur" id="cur" aria-hidden="true"><svg width="40" height="20" viewBox="0 0 40 20"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <script>window.D=/*DATA*/;window.LINE=/*LINE*/;</script>

@@ -11,31 +11,37 @@
   "steps": [
     {
       "t": 0,
+      "t_en": 0,
       "en": "a shortlist of names, each one written out in full in hebrew and in english.",
       "he": "רשימת שמות, וכל אחד כתוב כשם מלא בעברית ובאנגלית."
     },
     {
       "t": 3.2,
+      "t_en": 3.3,
       "en": "type a name in hebrew. the full name is there while you type.",
       "he": "מקלידים שם בעברית. השם המלא מופיע תוך כדי הקלדה."
     },
     {
       "t": 9.5,
+      "t_en": 9.6,
       "en": "the english spellings come with it. you pick the one that looks right.",
       "he": "האיותים באנגלית מגיעים איתו. בוחרים את זה שנראה נכון."
     },
     {
       "t": 12.2,
+      "t_en": 12.2,
       "en": "a heart marks a favorite.",
       "he": "לב מסמן מועדף."
     },
     {
       "t": 15.8,
+      "t_en": 15.9,
       "en": "each name opens to what it means and how it sits in english.",
       "he": "כל שם נפתח למשמעות שלו ולאיך שהוא יושב באנגלית."
     },
     {
       "t": 20.1,
+      "t_en": 20.1,
       "en": "and the list can show only the favorites.",
       "he": "ואפשר להשאיר ברשימה רק את המועדפים."
     }

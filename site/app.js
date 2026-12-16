@@ -15,9 +15,12 @@ const I = {
   l: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 6 9l5 5"/></svg>',
   r: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4 5 5-5 5"/></svg>',
   back: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10H4M9 5l-5 5 5 5"/></svg>',
+  link: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 10.4a3 3 0 0 0 4.3 0l2.4-2.4a3 3 0 0 0-4.3-4.3l-.9.9M10.4 7.6a3 3 0 0 0-4.3 0L3.7 10a3 3 0 0 0 4.3 4.3l.9-.9"/></svg>',
   copy: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-1h-8v8h1"/></svg>',
   ok: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>'
 };
+const AL = { Play: 'ניגון', Pause: 'עצירה', Next: 'הבא', Previous: 'הקודם', Close: 'סגירה', Back: 'חזרה', Player: 'נגן', Photo: 'תמונה', 'Copy email': 'העתקת המייל', 'Copy a link to this beat': 'העתקת קישור לביט הזה', Copied: 'הועתק', 'All beats': 'כל הביטים', 'All photos again': 'חזרה לכל התמונות' };
+const al = k => lang === 'he' ? AL[k] || k : k, name = (el, k) => { el.dataset.al = k; el.setAttribute('aria-label', al(k)) };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const bi = (en, he) => `data-en="${esc(en)}" data-he="${esc(he)}"`;
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -37,8 +40,10 @@ const SECTIONS = [
 const SEC = Object.fromEntries(SECTIONS.map(s => [s.id, s]));
 const ART = D.articles || {};
 // the list of all beats is a page of the player (opened from the title in the player pill); it carries the player's name
-const pageOf = id => SEC[id] && id !== 'player' ? SEC[id] : ART[id] || (id === 'music' ? SEC.player : null);
-const pageRows = list => list.map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? u(r.x + '/') : r.url, ext: r.ext, x: r.x, art: r.art, ar: r.ar, img: r.img, imgs: r.imgs, peek: r.imgs && r.imgs.length ? r.imgs[0] : r.img, peeks: r.imgs && r.imgs.length > 1 ? r.imgs : null }));
+const pageOf = id => SEC[id] && id !== 'player' ? SEC[id] : ART[id] || (id === 'music' ? { en: 'Beats', he: 'ביטים', id: 'music' } : null);
+// a demo with an English take: its pictures follow the language too
+const inEn = r => lang === 'en' && r.img_en ? { ...r, img: r.img_en, imgs: r.imgs_en } : r;
+const pageRows = list => list.map(inEn).map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? u(r.x + '/') : r.url, ext: r.ext, x: r.x, art: r.art, ar: r.ar, img: r.img, imgs: r.imgs, peek: r.imgs && r.imgs.length ? r.imgs[0] : r.img, peeks: r.imgs && r.imgs.length > 1 ? r.imgs : null }));
 const ROWS = {
   music: full => (full ? B : B.slice(0, 10)).map((b, i) => ({ t: b.t, m: [b.y, fmt(b.d)].filter(Boolean).join(' · '), beat: i, peek: b.c ? u(b.c) : null })),
   built: () => pageRows(D.built), adam: () => pageRows(D.adam),
@@ -49,7 +54,7 @@ function rows(id, full) {
     const tag = r.href ? 'a' : 'button';
     const at = r.href ? `href="${esc(r.href)}"${r.ext ? ' target="_blank" rel="noopener"' : ''}${r.x ? ` data-x="${esc(r.x)}"` : ''}${r.art ? ` data-go="${esc(r.art)}"` : ''}` : `data-beat="${r.beat}"`;
     const tx = r.t != null ? `data-t="${esc(r.t)}"` : bi(r.en, r.he);
-    return `<${tag} class="li" ${at} ${r.peek ? `data-peek="${esc(r.peek)}"` : ''}${r.peeks ? ` data-peeks="${esc(r.peeks.join('|'))}"` : ''} style="--n:${Math.min(i, 14)}"><span class="lt lv" ${tx} data-d0="${60 + Math.min(i, 16) * 38}"></span>${r.m ? `<span class="lm">${r.m}</span>` : ''}${full && r.den ? `<span class="ld" ${bi(r.den, r.dhe)}></span>` : ''}</${tag}>`
+    return `<${tag} class="li${full && r.img ? ' pic' : ''}" ${at} ${r.peek ? `data-peek="${esc(r.peek)}"` : ''}${r.peeks ? ` data-peeks="${esc(r.peeks.join('|'))}"` : ''} style="--n:${Math.min(i, 14)}">${full && r.img ? `<img class="li-p" src="${esc(r.img)}" alt="" loading="lazy" decoding="async">` : ''}<span class="lt lv" ${tx} data-d0="${60 + Math.min(i, 16) * 38}"></span>${r.m ? `<span class="lm">${r.m}</span>` : ''}${full && r.den ? `<span class="ld" ${bi(r.den, r.dhe)}></span>` : ''}</${tag}>`
   }).join('') + '</div>'
 }
 const pim = (p, th) => { const f = th ? p.t : p.u; return (/^clips\/[pta]\//.test(f) ? D.media : PRE) + f.split('/').map(encodeURIComponent).join('/') };
@@ -64,12 +69,13 @@ function tagRows() {
     + row('y', count(p => p.y ? [[p.y, String(p.y)]] : []).sort((a, b) => b[0][0] - a[0][0]), 12)
 }
 const PORD = P.map((p, i) => [i, (p.r == null ? .5 : p.r) + Math.random() * .35]).sort((a, b) => b[1] - a[1]).map(x => x[0]);   // rating (0..1) plus luck
+const photoName = (i, k) => { const p = P[i]; return lang === 'en' && p.a ? p.a : al('Photo') + ' ' + (k + 1) + (p.p ? ', ' + p.p[lang === 'he' ? 1 : 0] : '') };
 function grid() {
   PV = PORD.filter(i => pMatch(P[i]));
   const W = Math.min(innerWidth, 1720) - 16, n = Math.max(2, Math.min(8, Math.round(W / (innerWidth < 700 ? 124 : 214)))), cols = Array.from({ length: n }, () => ({ h: 0, html: '' }));
   PV.forEach((i, k) => {       // each photo goes to the column that is shortest so far
     let c = cols[0]; for (const x of cols) if (x.h < c.h - 1e-6) c = x; c.h += P[i].h / P[i].w;
-    c.html += `<button data-photo="${i}" aria-label="Photo ${k + 1}" style="--n:${Math.min(k, 20)}"><img src="${pim(P[i], 1)}" width="${P[i].w}" height="${P[i].h}" alt="" loading="lazy" decoding="async"></button>`
+    c.html += `<button data-photo="${i}" aria-label="${esc(photoName(i, k))}" style="--n:${Math.min(k, 20)}"><img src="${pim(P[i], 1)}" width="${P[i].w}" height="${P[i].h}" alt="" loading="lazy" decoding="async"></button>`
   });
   return cols.map(c => `<div class="mcol">${c.html}</div>`).join('')
 }
@@ -77,18 +83,20 @@ let gridW = innerWidth; addEventListener('resize', () => { const g = $('#pgrid')
 document.addEventListener('click', e => {
   const b = e.target.closest('.tg'); if (!b) return; const k = b.dataset.k, v = k === 'y' ? +b.dataset.v : b.dataset.v;
   PF[k] = PF[k] === v ? null : v; const tg = $('#ptags'), g = $('#pgrid'); if (!tg || !g) return;
-  tg.innerHTML = tagRows(); fill(tg); g.innerHTML = grid(); sheet.scrollTop = Math.min(sheet.scrollTop, tg.offsetTop); const again = tg.querySelector(`.tg[data-k="${k}"][data-v="${CSS.escape(String(v))}"]`); if (again && keys) again.focus()
+  tg.innerHTML = tagRows(); fill(tg); g.innerHTML = grid(); psetShow(); sheet.scrollTop = Math.min(sheet.scrollTop, tg.offsetTop); const again = tg.querySelector(`.tg[data-k="${k}"][data-v="${CSS.escape(String(v))}"]`); if (again && keys) again.focus()
 });
 // a demo: a short silent video of the thing running on sample data; the lines beside it follow the video, and a line jumps the video to its moment
 const stepLink = st => { const t = lang === 'he' ? st.he || st.en : st.en, w = lang === 'he' ? st.word_he : st.word_en, i = w ? t.indexOf(w) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + `<span class="kw">${esc(w)}</span>` + esc(t.slice(i + w.length)) };   // a line that opens a page of the site
+const stepT = st => +(lang === 'en' && st.t_en != null ? st.t_en : st.t) || 0;
 function demoView(d) {
-  return `${d.en ? `<p class="dl" ${bi(d.en, d.he || d.en)}></p>` : ''}${d.url && d.cta ? `<a class="try" href="${esc(d.url)}" target="_blank" rel="noopener" aria-label="${esc(d.cta + ' - ' + d.url.replace(/^https?:\/\//, ''))}">${d.icon ? `<span class="try-i"><img src="${esc(d.icon)}" width="207" height="260" alt=""><i></i></span>` : ''}<b>${esc(d.cta)}</b></a>` : d.url ? `<a class="dlink" href="${esc(d.url)}" target="_blank" rel="noopener"><span>${esc(d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span><svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><path d="M4 11 11 4M5.2 4H11v5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}<div class="demo${d.h > d.w ? ' tall' : ''}"><button class="dv" id="demoV" aria-label="Play" style="aspect-ratio:${d.w}/${d.h}"><video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ''} muted playsinline loop autoplay preload="metadata"></video></button>
-  <ol class="steps" id="demoS">${d.steps.map((st, i) => st.go ? `<li><a class="st" href="${u(st.go + '/')}" data-go="${esc(st.go)}" data-t="${+st.t || 0}" style="--n:${i}">${stepLink(st)}</a></li>` : `<li><button class="st" data-t="${+st.t || 0}" ${bi(st.en, st.he || st.en)} style="--n:${i}"></button></li>`).join('')}</ol></div>`
+  if (lang === 'en' && d.src_en) d = { ...d, src: d.src_en, poster: d.poster_en };
+  return `${d.en ? `<p class="dl" ${bi(d.en, d.he || d.en)}></p>` : ''}${d.url && d.cta ? `<a class="try" href="${esc(d.url)}" target="_blank" rel="noopener" aria-label="${esc(d.cta + ' - ' + d.url.replace(/^https?:\/\//, ''))}">${d.icon ? `<span class="try-i"><img src="${esc(d.icon)}" width="207" height="260" alt=""><i></i></span>` : ''}<b>${esc(d.cta)}</b></a>` : d.url ? `<a class="dlink" href="${esc(d.url)}" target="_blank" rel="noopener"><span>${esc(d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span><svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><path d="M4 11 11 4M5.2 4H11v5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}<div class="demo${d.h > d.w ? ' tall' : ''}"><button class="dv" id="demoV" data-al="Play" aria-label="${al('Play')}" style="aspect-ratio:${d.w}/${d.h}"><video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ''} muted playsinline loop autoplay preload="metadata"></video></button>
+  <ol class="steps" id="demoS">${d.steps.map((st, i) => st.go ? `<li><a class="st" href="${u(st.go + '/')}" data-go="${esc(st.go)}" data-t="${stepT(st)}" style="--n:${i}">${stepLink(st)}</a></li>` : `<li><button class="st" data-t="${stepT(st)}" ${bi(st.en, st.he || st.en)} style="--n:${i}"></button></li>`).join('')}</ol></div>`
 }
 function demoInit() {
   const b = $('#demoV'), v = b && $('video', b), list = $('#demoS'); if (!v) return; const st = $$('.st', list);
   const mark = () => { let on = -1; st.forEach((el, i) => { if (v.currentTime + .05 >= +el.dataset.t) on = i }); st.forEach((el, i) => el.classList.toggle('on', i === on)) };
-  v.addEventListener('timeupdate', mark); mark();
+  v.addEventListener('timeupdate', mark); mark(); const say = () => name(b, v.paused ? 'Play' : 'Pause'); v.addEventListener('play', say); v.addEventListener('pause', say); say();
   b.onclick = () => { v.paused ? v.play().catch(() => { }) : v.pause() };
   list.onclick = e => { const el = e.target.closest('.st'); if (!el || el.dataset.go) return; v.currentTime = +el.dataset.t; v.play().catch(() => { }) };
   if (calm) { v.removeAttribute('autoplay'); v.pause() }
@@ -104,12 +112,12 @@ function content(id, full) {
   if (id === 'player') return rows('music', false);
   if (id === 'projects' && full && D.produced) return rows(id, full) + productions();
   if (ROWS[id]) return rows(id, full);
-  if (id === 'photos') return full ? `<div class="tags" id="ptags">${tagRows()}</div><div class="masonry" id="pgrid">${grid()}</div>`
+  if (id === 'photos') return full ? `<div class="tags" id="ptags">${tagRows()}</div><button class="pset" id="pset" hidden>${I.play}<span ${bi('play these photos', 'לנגן את התמונות האלה')}></span></button><div class="masonry" id="pgrid">${grid()}</div>`
     : `<div class="thumbs">${[...new Set(order)].slice(0, 9).map((i, n) => `<button data-photo="${i}" aria-label="Photo ${i + 1}" style="--n:${n}"><img src="${pim(P[i], 1)}" alt=""></button>`).join('')}</div>`;
   if (id === 'about') {
     const A = D.about;
     return full ? `<div class="about">${D.me ? `<img class="me" src="${esc(D.me.photo)}" width="1200" height="900" alt="Chocho" decoding="async">` : ''}${A.en.map((_, i) => `<p class="ap lv" ${bi(A.en[i], A.he[i] || A.en[i])} data-b="320" data-a="380" data-st="3" data-d0="${120 + i * 120}" style="--n:${i + 1}"></p>`).join('')}
-    ${A.mail ? `<div class="mail" style="--n:4"><span>${esc(A.mail)}</span><button class="copy" id="copy" aria-label="Copy email">${I.copy}</button></div>` : ''}
+    ${A.mail ? `<div class="mail" style="--n:4"><span>${esc(A.mail)}</span><button class="copy" id="copy" data-al="Copy email" aria-label="${al('Copy email')}">${I.copy}</button></div>` : ''}
     <div class="links" style="--n:5">${A.links.map(l => `<a href="${esc(l[2])}" target="_blank" rel="noopener" ${bi(l[0], l[1])}></a>`).join('')}</div></div>`
       : `<p class="ap lv" ${bi(A.en[0], A.he[0] || A.en[0])} data-b="320" data-a="380" data-st="5" data-d0="60"></p>`;
   }
@@ -139,7 +147,7 @@ function kwFind(tokens) {
     if (kwSeen.has(k.id)) continue; const parts = k[lang].split(' ');
     for (let i = 0; i + parts.length <= low.length; i++) {
       const at = parts.map((pt, j) => { const x = low[i + j].indexOf(pt), end = x + pt.length; return x >= 0 && x <= (lang === 'he' ? 1 : 0) && !/[a-z\u0590-\u05ff]/.test(low[i + j].slice(end)) && !out[i + j] ? [x, end] : null });
-      if (at.every(Boolean)) { at.forEach((r, j) => { out[i + j] = { k, s: r[0], e: r[1] } }); kwSeen.add(k.id); break }
+      if (at.every(Boolean)) { at.forEach((r, j) => { out[i + j] = { k, s: r[0], e: r[1], first: !j } }); kwSeen.add(k.id); break }
     }
   }
   return out
@@ -169,7 +177,7 @@ function liven(root, key) {
         const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; s.style.setProperty('--d', d0 + (n++) * st);
         if (kw) {   // only the letters of the word itself are the link; a Hebrew prefix or a comma stays outside it
           s.setAttribute('aria-hidden', 'true');
-          if (ci === kw.s) { box = document.createElement('a'); box.className = 'kw'; box.href = u(kw.k.to + '/'); box.dataset.kw = kw.k.id; box.setAttribute('aria-label', kw.k[lang]); box.style.setProperty('--d', d0 + n * st); w.appendChild(box) }
+          if (ci === kw.s) { box = document.createElement('a'); box.className = 'kw'; box.href = u(kw.k.to + '/'); box.dataset.kw = kw.k.id; if (kw.first) box.setAttribute('aria-label', kw.k[lang]); else { box.tabIndex = -1; box.setAttribute('aria-hidden', 'true') } box.style.setProperty('--d', d0 + n * st); w.appendChild(box) }
           (ci >= kw.s && ci < kw.e ? box : w).appendChild(s); ci++
         } else w.appendChild(s);
         LV[key].push({ el: s, b, a, ix, w: 100, cx: 0, cy: 0, last: 0 })
@@ -215,6 +223,7 @@ function go(id) { if (routeOf() !== id) { try { history.pushState({ n: ++depth }
 function up(parent) { if (history.state && history.state.n) history.back(); else { try { history.replaceState(null, '', u(parent ? parent + '/' : '')) } catch (e) { } fromRoute() } }
 function fromRoute() {
   const id = routeOf(), hash = decodeURIComponent(location.hash.slice(1));
+  if (lb && !(history.state && history.state.lb)) lbClose(true);
   if (D.x[hash]) vwOpen(hash); else vwClose();
   if (id === 'player') { closeSheet(true); xyOpen() } else { xyClose(); if (pageOf(id)) openSheet(id); else closeSheet() }
   setTitle()
@@ -242,7 +251,7 @@ function conceal(el, id, done) {
 }
 function renderSheet() {
   const t = $('#sheetTitle'), s = pageOf(openId); t.dataset.en = s.en; t.dataset.he = s.he; sbody.innerHTML = content(openId, true); fill(sbody); LV.sheet = []; kwSeen = new Set(); liven(sheet, 'sheet'); markBeat();
-  const c = $('#copy'); if (c) c.onclick = copyMail; demoInit()
+  const c = $('#copy'); if (c) c.onclick = copyMail; demoInit(); psetShow()
 }
 function openSheet(id) {
   if (openId === id) return; const first = !openId; openId = id; renderSheet();
@@ -250,7 +259,7 @@ function openSheet(id) {
   focusOn($('#back'));
 }
 function closeSheet(now) {
-  if (!openId) return; const id = ART[openId] ? ART[openId].back : openId === 'music' ? 'player' : openId; openId = null; home.inert = false; act();
+  if (!openId) return; setTimeout(warm, 900); const id = ART[openId] ? ART[openId].back : openId === 'music' ? 'player' : openId; openId = null; home.inert = false; act();
   const end = () => { if (!openId) { sheet.hidden = true; sheet.style.clipPath = ''; sbody.innerHTML = ''; LV.sheet = [] } };
   if (now) end(); else conceal(sheet, id, end);
   const el = index.querySelector(`[data-id="${id}"]`); if (el && !now) focusOn(el);
@@ -264,7 +273,7 @@ let vw = null;
 function vwOpen(id) {
   if (vw && vw.dataset.id === id) return; vwClose(); try { audio.pause() } catch (e) { }
   document.documentElement.classList.remove('hascur');
-  vw = h(`<div class="vw" role="dialog" aria-modal="true" data-id="${esc(id)}"><div class="vw-bar"><button aria-label="Close">${I.x}</button><span class="vw-url">chocho.lol/<b>${esc(id)}</b></span></div><iframe src="${u(encodeURIComponent(id) + '/')}" title="${esc(D.x[id] || id)}" allow="fullscreen"></iframe></div>`);
+  vw = h(`<div class="vw" role="dialog" aria-modal="true" data-id="${esc(id)}"><div class="vw-bar"><button aria-label="${al('Close')}">${I.x}</button><span class="vw-url">chocho.lol/<b>${esc(id)}</b></span></div><iframe src="${u(encodeURIComponent(id) + '/')}" title="${esc(D.x[id] || id)}" allow="fullscreen"></iframe></div>`);
   document.body.appendChild(vw); requestAnimationFrame(() => vw && vw.classList.add('show'));
   $('button', vw).onclick = () => { if (history.state && history.state.x) history.back(); else { try { history.replaceState(history.state, '', location.pathname + location.search) } catch (e) { } vwClose() } };
   $('button', vw).focus();
@@ -275,15 +284,15 @@ addEventListener('keydown', e => { if (e.key !== 'Escape' || lb) return; if (vw)
 /* ---------- language ---------- */
 function applyLang() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
-  fill(document); $('#lang').textContent = lang === 'he' ? 'EN' : 'עב'; $('#lang').setAttribute('aria-label', lang === 'he' ? 'English' : 'עברית');
+  fill(document); $$('[data-al]').forEach(el => el.setAttribute('aria-label', al(el.dataset.al))); $('#lang').textContent = lang === 'he' ? 'EN' : 'עב'; $('#lang').setAttribute('aria-label', lang === 'he' ? 'English' : 'עברית');
   LV.home = []; liven(index, 'home'); const f = focusId; focusId = null; setFocus(f); stageSize(); if (openId) renderSheet(); setTitle(); miniPlace(false)
 }
 $('#lang').onclick = () => { lang = lang === 'he' ? 'en' : 'he'; try { localStorage.setItem('lang', lang) } catch (e) { } applyLang() };
 
 /* ---------- audio ---------- */
-const audio = new Audio(); audio.preload = 'none'; let cur = -1, beatPulse = 0, shuffle = false;
-const player = $('#player'), plPlay = $('#plPlay'), hdPlay = $('#hdPlay');
-plPlay.innerHTML = hdPlay.innerHTML = $('#xyGo').innerHTML = I.play; $('#plNext').innerHTML = I.next;
+const audio = new Audio(); audio.preload = 'none'; let cur = -1, beatPulse = 0;
+const player = $('#player'), plPlay = $('#plPlay'), xyPp = $('#xyPp');
+plPlay.innerHTML = $('#xyGo').innerHTML = I.play; $('#plNext').innerHTML = I.next;
 function markBeat() { $$('.li[data-beat]').forEach(r => { const on = +r.dataset.beat === cur; r.classList.toggle('on', on); if (!on) r.style.removeProperty('--pr') }) }
 // the beat's own file from BeatLife: the grid on its real drum hits, loudness, the photo order and the anime deck
 function gridOf(i) {
@@ -300,22 +309,28 @@ function load(i) { cur = i; audio.src = D.audio + encodeURIComponent(B[i].f); $(
 function play(i) { if (i !== cur) load(i); return audio.play().catch(() => { }) }
 // the player's own order of the beats: shuffled anew on every visit. The dial shows this order and "next" follows it.
 const ORD = B.map((_, i) => i); for (let i = ORD.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[ORD[i], ORD[j]] = [ORD[j], ORD[i]] }
+// the beats he chose to open with (content/site.json, "opening"): the first one is always the first, the others follow it in a new order every time
+const OPEN = (D.opening || []).map(id => B.findIndex(b => b.id === id)).filter(i => i >= 0);
+if (OPEN.length) { const rest = ORD.filter(i => !OPEN.includes(i)), first = OPEN[0], more = ORD.filter(i => OPEN.includes(i) && i !== first), m = ORD.length >> 1; ORD.splice(0, ORD.length, ...rest.slice(0, m), first, ...more, ...rest.slice(m)) }
 const POS = []; ORD.forEach((b, k) => POS[b] = k);
-function nextI(step = 1) { const n = B.length; if (!shuffle) return ((cur < 0 ? 0 : cur + step) + n) % n; return ORD[((cur < 0 ? n >> 1 : POS[cur] + step) + n * 2) % n] }   // a visit starts in the middle of the dial, so there are beats on both sides
-function toggle() { if (cur < 0) return play(shuffle ? nextI() : 0); audio.paused ? audio.play().catch(() => { }) : audio.pause() }
+function nextI(step = 1) { const n = B.length; return ORD[((cur < 0 ? n >> 1 : POS[cur] + step) + n * 2) % n] }   // a visit starts in the middle of the dial, so there are beats on both sides
+function toggle() { if (cur < 0) return play(nextI()); audio.paused ? audio.play().catch(() => { }) : audio.pause() }
 function sync() {
   const p = !audio.paused, l = p ? 'Pause' : 'Play';
-  [plPlay, hdPlay].forEach(b => { b.innerHTML = p ? I.pause : I.play; b.setAttribute('aria-label', l) }); hdPlay.classList.toggle('on', p); if (p) { $('#xyGo').hidden = true; loop() } else beatPulse = 0
+  [plPlay, xyPp].forEach(b => { b.innerHTML = p ? I.pause : I.play; name(b, l) }); clearTimeout(XY.goT); if (!p && XY.on) XY.goT = setTimeout(() => { if (XY.on && audio.paused) $('#xyGo').hidden = false }, 260); if (p) { $('#xyGo').hidden = true; loop() } else beatPulse = 0
 }
 audio.addEventListener('play', sync); audio.addEventListener('pause', sync);
 audio.addEventListener('ended', () => play(nextI()));
 audio.addEventListener('error', () => { if (cur >= 0 && !audio.paused) play(nextI()) });
-plPlay.onclick = hdPlay.onclick = $('#xyGo').onclick = toggle; $('#plNext').onclick = () => play(nextI());
+plPlay.onclick = xyPp.onclick = $('#xyGo').onclick = toggle; $('#plNext').onclick = () => play(nextI());
 $('#plTitle').onclick = () => { if (routeOf() === 'music') up('player'); else go('music') };
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-beat]'); if (r) { const i = +r.dataset.beat; if (i === cur) toggle(); else play(i); return }
   const p = e.target.closest('[data-photo]'); if (p) lbOpen(+p.dataset.photo, p);
 });
+// another sound starts (a song on YouTube or Spotify, here or in a new tab): the beat makes room for it
+document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (a && /youtu\.?be|spotify\.com/.test(a.href)) audio.pause() });
+addEventListener('blur', () => setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'IFRAME' && !a.closest('.vw')) audio.pause() }, 0));
 // Space plays and pauses. Only when someone is moving through the page with the keyboard does Space press the focused button instead.
 let spaceUsed = false;
 addEventListener('keydown', e => {
@@ -340,7 +355,6 @@ function loop() {
       beatPulse = audio.paused || calm ? 0 : Math.exp(-5 * fr) * (.45 + .55 * lvl);
       if (!calm && !audio.paused && cho) { const bar = Math.floor((pos - G.q0) / 4); if (bar !== lastBar) { if (lastBar !== null) cho.classList.toggle('play'); lastBar = bar } }
     } else beatPulse = 0;
-    hdPlay.style.setProperty('--bp', beatPulse.toFixed(3));
     const pr = Math.min(1, t / (audio.duration || b.d || 1));
     const on = $('.li.on'); if (on) on.style.setProperty('--pr', pr.toFixed(4));
     if (!audio.paused) raf = requestAnimationFrame(tick);
@@ -441,8 +455,10 @@ const AN = D.anime || [];
 const srcP = (n, L = LIST) => { const i = L[((n % L.length) + L.length) % L.length], p = P[i]; return { key: 'p' + i, url: pim(p, 1), ar: p.h / p.w, photo: i } };
 const srcA = n => { const c = AN[((n % AN.length) + AN.length) % AN.length]; return { key: 'a' + c[0], url: D.media + 'clips/a/' + c[0] + '.webp', ar: 240 / c[2], clip: c } };
 const stageRows = id => ROWS[id] ? ROWS[id](id === 'projects').filter(r => r.img) : [];
+// his own line, under (on a phone: over) the doorway
+const DOOR = { en: "for years i've been taking pictures of every beautiful thing i see, and making beats on the side. turns out i was working on a music video.", he: 'שנים אני מצלם כל דבר יפה שאני רואה, ובמקביל עושה ביטים. מסתבר שעבדתי על קליפ.' };
 function stageHtml(id) {
-  if (id === 'player') return `<p class="cap lv" ${bi(B.length + ' beats. every one becomes a video.', B.length + ' ביטים. כל אחד הופך לסרטון.')} data-b="320" data-a="380" data-st="12" data-d0="420"></p>`;
+  if (id === 'player') return `<p class="cap lv" ${bi(DOOR.en, DOOR.he)} data-b="320" data-a="380" data-st="9" data-d0="420"></p>`;
   if (id === 'about') return `<p class="cap lv" ${bi(D.about.en[0], D.about.he[0] || D.about.en[0])} data-b="320" data-a="380" data-st="5" data-d0="260"></p><div class="more">${D.about.en.slice(1).map((t, i) => `<p class="ap lv" data-kws ${bi(t, D.about.he[i + 1] || t)} data-b="320" data-a="380" data-st="2" data-d0="${500 + i * 90}"></p>`).join('')}${D.about.mail ? `<p><a href="mailto:${esc(D.about.mail)}">${esc(D.about.mail)}</a></p>` : ''}<p class="ln">${D.about.links.map(l => `<a href="${esc(l[2])}" target="_blank" rel="noopener" ${bi(l[0], l[1])}></a>`).join('')}</p></div>`;
   if (id === 'built' || id === 'adam' || id === 'projects') return stageRows(id).map((r, i) => `<a class="sc" href="${esc(r.href)}"${r.ext ? ' target="_blank" rel="noopener"' : ''}${r.x ? ` data-x="${esc(r.x)}"` : ''}${r.art ? ` data-go="${esc(r.art)}"` : ''} data-n="${i}"><span class="lt lv" ${bi(r.en, r.he)} data-d0="${380 + i * 60}" data-st="12"></span></a>`).join('');
   return ''
@@ -456,7 +472,9 @@ function stageSize() {
   let l = 1e9, r = 0, b = 0, b0 = 0; for (const a of ixs) { const q = a.getBoundingClientRect(); let w0 = 1e9, w1 = 0; for (const s of $$('.wd', a)) { const z = s.getBoundingClientRect(); w0 = Math.min(w0, z.left); w1 = Math.max(w1, z.right) } if (w1) { l = Math.min(l, w0); r = Math.max(r, w1) } b = Math.max(b, q.bottom); if (!b0) b0 = q.bottom } ST.rowY = ixs.map(a => a.offsetTop);
   const rtl = lang === 'he', gap = Math.max(28, W * .035);
   ST.F = ST.one ? { x: 0, y: Math.round(b + 18), w: W, h: H - Math.round(b + 18) } : rtl ? { x: 0, y: 0, w: Math.max(200, l - gap), h: H } : { x: Math.min(r + gap, W - 200), y: 0, w: Math.max(200, W - r - gap), h: H };
-  ST.rtl = rtl; const F = ST.F; ST.top0 = F.y; ST.top1 = ST.one ? Math.round(b0 + 14) : F.y; ST.R = ST.one ? Math.min(F.w * .47, (F.h - 66) / 2) : Math.min(F.w * .44, F.h * .39); ST.px = F.x + F.w * .5; ST.py = F.y + (ST.one ? ST.R + 8 + (F.h - 66 - ST.R * 2) * .35 : F.h * .46);
+  ST.rtl = rtl; const F = ST.F; ST.top0 = F.y; ST.top1 = ST.one ? Math.round(b0 + 14) : F.y; ST.capF = Math.max(16, Math.min(20, W * .015)); ST.capW = ST.one ? Math.min(F.w - 44, 520) : Math.max(260, Math.min(F.w - 380, 480)); ST.capH = lines(DOOR[lang], ST.capW, ST.capF) * ST.capF * 1.45;      // a wide window: narrow enough to stay clear of the floating player
+  if (ST.one) { ST.R = Math.min(F.w * .46, (F.h - ST.capH - 34) / 2); ST.py = F.y + ST.capH + 16 + ST.R + (F.h - ST.capH - 34 - ST.R * 2) * .3 } else { ST.R = Math.min(F.w * .44, F.h * .39, (F.h - ST.capH - 108) / 2); ST.py = 40 + ST.R + (F.h - ST.capH - 108 - ST.R * 2) * .4 }
+  ST.px = F.x + F.w * .5;
   const tw = W <= 600 ? 96 : 124, nc = Math.max(3, Math.round(F.w / tw)), n = Math.max(36, Math.min(99, nc * Math.ceil((H - ST.top1) / (tw * 1.12) + 1.9))); ST.nc = nc; while (ST.T.length < n) { const i = ST.T.length; ST.T.push({ i, x: ST.px, y: H, w: 10, h: 10, a: 0, r: 0, z: 0, fx: 0, fy: 0, fw: 0, fh: 0, fa: 0, fr: 0, vx: 0, vy: 0, d: 0, c: 0, s: null, s2: null, m: 1, up: 0 }) } ST.T.length = n;
   if (ST.one) { const mk = $('.make'), hM = stageMe('').h; mk.style.top = Math.round(H - hM * .93) + 'px'; mk.style.insetInlineStart = '22px'; mk.style.maxWidth = Math.round(W * .3) + 'px' } else $('.make').style.cssText = '';
   stageWall(); stageCards(); stageLabels(); ST.ready = true; ST.dirty = true
@@ -496,8 +514,8 @@ function stageCards() {
 }
 function stageLabels() {
   const F = ST.F, cap = $('.cap', rev); $$('.sc', rev).forEach((a, i) => { const c = ST.cards[i]; if (!c) return; a.style.width = c.w + 'px'; a.style.height = c.h + 'px'; a.style.transform = `translate(${c.x - c.w / 2}px,${c.y - c.h / 2}px)` });
-  ST.fl = []; if (!cap) return; const pl = ST.mode === 'player', w = pl ? Math.min(F.w - (ST.one ? 150 : 44), 420) : Math.min(F.w - 44, 560), x = pl ? ST.px - w / 2 : F.x + (F.w - w) / 2;
-  cap.style.width = w + 'px'; cap.style.left = x + 'px'; cap.style.top = (pl ? ST.py + ST.R + (ST.one ? 12 : 30) : F.y + (ST.one ? 2 : 92)) + 'px'; cap.style.textAlign = pl ? 'center' : ''; if (pl) return;
+  ST.fl = []; if (!cap) return; const pl = ST.mode === 'player', w = pl ? ST.capW : Math.min(F.w - 44, 560), x = pl ? ST.px - w / 2 : F.x + (F.w - w) / 2;
+  cap.style.width = w + 'px'; cap.style.left = x + 'px'; cap.style.top = (pl ? (ST.one ? F.y : ST.py + ST.R + 30) : F.y + (ST.one ? 2 : 92)) + 'px'; cap.style.textAlign = pl ? 'center' : ''; if (pl) return;
   const more = $('.more', rev), m = stageMe('about'); more.style.width = w + 'px'; more.style.left = x + 'px'; more.style.top = m.y + 30 + 'px';
   ST.fl = [cap, ...more.children].map(el => ({ el, y: (el === cap ? cap.offsetTop : more.offsetTop + el.offsetTop), h: el.offsetHeight })); ST.max = Math.max(0, more.offsetTop + more.offsetHeight - ST.H + (ST.one ? 196 : 70))
 }
@@ -660,7 +678,17 @@ addEventListener('pointermove', e => { if (!scrub || scrub.id !== e.pointerId) r
 const scrubEnd = () => { if (scrub && scrub.on) { scrub.dead = performance.now(); ST.dead = scrub.dead } scrub = null }; addEventListener('pointerup', scrubEnd); addEventListener('pointercancel', scrubEnd);
 index.addEventListener('click', e => { if (ST.dead && performance.now() - ST.dead < 120) { e.preventDefault(); e.stopPropagation() } }, true);
 // get the pictures ready while nobody asked for them yet
-addEventListener('load', () => setTimeout(() => { if (saver0()) return; const todo = [...ST.T.keys()].map(i => srcP(i).url).concat(stageRows('built').concat(stageRows('projects')).flatMap(r => r.imgs && r.imgs.length ? r.imgs : [r.img]), D.me ? [D.me.home, D.me.city] : [], AN.slice(0, ST.one ? 6 : 12).map((_, i) => srcA(i).url)); const next = () => { const x = todo.shift(); if (!x) return; const im = simg(x); if (im.complete) next(); else { im.addEventListener('load', next, { once: true }); im.addEventListener('error', next, { once: true }) } }; for (let i = 0; i < 4; i++) next() }, 500));
+let warmed = false;
+const warm = () => { if (warmed || openId || XY.on || saver0()) return; warmed = true; const todo = [...ST.T.keys()].map(i => srcP(i).url).concat(stageRows('built').concat(stageRows('projects')).flatMap(r => r.imgs && r.imgs.length ? r.imgs : [r.img]), D.me ? [D.me.home, D.me.city] : [], AN.slice(0, ST.one ? 6 : 12).map((_, i) => srcA(i).url)); const next = () => { const x = todo.shift(); if (!x) return; const im = simg(x); if (im.complete) next(); else { im.addEventListener('load', next, { once: true }); im.addEventListener('error', next, { once: true }) } }; for (let i = 0; i < 4; i++) next() };
+if (D.me) simg(D.me.home);
+addEventListener('load', () => setTimeout(warm, 500));
+// (it stays open long enough to read his line)
+// nobody touched anything for two seconds: once in a visit the doorway opens by itself where he stands, and then he comes back
+let doorT = 0, doorOn = false, touched = false;
+const doorStop = e => { if (touched) return; if (e && e.type === 'pointermove' && Math.hypot(e.movementX || 0, e.movementY || 0) < 2) return; touched = true; clearTimeout(doorT); if (doorOn) { doorOn = false; if (!(e && e.target && e.target.closest && e.target.closest('.ix')) && focusId === 'player') setFocus(null) } };
+for (const t of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(t, doorStop, { passive: true, capture: true });
+const doorSoon = () => { if (touched || calm || openId || XY.on || vw) return; doorT = setTimeout(() => { if (touched || focusId || openId || XY.on || document.hidden) return; doorOn = true; setFocus('player'); doorT = setTimeout(() => { doorOn = false; if (!touched && focusId === 'player') setFocus(null) }, 11000) }, 2400) };
+addEventListener('load', () => setTimeout(doorSoon, 400));
 
 /* ---------- the player: the screen is an XY pad, fed by BeatLife ----------
    x: anime clips on the left half, his photos on the right half.   y: a cut every 1/16, 1/8, 1/4, 1/2 or whole bar.
@@ -683,7 +711,7 @@ const small = matchMedia('(pointer:coarse)').matches, saver = !!(navigator.conne
 const CACHE = { a: [new Map(), small ? 14 : 26], p: [new Map(), small ? 6 : 10], t: [new Map(), 48], h: [new Map(), small ? 5 : 12] };
 function pic(src, kind) {
   const [m, cap] = CACHE[kind]; let im = m.get(src); if (im) { m.delete(src); m.set(src, im); return im }
-  im = new Image(); im.decoding = 'async'; im.src = src; m.set(src, im); if (kind === 'h') { const x = im; x.decode().then(() => { x.ready = true }).catch(() => { }) }   // a large sheet is opened off the frame loop, so the picture never stutters
+  im = new Image(); im.decoding = 'async'; im.src = src; m.set(src, im); { const x = im; x.decode().then(() => { x.ready = true }).catch(() => { }) }   // a large sheet is opened off the frame loop, so the picture never stutters
   while (m.size > cap) { const k = m.keys().next().value, old = m.get(k); m.delete(k); old.src = '' }
   return im
 }
@@ -719,22 +747,29 @@ function drawPrint(T, im, w, h) {
 }
 // which photo plays now: at 1/4 and slower straight from BeatLife's edit; faster cuts add photos of the same beat in between
 function phPick(G, pos, rate) {
-  const q = G.ph.q, N = q.length, M = G.ph.ids.length, qi = clampI(Math.floor(pos), N);
+  const ph = phOf(G), q = ph.q, N = q.length, M = ph.ids.length, qi = clampI(Math.floor(pos), N);
   if (rate >= 1) { const k = Math.floor((qi - G.q0) / rate) * rate + G.q0; return { key: 'p' + k, ix: q[clampI(k, N)] } }
   const per = Math.round(1 / rate), sub = Math.max(0, Math.min(per - 1, Math.floor((pos - Math.floor(pos)) * per)));
   if (!sub || M < 3) return { key: 'p' + qi + ':0', ix: q[qi] };
   let ix = (q[qi] + sub * Math.max(1, Math.floor(M / per)) + qi * 3) % M; if (ix === q[qi]) ix = (ix + 1) % M;
   return { key: 'p' + qi + ':' + sub, ix }
 }
+const PREP = { c: document.createElement('canvas'), x: null, tag: '' }; PREP.x = PREP.c.getContext('2d');
 function xyPhotos(G, pos, rate, T = TP) {
-  const pk = phPick(G, pos, rate), id = G.ph.ids[pk.ix], fast = rate < 1;
+  const ids = phOf(G).ids, pk = phPick(G, pos, rate), id = ids[pk.ix], fast = rate < 1;
   if (pk.key !== XY.phKey) {     // a cut: get the next ones ready
     XY.phKey = pk.key;
-    for (let k = 1; k <= (fast ? 4 : 3); k++) { const nx = G.ph.ids[phPick(G, pos + k * rate, rate).ix]; pic(pThumb(nx[0]), 't'); if (!fast && !saver && !T.mini && k < 3) pic(pFull(nx[0]), 'p') }
+    for (let k = 1; k <= (fast ? 4 : 3); k++) { const nx = ids[phPick(G, pos + k * rate, rate).ix]; pic(pThumb(nx[0]), 't'); if (!fast && !saver && !T.mini && k < 3) pic(pFull(nx[0]), 'p') }
   }
   const full = fast || saver || T.mini ? null : pic(pFull(id[0]), 'p'), th = pic(pThumb(id[0]), 't');   // the small window only ever needs the small copies
   const im = ok(full) ? full : ok(th) ? th : null, tag = im ? (T.mini ? 'm' : '') + id[0] + (im === full ? 'f' : 't') : '';
-  if (im && tag !== XY.phShown) { XY.phShown = tag; drawPrint(T, im, id[1], id[2]) }
+  if (im && tag !== XY.phShown) {
+    const q = PREP, W = T.c.width, H = T.c.height; XY.phShown = tag; XY.phAt = performance.now();
+    if (!T.mini && q.tag === tag && q.c.width === W && q.c.height === H) T.x.drawImage(q.c, 0, 0); else drawPrint(T, im, id[1], id[2])
+  } else if (!T.mini && rate >= .5 && performance.now() - XY.phAt > 70) {      // the next print is made ready on the side, so the cut itself only has to show it
+    const nx = ids[phPick(G, pos + rate, rate).ix], f = saver || fast ? pic(pThumb(nx[0]), 't') : pic(pFull(nx[0]), 'p'), g = nx[0] + (saver || fast ? 't' : 'f');
+    if (PREP.tag !== g && nx[0] !== id[0] && ok(f) && f.ready) { PREP.c.width = T.c.width; PREP.c.height = T.c.height; drawPrint(PREP, f, nx[1], nx[2]); PREP.tag = g }
+  }
 }
 // anime: one frame of one clip, always the whole picture, on its own soft dark copy (only when the shapes differ by less than 6% does it fill the screen).
 // k = 2: the large sheet
@@ -866,19 +901,43 @@ dial.addEventListener('wheel', e => {
 }, { passive: false });
 dial.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || !trail.length) return; const now = performance.now(); let old = trail[0]; for (const p of trail) if (now - p[0] >= 320) old = p; XY.x = old[1]; XY.y = old[2] });
 function xyOpen() {
-  if (XY.on) return; XY.on = true; shuffle = true; xy.hidden = false; home.inert = true; document.body.classList.add('xyon'); peekOff(); if (focusId === 'player' && ST.ready) origin = [ST.px, ST.py]; reveal(xy); xySize(); XY.t0 = performance.now(); XY.phKey = XY.anKey = null;
+  if (XY.on) return; XY.on = true; player.inert = true; if (!XY.keep) setPhotos(null); XY.keep = false; xy.hidden = false; home.inert = true; document.body.classList.add('xyon'); peekOff(); if (focusId === 'player' && ST.ready) origin = [ST.px, ST.py]; reveal(xy); xySize(); XY.t0 = performance.now(); XY.phKey = XY.anKey = null;
   const want = decodeURIComponent(location.hash.slice(1)), wi = want ? B.findIndex(b => b.id === want) : -1;
   if (wi >= 0) play(wi); else if (audio.paused) play(cur < 0 ? nextI() : cur);
-  setTimeout(() => { if (XY.on && audio.paused) $('#xyGo').hidden = false }, 600);
+  setTimeout(() => { if (XY.on && audio.paused) $('#xyGo').hidden = false }, 600); hintOn();
   focusOn($('#xyBack'));
 }
-function xyClose() { if (!XY.on) return; XY.on = false; shuffle = false; home.inert = false; document.body.classList.remove('xyon'); XY.phShown = ''; XY.anF = -1; act(); conceal(xy, 'player', () => { if (!XY.on) { xy.hidden = true; xy.style.clipPath = '' } }) }
+function xyClose() { if (!XY.on) return; XY.on = false; player.inert = false; home.inert = false; document.body.classList.remove('xyon'); XY.phShown = ''; XY.anF = -1; act(); conceal(xy, 'player', () => { if (!XY.on) { xy.hidden = true; xy.style.clipPath = '' } }) }
 $('#xyBack').onclick = () => up('');
+// the first time in the player: four words at the edges say what the edges do. Gone after a few seconds or at the first real move
+const hint = $('#xyHint'); let hintT = 0, hintM = 0;
+function hintOn() { let seen = 0; try { seen = +localStorage.getItem('hint') || 0 } catch (e) { } if (seen) return; hint.hidden = false; hintM = 0; clearTimeout(hintT); hintT = setTimeout(() => hintOff(true), 6500); try { localStorage.setItem('hint', 1) } catch (e) { } }
+function hintOff(now) { if (hint.hidden || !now && ++hintM < 14) return; clearTimeout(hintT); hint.classList.add('out'); setTimeout(() => { hint.hidden = true; hint.classList.remove('out') }, 500) }
+// a link to the beat that plays now: the phone's own share sheet, or a copy
+$('#xyLink').innerHTML = I.link; $('#xyLink').onclick = async () => {
+  if (cur < 0) return; const b = $('#xyLink'), url = location.origin + u('player/') + '#' + encodeURIComponent(B[cur].id);
+  if (small && navigator.share) { try { await navigator.share({ title: B[cur].t, url }); return } catch (e) { if (e.name === 'AbortError') return } }
+  try { await navigator.clipboard.writeText(url); b.innerHTML = I.ok; b.setAttribute('aria-label', al('Copied')); setTimeout(() => { b.innerHTML = I.link; name(b, 'Copy a link to this beat') }, 1500) } catch (e) { }
+};
+// "play these photos": the filtered wall takes the place of the beat's own photos, on the beat's own cuts, until the player is opened again
+function setPhotos(list, label) {
+  XY.set = list; XY.setN = (XY.setN || 0) + 1; XY.phKey = null; XY.phShown = ''; const c = $('#xySet'); c.hidden = !list; if (list) { c.innerHTML = `<span>${esc(label)}</span>${I.x}`; name(c, 'All photos again'); c.setAttribute('aria-label', label + '. ' + al('All photos again')) }
+}
+$('#xySet').onclick = () => setPhotos(null);
+function phOf(G) {
+  if (!XY.set || !G.ph) return G.ph; if (G.phN === XY.setN) return G.phS; G.phN = XY.setN; let k = -1; const q = G.ph.q.map((x, i, a) => { if (!i || x !== a[i - 1]) k++; return k % XY.set.length }); return G.phS = { ids: XY.set, q }
+}
+const setable = () => PV.filter(i => /^clips\//.test(P[i].u));
+function psetShow() { const b = $('#pset'); if (b) b.hidden = !(PF.g || PF.p || PF.c || PF.y) || setable().length < 3 }
+document.addEventListener('click', e => {
+  if (!e.target.closest('#pset')) return; const list = setable().slice(0, 400).map(i => [i, Math.random()]).sort((a, b) => a[1] - b[1]).map(([i]) => [P[i].u.slice(8, -4), P[i].w, P[i].h]), w = $$('.tg.on').map(x => x.textContent).join(' · ');
+  setPhotos(list, w); XY.keep = true; XY.x = .8; go('player')
+});
 // the pointer sets the spot, but only over the picture. Reaching down for the dial must not drag the spot along:
 // when the pointer enters the dial the spot goes back to where it was a moment before the reach.
 const trail = [];
 const xyPt = e => {
-  if (e.target.closest('.dial')) return;
+  if (e.target.closest('.dial,button')) return; hintOff();
   XY.x = e.clientX / innerWidth; XY.y = Math.min(.999, e.clientY / XY.h);
   const now = performance.now(); trail.push([now, XY.x, XY.y]); while (trail.length > 2 && now - trail[1][0] > 450) trail.shift()   // always keeps one point from before the last half second
 };
@@ -991,14 +1050,14 @@ function miniFrame(now) {
 let lb = null, li = 0, lbFrom = null, lbL = [];
 function lbShow(at) { const n = lbL.length; li = ((at % n) + n) % n; $('img', lb).src = pim(P[lbL[li]], 0) }   // walks the wall as it is filtered now
 function lbOpen(i, from) {
-  lbFrom = from; lb = h(`<div class="lb" role="dialog" aria-modal="true"><img alt=""><button class="x glass" aria-label="Close">${I.x}</button><button class="pv glass" aria-label="Previous">${I.l}</button><button class="nx glass" aria-label="Next">${I.r}</button></div>`);
-  document.body.appendChild(lb); lbL = openId === 'photos' && PV.includes(i) ? PV.slice() : P.map((_, k) => k); lbShow(lbL.indexOf(i)); requestAnimationFrame(() => lb && lb.classList.add('show')); $('.x', lb).focus();
+  lbFrom = from; lb = h(`<div class="lb" role="dialog" aria-modal="true"><img alt=""><button class="x glass" aria-label="${al('Close')}">${I.x}</button><button class="pv glass" aria-label="${al('Previous')}">${I.l}</button><button class="nx glass" aria-label="${al('Next')}">${I.r}</button></div>`);
+  document.body.appendChild(lb); lbL = openId === 'photos' && PV.includes(i) ? PV.slice() : P.map((_, k) => k); lbShow(lbL.indexOf(i)); requestAnimationFrame(() => lb && lb.classList.add('show')); $('.x', lb).focus(); try { history.pushState({ n: ++depth, lb: 1 }, '', location.href) } catch (e) { }
   lb.onclick = e => { if (e.target.closest('.pv')) lbShow(li - 1); else if (e.target.closest('.nx')) lbShow(li + 1); else if (e.target.tagName !== 'IMG') lbClose() };
 }
-function lbClose() { if (!lb) return; const el = lb; lb = null; el.classList.remove('show'); setTimeout(() => el.remove(), 250); if (lbFrom && lbFrom.isConnected) lbFrom.focus() }
+function lbClose(gone) { if (!lb) return; if (!gone && history.state && history.state.lb) { history.back(); return } const el = lb; lb = null; el.classList.remove('show'); setTimeout(() => el.remove(), 250); if (lbFrom && lbFrom.isConnected) lbFrom.focus() }
 addEventListener('keydown', e => { if (!lb) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); lbClose() } if (e.key === 'ArrowLeft') lbShow(li - 1); if (e.key === 'ArrowRight') lbShow(li + 1) }, true);
 async function copyMail(e) { const b = e.currentTarget; try { await navigator.clipboard.writeText(D.about.mail); b.innerHTML = I.ok; setTimeout(() => b.innerHTML = I.copy, 1400) } catch (_) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r) } }
 
 stageSize(); applyLang(); fromRoute(); requestAnimationFrame(frame);
-window.__chocho = { ST, setFocus, XY, B, audio, play, go, DL, ORD };   // for the QA scripts
+window.__chocho = { pulse: () => beatPulse, ST, setFocus, XY, B, audio, play, go, DL, ORD };   // for the QA scripts
 })();

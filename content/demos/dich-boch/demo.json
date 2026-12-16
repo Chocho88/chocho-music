@@ -11,31 +11,37 @@
   "steps": [
     {
       "t": 0,
+      "t_en": 0,
       "en": "one board. three tabs, and how far along each one is.",
       "he": "לוח אחד. שלושה טאבים, וכמה כל אחד מהם כבר סגור."
     },
     {
       "t": 2.2,
+      "t_en": 2.3,
       "en": "you write a line the way you would text it.",
       "he": "כותבים שורה כמו שכותבים הודעה."
     },
     {
       "t": 5.3,
+      "t_en": 5.8,
       "en": "claude reads it and files it under the right tab.",
       "he": "קלוד קורא אותה ומתייק אותה בטאב הנכון."
     },
     {
       "t": 8.9,
+      "t_en": 9.4,
       "en": "on the next round claude goes looking and comes back with options and prices.",
       "he": "בסבב הבא קלוד יוצא לחפש וחוזר עם אפשרויות ומחירים."
     },
     {
       "t": 14.1,
+      "t_en": 14.6,
       "en": "you swipe. right keeps an option, left drops it.",
       "he": "עושים סווייפ. ימינה משאיר אפשרות, שמאלה מוריד אותה."
     },
     {
       "t": 21.3,
+      "t_en": 21.8,
       "en": "pick one, mark it ordered, and the list is the same for both of you.",
       "he": "בוחרים אחת, מסמנים שהוזמן, והרשימה זהה אצל שניכם."
     }
