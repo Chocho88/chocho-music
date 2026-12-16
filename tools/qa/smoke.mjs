@@ -7,7 +7,7 @@ for (const [tag, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', { 
   const p = await b.newPage(); await p.setViewport(vp);
   p.on('pageerror', e => bad.push(tag + ' error ' + e.message)); p.on('response', r => { if (r.status() >= 400 && !/favicon\.ico/.test(r.url())) bad.push(tag + ' ' + r.status() + ' ' + r.url()) });
   await p.goto(BASE, { waitUntil: 'networkidle2', timeout: 60000 }); await sleep(1200);
-  t(tag + ': home opens, five words, hidden from search', await p.evaluate(() => document.querySelectorAll('.ix').length === 5 && !!document.querySelector('meta[name=robots][content*=noindex]')));
+  t(tag + ': home opens, five words, ' + (PRE === '/' ? 'open to search' : 'hidden from search'), await p.evaluate(hide => document.querySelectorAll('.ix').length === 5 && !!document.querySelector('meta[name=robots][content*=noindex]') === hide, PRE !== '/'));
   t(tag + ': links stay under the address', await p.evaluate(P => [...document.querySelectorAll('.ix')].every(a => new URL(a.href).pathname.startsWith(P)), PRE));
   await p.evaluate(() => window.__chocho.play(2)); await sleep(5000);
   const a = await p.evaluate(() => ({ t: window.__chocho.audio.currentTime, src: new URL(window.__chocho.audio.src).pathname, g: !!window.__chocho.B[2].g }));

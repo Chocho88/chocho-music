@@ -11,7 +11,11 @@ Music portfolio site ("ChoHog") for chocho.lol. Beats, projects, productions, ph
 - Publish app at /publish.html — token per device (fine-grained PAT, Contents R/W on this repo only)
 - `site/publish.html` — in-browser publish/edit app (token-gated)
 
-## Redesign "quiet with magic" (branch `redesign`, started 2026-12-13 — NOT live, waiting for his OK)
+## Redesign "quiet with magic" (branch `redesign`, started 2026-12-13 — LIVE on chocho.lol since 2026-12-16)
+- **Live 2026-12-16 at his word** ("אני מאשר להעלות את האתר לאתר הרשמי תוך כדי שממשיכים בדיקות ומיטוב"): `redesign` was pushed to `main` (a4e1e37). The old site is kept as the tag `old-site-2026-12-16`; to go back, put that tag's content on `main`.
+- **How it works now:** `main` is chocho.lol. `/new/` stays as the trial address, built from `redesign` and hidden from search. Work goes to `redesign` and /new first; the live site changes only when `redesign` is pushed to `main`, with his yes. His publish app writes to `main`, so fetch and merge `origin/main` before every push.
+- Checked on chocho.lol the same night: smoke 20, newchk 8, round 23, home 20, func 64, demos, adam 22, all passed. Not checked: Safari, a real iPhone, the publish app with the new structure.
+
 Brief and scope: `handoff/SPEC.md`, prototype `handoff/prototype/`. Working copy on this Mac: `~/Desktop/chocho claudet/chocho-music-redesign` (git worktree on `redesign`). `main` and the live site are untouched. **Do not push to `main` or deploy until he approves the screenshots** (this overrides the standing push approval below, for the redesign only). Nothing of the redesign is committed yet.
 
 On trial at https://chocho.lol/new/ (2026-12-14, his choice: "כתובת נסתרת")
