@@ -21,6 +21,8 @@ for d in p t a h; do
     grep -qxF "$line" "$STATE" || echo "$f" >> "$TODO"
   done
 done
+# PAGE=<name>: send the media of one of his own pages (clips/x/<name>/) instead of the pictures
+if [ -n "${PAGE:-}" ]; then : > "$TODO"; find "clips/x/$PAGE" -type f ! -name '.*' | while IFS= read -r f; do grep -qxF "$f $(stat -f '%z %m' "$f")" "$STATE" || echo "$f" >> "$TODO"; done; fi
 N=$(wc -l < "$TODO" | tr -d ' ')
 echo "$N קבצים חדשים או ששונו (מתוך clips/p, clips/t, clips/a)."
 [ "${1:-}" = "--go" ] || { echo "בדיקה בלבד, שום דבר לא עלה. להעלאה אמיתית: bash tools/media/upload-wrangler.sh --go"; exit 0; }
@@ -28,7 +30,7 @@ echo "$N קבצים חדשים או ששונו (מתוך clips/p, clips/t, clips
 
 put() {
   f="$1"
-  case "$f" in *.webp) ct=image/webp ;; *) ct=image/jpeg ;; esac
+  case "$f" in *.webp) ct=image/webp ;; *.mp4) ct=video/mp4 ;; *.mp3) ct=audio/mpeg ;; *.woff2) ct=font/woff2 ;; *) ct=image/jpeg ;; esac
   for try in 1 2 3; do
     if $W r2 object put "$BUCKET/$f" --file "$f" --remote --content-type "$ct" \
          --cache-control "public, max-age=31536000, immutable" >/dev/null 2>&1; then

@@ -27,5 +27,12 @@
     "title_he": "החנוכייה שלנו",
     "section": "adam",
     "access": "link"
+  },
+  {
+    "slug": "adam812",
+    "file": "site/x/adam812.html",
+    "title_en": "adam812",
+    "access": "link",
+    "secret": true
   }
 ]

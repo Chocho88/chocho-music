@@ -184,7 +184,7 @@ for (const d of demos) {
 
 const DATA = {
   prefix: PREFIX, audio: AUDIO || PREFIX, media: MEDIA || PREFIX, hd: json('content/site.json', {}).clips_hd ? 1 : 0, produced: json('content/beats/produced.json', null), beats: tracks, photos, built, adam, projects, about, articles, me: exists('site/me/me.jpg') ? { photo: u('me/me.jpg'), home: u('me/home.webp'), city: u('me/city.jpg') } : null, anime: json('content/home.json', {}).anime || [], opening: json('content/site.json', {}).opening || [],
-  x: Object.fromEntries(pages.filter((p) => p.access !== 'claude').map((p) => [p.slug, p.title_en || p.slug])),
+  x: Object.fromEntries(pages.filter((p) => p.access !== 'claude' && !p.secret).map((p) => [p.slug, p.title_en || p.slug])),
   clips: Object.keys(clipsIndex).length > 0,
 };
 const LINE = json('site/logo/chocho-line.json', { w: 100, h: 50, sw: 3, p: [[0, 25], [100, 25]] });
@@ -262,7 +262,7 @@ for (const p of pages) {
   if (ROUTES.includes(p.slug) || ['ai', 'clips', 'covers', 'fonts', 'publish', 'photos', 'artlist', 'garden', 'notes'].includes(p.slug)) { console.warn('page slug is taken, skipped:', p.slug); continue; }
   if (p.access === 'claude') { if (p.url) write(`${p.slug}/index.html`, redirect(p.url)); continue; }
   if (!p.file || !exists(p.file)) { console.warn('page file missing, skipped:', p.slug); continue; }
-  const html = read(p.file).replace(/(["'(])\/fonts\//g, `$1${PREFIX}fonts/`).replace('<!--SITE-->', () => `<a class="tosite" href="${PREFIX}" aria-label="chocho.lol" hidden><svg viewBox="-16 -16 ${LINE.w + 32} ${LINE.h + 32}" aria-hidden="true"><path d="M${LINE.p.map((q) => q.map((n) => Math.round(n)).join(' ')).join('L')}" fill="none" stroke="currentColor" stroke-width="${LINE.sw * 1.15}" stroke-linecap="round" stroke-linejoin="round"/></svg></a><script>if(self===top)document.querySelector('.tosite').hidden=false</script>`)
+  const html = read(p.file).replaceAll('{{MEDIA}}', process.env.X_MEDIA || MEDIA || PREFIX).replace(/(["'(])\/fonts\//g, `$1${PREFIX}fonts/`).replace('<!--SITE-->', () => `<a class="tosite" href="${PREFIX}" aria-label="chocho.lol" hidden><svg viewBox="-16 -16 ${LINE.w + 32} ${LINE.h + 32}" aria-hidden="true"><path d="M${LINE.p.map((q) => q.map((n) => Math.round(n)).join(' ')).join('L')}" fill="none" stroke="currentColor" stroke-width="${LINE.sw * 1.15}" stroke-linecap="round" stroke-linejoin="round"/></svg></a><script>if(self===top)document.querySelector('.tosite').hidden=false</script>`)
     .replace('</head>', () => (p.access === 'public' ? og({ title: p.title_en || p.slug, desc: p.desc_en || '', img: p.img ? u(p.img) : ME_IMG, route: p.slug }) + '\n' : '') + '</head>');   // his pages load the site's fonts from /fonts/: follow the path prefix
   if (p.access === 'password') {
     if (!PASSWORDS[p.slug]) { console.warn('no password given for', p.slug, '- not built'); continue; }
@@ -279,7 +279,7 @@ if (exists('covers')) fs.cpSync('covers', path.join(OUT, 'covers'), { recursive:
 if (exists('content/photos/img')) fs.cpSync('content/photos/img', path.join(OUT, 'photos/img'), { recursive: true });
 if (exists('content/projects/img')) fs.cpSync('content/projects/img', path.join(OUT, 'projects/img'), { recursive: true });
 for (const d of demos) for (const f of ['demo.mp4', 'poster.jpg', 'peek-1.jpg', 'peek-2.jpg', 'peek-3.jpg', 'peek-4.jpg'].flatMap((f) => [f, EN(f)])) if (exists(`content/demos/${d.dir}/${f}`)) { fs.mkdirSync(path.join(OUT, 'demos', d.slug), { recursive: true }); fs.copyFileSync(`content/demos/${d.dir}/${f}`, path.join(OUT, 'demos', d.slug, f)); }
-if (exists('clips')) fs.cpSync('clips', path.join(OUT, 'clips'), { recursive: true, filter: (src) => !(MEDIA && /clips\/(p|t|a|h)(\/|$)/.test(src.replace(/\\/g, '/'))) });
+if (exists('clips')) fs.cpSync('clips', path.join(OUT, 'clips'), { recursive: true, filter: (src) => !(MEDIA && /clips\/(p|t|a|h|x)(\/|$)/.test(src.replace(/\\/g, '/'))) });
 for (const f of fs.readdirSync('.')) {
   if (/\.(mp3|m4a|png|jpe?g|webp)$/i.test(f) && !(AUDIO && /\.(mp3|m4a)$/i.test(f))) fs.copyFileSync(f, path.join(OUT, f));
 }

@@ -3,7 +3,7 @@
 // Answers are kept in Cloudflare's edge cache, so a repeat request does not reach R2.
 // The files never change under the same name, so they are cached for a year ("immutable").
 
-const OK = /^clips\/(p|t)\/[A-Za-z0-9_-]+\.jpg$|^clips\/[ah]\/[A-Za-z0-9_-]+\.webp$/;
+const OK = /^clips\/(p|t)\/[A-Za-z0-9_-]+\.jpg$|^clips\/[ah]\/[A-Za-z0-9_-]+\.webp$|^clips\/x\/[a-z0-9-]+\/(?:[am]\/)?[A-Za-z0-9_-]+\.(?:jpg|mp4|mp3|woff2)$/;      // clips/x/<page>/: the media of one of his own pages
 const CACHE = 'public, max-age=31536000, immutable';
 
 export default {
