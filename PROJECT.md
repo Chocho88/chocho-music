@@ -121,6 +121,14 @@ Photo batches (2026-12-14)
 - State: photos page 1,049 (63 published + 986 selected), 1,131 photo files and 1,203 anime clips in use. A second batch (Fuji / iPhone picks, about 800) needs another album from him.
 - All 112 files in BeatLife's `data/anime/sequences/` were rewritten on 2026-12-14 at 14:50 by another session (not the photo session; probably the anime one). Moods are the same, 137 clips are new; looked at them, same retro style.
 
+Tasks for later (2026-12-16, his words: "1,2,3 תרשום כמשימות להמשך"), from the Impeccable critique (22/36, `.impeccable/critique/`), all three before launch:
+1. **A shared beat link opens half-ready** (autoplay blocked, the usual first visit): `#xyPp` has no icon, a tap on the picture does not start the beat, the first-visit hint runs out and is stored as seen before anything plays, pictures keep downloading with nothing playing (8.8 MB in 30 s). Fix: icon from the start, first tap on the picture plays, hint starts with the first real `play`, only the first pictures until then.
+2. **The list of beats can hardly be found**: no link to it on Music & sound; the only door is the turning name on the floating player (his, keep it). Add a Beats / ביטים row at the top of Music & sound.
+3. **No swipe between photos on a phone**: `.lb` has no touch handler, the arrows sit on the photo. Swipe sideways, swipe down closes, arrows off the photo.
+Also found, not decided: filters that lead to an empty page; Things and Music & sound on a computer are poorer than their preview.
+
+Weight, measured 2026-12-16 on /new (phone size, processor slowed 4 times; `perf.mjs`): home 5.1 MB in the first 3 s (2.2 MB pictures of the things, 1.5 MB anime, 1.4 MB photos); player 11.3 MB in 28 s; photos 1.2 MB but the processor is 71% busy at rest; app.js 113 KB (40 KB on the wire), 44% of it used on home; 60 frames a second everywhere. The player asks the picture server for about 3 files a second; the free Worker plan stops at 100,000 requests a day, so about 9 hours of watching a day by all visitors together. He wants the site fast, light, no loss of quality, and the code clean and efficient (2026-12-16).
+
 Open, waiting for him
 - **The live list is his checklist page "מה נשאר עד ההשקה": https://claude.ai/artifact/6CtCQdVwWqzkU5USdfr8dS** (private to him, made by the content session on 2026-12-14, slug `2a266d04-271d-455d-9141-78f85ea2ae85`). Tasks with checkboxes and links; his ticks are saved in the artifact's database (`checks/<task id>`, readable with `db_list`; it works, he used it). The page's source is not in this repo; change it with `edit_version` and keep the task ids. When something below is decided, update both.
 - His round of answers, 2026-12-14 evening (to the content session; his words are quoted in `handoff/COPY-PROPOSAL.md` and in the messages the content session sent on):
