@@ -10,8 +10,8 @@
   --ease:cubic-bezier(.2,.8,.2,1);--ga:15%;--logo-ex:#1d1c19;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--ink:#f6f5f0;--muted:#807d76;--line:#1d1d1c;--hover:#141413;--accent:#6fe3a8;--frame:#f6f4ee;--ring:rgba(255,255,255,.17);--lift:0 1px 2px rgba(0,0,0,.5),0 18px 44px -12px rgba(0,0,0,.9);--veil:rgba(0,0,0,.94);--glass:rgba(20,20,19,.78);--ga:34%;--logo-ex:#4d4a45;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#000000;--ink:#f6f5f0;--muted:#807d76;--line:#1d1d1c;--hover:#141413;--accent:#6fe3a8;--frame:#f6f4ee;--ring:rgba(255,255,255,.17);--lift:0 1px 2px rgba(0,0,0,.5),0 18px 44px -12px rgba(0,0,0,.9);--veil:rgba(0,0,0,.94);--glass:rgba(20,20,19,.78);--ga:34%;--logo-ex:#4d4a45;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--ink:#f6f5f0;--muted:#807d76;--line:#1d1d1c;--hover:#141413;--accent:#1f8a57;--shine:linear-gradient(105deg,#1f8a57 41%,#7fb99c 47%,#eef5f1 50%,#7fb99c 53%,#1f8a57 59%);--frame:#f6f4ee;--ring:rgba(255,255,255,.17);--lift:0 1px 2px rgba(0,0,0,.5),0 18px 44px -12px rgba(0,0,0,.9);--veil:rgba(0,0,0,.94);--glass:rgba(20,20,19,.78);--ga:34%;--logo-ex:#4d4a45;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000000;--ink:#f6f5f0;--muted:#807d76;--line:#1d1d1c;--hover:#141413;--accent:#1f8a57;--shine:linear-gradient(105deg,#1f8a57 41%,#7fb99c 47%,#eef5f1 50%,#7fb99c 53%,#1f8a57 59%);--frame:#f6f4ee;--ring:rgba(255,255,255,.17);--lift:0 1px 2px rgba(0,0,0,.5),0 18px 44px -12px rgba(0,0,0,.9);--veil:rgba(0,0,0,.94);--glass:rgba(20,20,19,.78);--ga:34%;--logo-ex:#4d4a45;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
 html{overflow-x:clip}
@@ -40,6 +40,11 @@ html.hascur,html.hascur *{cursor:none!important}
 .wd{display:inline-block;white-space:nowrap}
 .ch{display:inline-block;font-weight:100;animation:rise 1s var(--ease) backwards;animation-delay:calc(var(--d)*1ms)}
 @keyframes rise{from{opacity:0;filter:blur(12px);transform:translateY(.3em)}}
+
+/* night: what is chosen or playing is dark green, and a silver light passes over it on the first beat of every bar (glint in app.js moves --gx).
+   The names of the beats get it letter by letter from there: their letters are separate boxes, a gradient cannot run through them. */
+.gl-t{background:var(--shine) var(--gx,100%) 0/300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-decoration-color:var(--accent)}
+.li.gl-l::after,.kw.gl-l::after{background:var(--shine) var(--gx,100%) 0/300% 100%}
 
 /* home */
 .glow{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .7s,--t .7s;background:radial-gradient(min(620px,70vw) circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--t) var(--ga),transparent),transparent 72%)}
@@ -257,7 +262,7 @@ html.hascur,html.hascur *{cursor:none!important}
 .moon::before{content:"";position:absolute;inset:5px;border-radius:50%;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.28);transition:background .2s,scale .3s var(--ease)}
 .moon svg{position:relative;width:15px;height:15px}
 .moon:hover::before{background:#262624}.moon:active::before{scale:.88}
-.mini :focus-visible{outline-color:#6fe3a8;outline-offset:-2px;border-radius:50%}
+.mini :focus-visible{outline-color:#f6f5f0;outline-offset:-2px;border-radius:50%}
 /* before anything was played the doorway is shut: only the play button */
 .mini:not(.show) .mini-pic,.mini:not(.show) .pt,.mini:not(.show) #plNext{display:none}
 .mini:not(.show) .moon::before{background:none;box-shadow:none}

@@ -28,7 +28,7 @@ Success (confirmed 2026-12-14): the visitor enjoys it and stays. There is no bus
 
 ## Operating Context
 
-- One home page: his line logo, one sentence, and the index words: Player, Things I built, Photos, Sound projects, About. Pointing at a word (or a first tap) shows what is inside it; a click opens its page.
+- One home page: his line logo, one sentence, and the index words: Player / נגן, Things / דברים, Photos / תמונות, Music & sound / מוזיקה וסאונד, About / מי אני (names confirmed 2026-12-14). Pointing at a word (or a first tap) shows what is inside it; a click opens its page.
 - Player: a full screen pad, anime clips on the left half, his photos on the right half, cut speed by height; a dial under the picture to pick a beat and see its progress. Fed by BeatLife (his local "videos from life" engine). A small floating window carries the player to every other page.
 - Content is his and comes from files: `content/` (beats, photos, built projects, sound projects, about, pages registry) and `clips/` (exported from BeatLife). He publishes from his phone with the publish app at `/publish/`.
 - His Claude artifacts can live under `chocho.lol/<slug>/` with four access levels (public, link, password, claude).
@@ -44,14 +44,16 @@ Confirmed:
 - No copy he did not write. Texts are his, or drafted for him and approved by him before they go in.
 - No text is ever drawn on top of a photo.
 - Baby pages (Adam) are never public unless he says so.
-- GitHub Pages limit: the built site must stay under 1 GB (about 820 MB on 2026-12-14).
+- GitHub Pages limit: the built site must stay under 1 GB (589 MB with the audio on 2026-12-16). Photos and anime clips live on Cloudflare R2 behind a Worker (`media_base` in `content/site.json`), not in git or the build.
+- Private pages are reachable only by their link and never appear in a menu or list: hello world lives at `chocho.lol/adam812` (his decision, 2026-12-16).
 
-Undecided (open with him):
-- Whether "Adam" appears on the home page.
-- Publishing his personal photos and the anime clips (other people's films) on the public site.
-- The shorter texts in `handoff/COPY-PROPOSAL.md`; the About text still says he is about to move to New York, and he has moved.
-- Which of his Claude artifacts join "Things I built" (proposal being prepared in `handoff/built-candidates/`).
-- Where the larger photo set (about 1,700 more) is hosted, since it does not fit GitHub Pages at the current size.
+Decided since 2026-12-14 (were open):
+- "Adam" does not appear on the home page; the hanukkiah stays as it is.
+- His photos (2,488 on the wall, 2026-12-16) and the anime clips are published. He went over the wall and took nothing off.
+- About is his own new text (2026-12-15). Things: KooK, BeatLife, Yotam Olmer, TLV-MON, surrounded by idiots, and private tools shown as short demo videos on invented data.
+- Bigger photo set hosted on Cloudflare R2.
+
+Still open with him: going live (merge to `main`), his own iPhone check. The launch list is `~/Desktop/chocho claudet/LAUNCH-CHECKLIST.md`.
 
 ## Brand Commitments
 
@@ -65,10 +67,10 @@ Undecided (open with him):
 ## Evidence on Hand
 
 - Beats: `content/beats/beats.json` (112 tracks; audio in the repo root, a few covers in `covers/`).
-- Songs he produced for other artists: `content/beats/produced.json` (Spotify playlist and 13 tracks by three artists). Not shown on the new site yet.
+- Songs he produced for other artists: `content/beats/produced.json` (Spotify playlist and 13 tracks by three artists). Shown on the Music & sound page.
 - Sound projects: six write-ups in `content/projects/` (each with a video) and the Artlist page in `content/pages/artlist.md`. On the new site the six open their video directly; their texts are not shown.
-- Things he built: KooK, Yotam Olmer, TLV-MON (`content/ai/ai.json`), kept by his choice on 2026-12-14.
-- Photos: 63 published (`content/photos/`) and 364 selected from BeatLife (`clips/gallery.json`).
+- Things he built: KooK, Yotam Olmer, TLV-MON (`content/ai/ai.json`), BeatLife and the other demos (`content/demos/<slug>/`, Hebrew and English takes).
+- Photos: 63 published (`content/photos/`) and 2,425 selected from BeatLife (`clips/gallery.json`, 2026-12-16).
 - About text in both languages: `content/pages/about.md`.
 - No testimonials, press, client list or numbers exist. Do not invent any.
 

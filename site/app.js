@@ -401,6 +401,29 @@ addEventListener('pointermove', e => {
 const rest = e => { if (e.pointerType !== 'mouse') { pact = false; wake() } };
 addEventListener('pointerup', rest); addEventListener('pointercancel', rest);
 document.documentElement.addEventListener('mouseleave', () => { pact = false; curEl.classList.remove('show'); wake() });
+// night only: a silver light passes over everything that is chosen or playing. With music: once a bar, starting on its first beat. In silence: every few seconds.
+const night = matchMedia('(prefers-color-scheme:dark)'), GL = { el: [], ch: [], row: null, n: 0, p: -1 };
+function glintAt(t) {
+  const G = cur >= 0 && !audio.paused && B[cur].g;
+  if (G) { const b = beatPos(audio.currentTime, G.g) - G.q0, k = ((b % 4) + 4) % 4 / 1.7; return k < 1 ? k : 1 }
+  const k = t % 5600 / 1300; return k < 1 ? k : 1
+}
+const glDrop = e => { e.classList.remove('gl-t', 'gl-l'); e.style.removeProperty('--gx') };
+function glintOff() { GL.el.forEach(glDrop); for (const c of GL.ch) c.style.color = ''; GL.el = []; GL.ch = []; GL.row = null; GL.p = -1 }
+function glint(t) {
+  if (calm) return; if (!night.matches) { if (GL.el.length) glintOff(); return }
+  const row = $('.li.on');
+  if (row !== GL.row || GL.n++ % 20 === 0) {      // who wears it now
+    const txt = $$('.tg.on,.pset:not([hidden]) span'), ln = $$('a.kw'); if (row) ln.push(row); const all = txt.concat(ln);
+    for (const e of GL.el) if (!all.includes(e)) glDrop(e);
+    for (const e of txt) e.classList.add('gl-t'); for (const e of ln) e.classList.add('gl-l'); GL.el = all; GL.p = -1;
+    if (row !== GL.row || (row && GL.ch[0] && !GL.ch[0].isConnected)) { for (const c of GL.ch) c.style.color = ''; GL.ch = row ? $$('.ch', row) : []; GL.row = row }
+  }
+  if (!GL.el.length) return; const k = glintAt(t); if (k === GL.p) return; GL.p = k;
+  const e = k * k * (3 - 2 * k), x = (lang === 'he' ? 100 * e : 100 - 100 * e).toFixed(1) + '%', at = -.3 + 1.6 * e, n = Math.max(1, GL.ch.length - 1);
+  for (const q of GL.el) q.style.setProperty('--gx', x);
+  GL.ch.forEach((c, i) => { const d = (i / n - at) / .16, m = k === 1 ? 0 : Math.exp(-d * d); c.style.color = m < .02 ? '' : `rgb(${31 + 207 * m | 0},${138 + 107 * m | 0},${87 + 154 * m | 0})` })
+}
 function frame(t) {
   requestAnimationFrame(frame); if (document.hidden) return;
   const now = t / 1000, rtl = lang === 'he', W = innerWidth, H = innerHeight;
@@ -411,7 +434,7 @@ function frame(t) {
   }
   if (XY.on) { xyFrame(t); return }
   miniFrame(t); if (!openId && !vw) stageFrame(t);
-  if (vw) return;
+  if (vw) return; glint(t);
   if (!mark.classList.contains('cho') && (!calm || fc < 2)) drawLine(t);
   buf.unshift(beatPulse); buf.pop();
   if (!calm && !pact && !beatPulse && !openId && t - started > 2800 && now - rip > 7.5) rip = now;
@@ -1036,7 +1059,8 @@ function miniDisc(now) {
     if (o > .6 && cur >= 0) { x.save(); x.globalAlpha = (o - .6) * 2.5; miniRing(x, MP.r + MP.band * .5, B[cur].t); x.restore() }
   }
   x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,255,255,.3)'; rim(R, 0, Math.PI * 2); x.closePath(); x.stroke();
-  if (cur >= 0) { const pr = Math.min(1, audio.currentTime / (audio.duration || B[cur].d || 1)); if (pr > .002) { x.lineWidth = 2.4; x.strokeStyle = '#6fe3a8'; rim(R, -Math.PI / 2, -Math.PI / 2 + pr * Math.PI * 2); x.stroke() } }
+  if (cur >= 0) { const pr = Math.min(1, audio.currentTime / (audio.duration || B[cur].d || 1)); if (pr > .002) { x.lineWidth = 2.4; x.strokeStyle = '#1f8a57'; rim(R, -Math.PI / 2, -Math.PI / 2 + pr * Math.PI * 2); x.stroke();
+    const g = playing && !calm ? glintAt(now) : 1; if (g > 0 && g < 1) { const c = -Math.PI / 2 + g * pr * Math.PI * 2, w = Math.min(.34, pr * 2); x.globalAlpha = Math.sin(g * Math.PI); x.strokeStyle = '#eef5f1'; rim(R, Math.max(-Math.PI / 2, c - w), Math.min(-Math.PI / 2 + pr * Math.PI * 2, c + w)); x.stroke(); x.globalAlpha = 1 } } }
 }
 function miniFrame(now) {
   if (vw) return; if (!MP.tuck || MP.o < 1) miniDisc(now); else if (MP.dirty || !audio.paused) miniDisc(now);
