@@ -30,7 +30,7 @@ enjoy :)
 
 Say hi: [chochizzle8@gmail.com](mailto:chochizzle8@gmail.com)
 
-[LinkedIn](https://www.linkedin.com/in/chocho-bocho) · [Spotify](https://open.spotify.com/artist/2o944tMOTmQLyzm60Omlpp) · [Instagram](https://www.instagram.com/chocho_olmer/) · [TikTok](https://www.tiktok.com/@chochoolmer) · [YouTube](https://www.youtube.com/user/chochizzle80)
+[LinkedIn](https://www.linkedin.com/in/chocho-olmer/) · [Spotify](https://open.spotify.com/artist/2o944tMOTmQLyzm60Omlpp) · [Instagram](https://www.instagram.com/chocho_ol/) · [TikTok](https://www.tiktok.com/@chochoolmer) · [X](https://x.com/Chocholmer) · [Facebook](https://www.facebook.com/chochoo1) · [YouTube](https://www.youtube.com/user/chochizzle80)
 
 <!--he-->
 
@@ -58,4 +58,4 @@ Say hi: [chochizzle8@gmail.com](mailto:chochizzle8@gmail.com)
 
 תגידו שלום: [chochizzle8@gmail.com](mailto:chochizzle8@gmail.com)
 
-[לינקדאין](https://www.linkedin.com/in/chocho-bocho) · [ספוטיפיי](https://open.spotify.com/artist/2o944tMOTmQLyzm60Omlpp) · [אינסטגרם](https://www.instagram.com/chocho_olmer/) · [טיקטוק](https://www.tiktok.com/@chochoolmer) · [יוטיוב](https://www.youtube.com/user/chochizzle80)
+[לינקדאין](https://www.linkedin.com/in/chocho-olmer/) · [ספוטיפיי](https://open.spotify.com/artist/2o944tMOTmQLyzm60Omlpp) · [אינסטגרם](https://www.instagram.com/chocho_ol/) · [טיקטוק](https://www.tiktok.com/@chochoolmer) · [X](https://x.com/Chocholmer) · [פייסבוק](https://www.facebook.com/chochoo1) · [יוטיוב](https://www.youtube.com/user/chochizzle80)

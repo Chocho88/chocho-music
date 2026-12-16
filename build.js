@@ -209,11 +209,14 @@ const inline = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 // what a shared link shows: title, line, picture. The address is absolute, on the site's own domain (CNAME) and under the path prefix.
 const HOST = 'https://' + (exists('CNAME') ? read('CNAME').trim() : 'chocho.lol');
 const abs = (p) => (/^https?:/.test(p) ? p : HOST + p);
-const og = ({ title, desc, img, route }) => [['og:type', 'website'], ['og:site_name', 'Chocho'], ['og:title', title], ['og:description', desc], ['og:url', HOST + u(route ? route + '/' : '')], ['og:image', abs(img)]].filter((x) => x[1]).map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).concat('<meta name="twitter:card" content="summary_large_image">').join('\n');
+const og = ({ title, desc, img, route }) => [['og:type', 'website'], ['og:site_name', 'Chocho'], ['og:title', title], ['og:description', desc], ['og:url', HOST + u(route ? route + '/' : '')], ['og:image', abs(img)], ...(img.includes('/share/') || img.startsWith('share/') ? [['og:image:width', '1200'], ['og:image:height', '630']] : [])].filter((x) => x[1]).map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).concat('<meta name="twitter:card" content="summary_large_image">').join('\n');
 const SITE_DESC = json('content/site.json', {}).description || '', ME_IMG = exists('site/me/me.jpg') ? u('me/me.jpg') : '';
 const demoOf = Object.fromEntries(demos.map((d) => [d.slug, d]));
 const rowImg = (list, f) => ((list.find(f) || {}).img || '').replace(/\.webp$/, '.jpg');
-function share(r) {
+// the cards a link shows (site/share, 1200 x 630): one for every beat, by its id, and one for every page, _<page>.jpg
+const card = (name) => (exists(`site/share/${name}.jpg`) ? u(`share/${encodeURIComponent(name)}.jpg`) : '');
+function share(r) { const s = shareOf(r), own = card('_' + (r || 'home')); return own ? { ...s, img: own } : s; }
+function shareOf(r) {
   if (demoOf[r]) return { desc: demoOf[r].line_en || SITE_DESC, img: articles[r].demo.poster_en || articles[r].demo.poster || ME_IMG };
   if (r === 'about' || r === '') return { desc: about.en[0] || SITE_DESC, img: ME_IMG };
   if (r === 'photos') { const b = photos.filter((p) => MEDIA && /^clips/.test(p.u) && p.w > p.h).sort((a, z) => (z.r || 0) - (a.r || 0))[0]; return { desc: SITE_DESC, img: b ? MEDIA + b.u : ME_IMG }; }
@@ -226,15 +229,15 @@ const DATA_JS = `window.D=${inline(DATA)};window.LINE=${inline(LINE)};`;
 const stamp = crypto.createHash('sha1').update(read('site/app.js') + read('site/style.css') + DATA_JS).digest('hex').slice(0, 8);
 write('data.js', DATA_JS);
 const D_ME_PRELOAD = exists('site/me/home.webp') ? `<link rel="preload" as="image" href="${u('me/home.webp')}" fetchpriority="high">` : '';
-for (const r of ROUTES) {
-  const title = r ? `${articles[r]?.en || TITLES[r]} - Chocho` : 'Chocho';
-  write(r ? `${r}/index.html` : 'index.html', template
+const page = (r, title, s, at = r) => write(at ? `${at}/index.html` : 'index.html', template
     .replaceAll('{{PREFIX}}', PREFIX).replaceAll('{{V}}', stamp).replace('{{ROBOTS}}', NOINDEX ? '<meta name="robots" content="noindex, nofollow">' : '')
-    .replace('{{OG}}', () => (r === '' && D_ME_PRELOAD ? D_ME_PRELOAD + '\n' : '') + og({ title, route: r, ...share(r) }))
+    .replace('{{OG}}', () => (r === '' && D_ME_PRELOAD ? D_ME_PRELOAD + '\n' : '') + og({ title, route: at.split('/').map(encodeURIComponent).join('/'), ...s }))
     .replace('{{TITLE}}', esc(title)).replace('{{ROUTE}}', r)
-    .replace('{{DESC}}', () => esc(share(r).desc))
+    .replace('{{DESC}}', () => esc(s.desc))
     .replace('/*CHO*/', () => CHO));
-}
+for (const r of ROUTES) page(r, r ? `${articles[r]?.en || TITLES[r]} - Chocho` : 'Chocho', share(r));
+// every beat has its own address, /player/<id>/: the same player, with the name and the card of that beat for whoever gets the link
+for (const t of tracks) page('player', `${t.t} - Chocho`, { ...share('player'), img: card(t.id) || share('player').img }, `player/${t.id}`);
 write('404.html', template
   .replaceAll('{{PREFIX}}', PREFIX).replaceAll('{{V}}', stamp).replace('{{ROBOTS}}', NOINDEX ? '<meta name="robots" content="noindex, nofollow">' : '').replace('{{OG}}', '').replace('{{TITLE}}', 'Chocho').replace('{{ROUTE}}', '').replace('{{DESC}}', '')
   .replace('/*CHO*/', () => CHO));
@@ -285,6 +288,7 @@ for (const p of pages) {
 /* ---------- static assets + media ---------- */
 fs.cpSync('site/fonts', path.join(OUT, 'fonts'), { recursive: true });
 if (exists('site/brand')) fs.cpSync('site/brand', path.join(OUT, 'brand'), { recursive: true });
+if (exists('site/share')) fs.cpSync('site/share', path.join(OUT, 'share'), { recursive: true });
 if (exists('site/me')) fs.cpSync('site/me', path.join(OUT, 'me'), { recursive: true });
 for (const f of ['style.css', 'app.js', 'publish.css', 'favicon.svg']) if (exists(`site/${f}`)) fs.copyFileSync(`site/${f}`, path.join(OUT, f));
 if (exists('covers')) fs.cpSync('covers', path.join(OUT, 'covers'), { recursive: true });

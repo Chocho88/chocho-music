@@ -137,7 +137,10 @@ Also found, not decided: filters that lead to an empty page; Things and Music & 
 - The photo viewer follows the finger: three photos side by side, a spring, a flick is enough, pull down closes; no arrows on touch screens. Nothing behind the photo can be reached while it is open. This is task 3 above.
 - Home on a phone: the stage is as tall as the whole glass (`100lvh`), so he stands behind Safari's bar instead of above a black strip. `ST.B` = the part behind the bar; words and buttons stay above it. Seen only with a pretend bar: needs his iPhone.
 - `tools/qa/touch.mjs` (39 checks).
-- The share image is being chosen with him in the launch hub.
+- **Links that travel** (his yes: "כרטיסי השיתוף עם כתובת לכל ביט... שהכל יעלה לאתר הרשמי"): `site/share/` holds a 1200 x 630 card for every beat (by its id) and every page (`_home.jpg`, `_photos.jpg`...), made in the launch hub (its `_gen.mjs` stays there). Every beat has its own address, `/player/<id>/` (`page()` in `build.js`), which the link button hands out; `/player/#<id>` still works. A new beat needs a card, or it shows the player's.
+- The links in About are his list: linkedin chocho-olmer, instagram chocho_ol, TikTok, X, Facebook, Spotify, YouTube.
+- Tasks 1 and 2 below are done with it: a beat link opens ready when the browser holds the sound back (icon, a touch on the picture starts it, the four words wait for the first sound), and Beats / ביטים stands first under Music & sound.
+- `tools/qa/share.mjs` (19 checks).
 
 **Made lighter 2026-12-16 ("חשוב לי שהאתר ירוץ חלק ובזריזות ולא יהיה כבד, מבלי להתפשר על איכות"), at his "כן, חיברתי מטען"** (3,025 new files in the bucket, `clips/m`, 250 MB, every one checked):
 - The data is one shared file (`data.js`, 48 KB on the wire), the photos of the wall written short; a page is 12 KB instead of 465. `shortPhotos` in `build.js`, opened again at the top of `app.js`.

@@ -46,10 +46,12 @@ const pageOf = id => SEC[id] && id !== 'player' ? SEC[id] : ART[id] || (id === '
 // a demo with an English take: its pictures follow the language too
 const inEn = r => lang === 'en' && r.img_en ? { ...r, img: r.img_en, imgs: r.imgs_en } : r;
 const pageRows = list => list.map(inEn).map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? u(r.x + '/') : r.url, ext: r.ext, x: r.x, art: r.art, ar: r.ar, img: r.img, imgs: r.imgs, peek: r.imgs && r.imgs.length ? r.imgs[0] : r.img, peeks: r.imgs && r.imgs.length > 1 ? r.imgs : null }));
+// the list of the beats stands first under Music & sound; its pictures are the covers he has
+const covers = B.filter(b => b.c).map(b => u(b.c)), beatsRow = { en: 'Beats', he: 'ביטים', href: u('music/'), art: 'music', ar: 1, img: covers[0], imgs: covers, peek: covers[0], peeks: covers };
 const ROWS = {
   music: full => (full ? B : B.slice(0, 10)).map((b, i) => ({ t: b.t, m: [b.y, fmt(b.d)].filter(Boolean).join(' · '), beat: i, peek: b.c ? u(b.c) : null })),
   built: () => pageRows(D.built), adam: () => pageRows(D.adam),
-  projects: full => pageRows(D.projects).concat(!full && D.produced ? [{ en: 'Productions', he: 'הפקות', href: u('projects/'), art: 'projects' }] : [])
+  projects: full => [beatsRow].concat(pageRows(D.projects), !full && D.produced ? [{ en: 'Productions', he: 'הפקות', href: u('projects/'), art: 'projects' }] : [])
 };
 function rows(id, full) {
   return '<div class="rows">' + ROWS[id](full).map((r, i) => {
@@ -309,7 +311,7 @@ $('#lang').onclick = () => { lang = lang === 'he' ? 'en' : 'he'; try { localStor
 /* ---------- audio ---------- */
 const audio = new Audio(); audio.preload = 'none'; let cur = -1, beatPulse = 0;
 const player = $('#player'), plPlay = $('#plPlay'), xyPp = $('#xyPp');
-plPlay.innerHTML = $('#xyGo').innerHTML = I.play; $('#plNext').innerHTML = I.next;
+plPlay.innerHTML = xyPp.innerHTML = $('#xyGo').innerHTML = I.play; $('#plNext').innerHTML = I.next;
 function markBeat() { $$('.li[data-beat]').forEach(r => { const on = +r.dataset.beat === cur; r.classList.toggle('on', on); if (!on) r.style.removeProperty('--pr') }) }
 // the beat's own file from BeatLife: the grid on its real drum hits, loudness, the photo order and the anime deck
 function gridOf(i) {
@@ -336,6 +338,7 @@ function sync() {
   const p = !audio.paused, l = p ? 'Pause' : 'Play';
   [plPlay, xyPp].forEach(b => { b.innerHTML = p ? I.pause : I.play; name(b, l) }); clearTimeout(XY.goT); if (!p && XY.on) XY.goT = setTimeout(() => { if (XY.on && audio.paused) $('#xyGo').hidden = false }, 260); if (p) { $('#xyGo').hidden = true; loop() } else beatPulse = 0
 }
+let heard = false; audio.addEventListener('playing', () => { heard = true; if (XY.on) hintOn() });      // the four words of the first visit wait for the first sound
 audio.addEventListener('play', sync); audio.addEventListener('pause', sync);
 audio.addEventListener('ended', () => play(nextI()));
 audio.addEventListener('error', () => { if (cur >= 0 && !audio.paused) play(nextI()) });
@@ -952,22 +955,24 @@ dial.addEventListener('wheel', e => {
   clearTimeout(DL.wt); DL.wt = setTimeout(dTune, 240)
 }, { passive: false });
 dial.addEventListener('pointerenter', e => { if (e.pointerType !== 'mouse' || !trail.length) return; const now = performance.now(); let old = trail[0]; for (const p of trail) if (now - p[0] >= 320) old = p; XY.x = old[1]; XY.y = old[2] });
+const beatOf = () => { const p = location.pathname.slice(PRE.length).split('/'); return p[0] === 'player' && p[1] ? decodeURIComponent(p[1]) : '' };      // /player/<id>/ is the address of one beat (/player/#<id> from before still works)
 function xyOpen() {
   if (XY.on) return; XY.on = true; player.inert = true; if (!XY.keep) setPhotos(null); XY.keep = false; xy.hidden = false; home.inert = true; document.body.classList.add('xyon'); peekOff(); if (focusId === 'player' && ST.ready) origin = [ST.px, ST.py]; reveal(xy); xySize(); XY.t0 = performance.now(); XY.phKey = XY.anKey = null;
-  const want = decodeURIComponent(location.hash.slice(1)), wi = want ? B.findIndex(b => b.id === want) : -1;
+  const want = (decodeURIComponent(location.hash.slice(1)) || beatOf()).normalize('NFC'), wi = want ? B.findIndex(b => b.id.normalize('NFC') === want) : -1;
   if (wi >= 0) play(wi); else if (audio.paused) play(cur < 0 ? nextI() : cur);
-  setTimeout(() => { if (XY.on && audio.paused) $('#xyGo').hidden = false }, 600); hintOn();
+  setTimeout(() => { if (XY.on && audio.paused) $('#xyGo').hidden = false }, 600); if (heard) hintOn();
   focusOn($('#xyBack'));
 }
 function xyClose() { if (!XY.on) return; XY.on = false; player.inert = false; home.inert = false; document.body.classList.remove('xyon'); XY.phShown = ''; XY.anF = -1; act(); conceal(xy, 'player', () => { if (!XY.on) { xy.hidden = true; xy.style.clipPath = '' } }) }
 $('#xyBack').onclick = () => up('');
+xy.addEventListener('click', e => { if (!heard && audio.paused && !e.target.closest('button,.dial')) toggle() });      // until the first sound, a touch anywhere on the picture starts the beat
 // the first time in the player: four words at the edges say what the edges do. Gone after a few seconds or at the first real move
 const hint = $('#xyHint'); let hintT = 0, hintM = 0;
 function hintOn() { let seen = 0; try { seen = +localStorage.getItem('hint') || 0 } catch (e) { } if (seen) return; hint.hidden = false; hintM = 0; clearTimeout(hintT); hintT = setTimeout(() => hintOff(true), 6500); try { localStorage.setItem('hint', 1) } catch (e) { } }
 function hintOff(now) { if (hint.hidden || !now && ++hintM < 14) return; clearTimeout(hintT); hint.classList.add('out'); setTimeout(() => { hint.hidden = true; hint.classList.remove('out') }, 500) }
 // a link to the beat that plays now: the phone's own share sheet, or a copy
 $('#xyLink').innerHTML = I.link; $('#xyLink').onclick = async () => {
-  if (cur < 0) return; const b = $('#xyLink'), url = location.origin + u('player/') + '#' + encodeURIComponent(B[cur].id);
+  if (cur < 0) return; const b = $('#xyLink'), url = location.origin + u('player/') + encodeURIComponent(B[cur].id) + '/';
   if (small && navigator.share) { try { await navigator.share({ title: B[cur].t, url }); return } catch (e) { if (e.name === 'AbortError') return } }
   try { await navigator.clipboard.writeText(url); b.innerHTML = I.ok; b.setAttribute('aria-label', al('Copied')); setTimeout(() => { b.innerHTML = I.link; name(b, 'Copy a link to this beat') }, 1500) } catch (e) { }
 };

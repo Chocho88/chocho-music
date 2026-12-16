@@ -21,7 +21,7 @@ const S=await E(p,()=>{const c=window.__chocho;return{path:location.pathname,n:c
 await p.click('#xySet');await sleep(900);T('and lets them go',await E(p,()=>!window.__chocho.XY.set&&document.querySelector('#xySet').hidden));
 await p.click('#xyPp');await sleep(700);T('pause in the player, the big play comes back',await E(p,()=>window.__chocho.audio.paused&&!document.querySelector('#xyGo').hidden));await p.click('#xyGo');await sleep(700);T('and plays again',await E(p,()=>!window.__chocho.audio.paused&&document.querySelector('#xyGo').hidden));
 T('the floating player is out of the way',await E(p,()=>document.querySelector('#player').inert));
-await E(p,()=>{navigator.clipboard.writeText=async t=>{window.__cl=t}});await p.click('#xyLink');await sleep(400);const cl=await E(p,()=>window.__cl||'');T('link to the beat',/player\/#.+/.test(cl),cl);
+await E(p,()=>{navigator.clipboard.writeText=async t=>{window.__cl=t}});await p.click('#xyLink');await sleep(400);const cl=await E(p,()=>window.__cl||'');T('link to the beat',/player\/[^#/]+\/$/.test(cl),cl);
 await E(p,()=>window.__chocho.go('music'));await sleep(1200);T('the list is called Beats',await E(p,()=>document.querySelector('#sheetTitle .sr').textContent==='Beats'));
 await E(p,()=>window.__chocho.go('projects'));await sleep(1200);await E(p,()=>{const a=document.querySelector('#sheet a.li[href*=youtu]');a.addEventListener('click',e=>e.preventDefault());a.click()});await sleep(400);T('a YouTube link pauses the beat',await E(p,()=>window.__chocho.audio.paused));
 await E(p,()=>window.__chocho.go('built'));await sleep(1200);console.log('  things:',await E(p,()=>[...document.querySelectorAll('#sheet .li .sr')].map(x=>x.textContent).join(' | ')));
