@@ -162,6 +162,7 @@ document.addEventListener('click', e => {
 document.addEventListener('pointerover', e => { const a = e.target.closest && e.target.closest('a.kw'); for (const x of $$('a.kw.hot')) x.classList.toggle('hot', false); if (a) for (const x of $$('a.kw')) if (x.dataset.kw === a.dataset.kw) x.classList.add('hot') });
 function fill(root) { $$('[data-en]', root).forEach(el => { if (!el.classList.contains('lv')) el.textContent = el.dataset[lang] }) }
 function liven(root, key) {
+  root.classList.remove('still');
   $$('.lv', root).forEach(el => {
     const text = el.dataset.t != null ? el.dataset.t : el.dataset[lang]; if (text == null) return;
     const b = +el.dataset.b || 300, a = +el.dataset.a || 440, ix = el.dataset.ix != null ? +el.dataset.ix : -1, st = +el.dataset.st || 9, d0 = +el.dataset.d0 || 100; let n = 0;
@@ -187,12 +188,26 @@ function liven(root, key) {
       el.appendChild(w); if (wi < arr.length - 1) el.appendChild(document.createTextNode(' '))
     })
   });
-  act()
+  if (key === 'sheet') steady(root); act()
 }
+// The letters grow on the beat and under the finger, so a line could suddenly be too long and send its last word down. The lines are therefore decided once,
+// with the letters at the weight they have on a strong beat, and then kept: from here on a line can grow a little, but no word changes lines.
+function steady(root) {
+  const els = $$('.lv', root).filter(el => el.offsetWidth); if (!els.length) return;
+  for (const el of els) { for (const l of $$('.row1', el)) l.replaceWith(...l.childNodes, ' '); el.style.setProperty('--mw', Math.min(800, (+el.dataset.b || 300) + 220)) }
+  root.classList.add('meas'); const tops = els.map(el => $$('.wd', el).map(w => w.offsetTop)); root.classList.remove('meas');
+  els.forEach((el, k) => {
+    const ws = $$('.wd', el); for (const n of [...el.childNodes]) if (n.nodeType === 3) n.remove();
+    let line = null, top = null; ws.forEach((w, i) => { if (top === null || Math.abs(tops[k][i] - top) > 3) { line = document.createElement('span'); line.className = 'row1'; el.appendChild(line); top = tops[k][i] } else line.append(' '); line.appendChild(w) })
+  })
+}
+// the width changed, or the real letters arrived: decide again, without playing the entrance a second time
+let steadyT = 0; const steadyAgain = () => { clearTimeout(steadyT); steadyT = setTimeout(() => { if (!openId) return; sbody.classList.add('still'); steady(sbody); dirty = true; wake() }, 120) };
+addEventListener('resize', steadyAgain);
 function act() { ACT = openId ? LV.sheet : LV.home.concat(LV.rev); dirty = true; wake() }
 function measure() { dirty = false; for (const l of ACT) { const r = l.el.getBoundingClientRect(); l.cx = r.left + r.width / 2; l.cy = r.top + r.height / 2 } }
 addEventListener('resize', () => { dirty = true; wake() }); addEventListener('scroll', () => { dirty = true; wake() }, { passive: true });
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; wake() });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; wake(); steadyAgain() });
 
 /* ---------- home: index and reveal ---------- */
 const index = $('#index'), rev = $('#rev'), sheet = $('#sheet'), sbody = $('#sheetBody'), home = $('#home'), glow = $('#glow');
@@ -489,14 +504,16 @@ function stageHtml(id) {
   return ''
 }
 // the free area: beside the words on a wide window, under them on a phone
+const tall = document.createElement('i'); tall.style.cssText = 'position:absolute;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none'; document.body.appendChild(tall);
 function stageSize() {
-  const d = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight; ST.W = W; ST.H = H; ST.k = d;
-  ST.one = W <= 980 && H > W * .9; home.classList.toggle('one', ST.one);
+  const d = Math.min(devicePixelRatio || 1, 2), W = innerWidth; ST.one = W <= 980 && innerHeight > W * .9; home.classList.toggle('one', ST.one); ST.cv.classList.toggle('one', ST.one);
+  // ST.H is the whole glass; ST.B is the part of it behind the browser's bottom bar (Safari), where only pictures may stand, no words
+  const H = ST.one ? Math.max(innerHeight, Math.min(innerHeight + 160, tall.offsetHeight)) : innerHeight; ST.W = W; ST.H = H; ST.B = H - innerHeight; ST.k = d;
   if (ST.cv.width !== Math.round(W * d) || ST.cv.height !== Math.round(H * d)) { ST.cv.width = Math.round(W * d); ST.cv.height = Math.round(H * d) }
   for (const a of ixs) a.style.cssText = ''; ST.col = 0; ST.colD = -1;
   let l = 1e9, r = 0, b = 0, b0 = 0; for (const a of ixs) { const q = a.getBoundingClientRect(); let w0 = 1e9, w1 = 0; for (const s of $$('.wd', a)) { const z = s.getBoundingClientRect(); w0 = Math.min(w0, z.left); w1 = Math.max(w1, z.right) } if (w1) { l = Math.min(l, w0); r = Math.max(r, w1) } b = Math.max(b, q.bottom); if (!b0) b0 = q.bottom } ST.rowY = ixs.map(a => a.offsetTop);
   const rtl = lang === 'he', gap = Math.max(28, W * .035);
-  ST.F = ST.one ? { x: 0, y: Math.round(b + 18), w: W, h: H - Math.round(b + 18) } : rtl ? { x: 0, y: 0, w: Math.max(200, l - gap), h: H } : { x: Math.min(r + gap, W - 200), y: 0, w: Math.max(200, W - r - gap), h: H };
+  ST.F = ST.one ? { x: 0, y: Math.round(b + 18), w: W, h: H - ST.B - Math.round(b + 18) } : rtl ? { x: 0, y: 0, w: Math.max(200, l - gap), h: H } : { x: Math.min(r + gap, W - 200), y: 0, w: Math.max(200, W - r - gap), h: H };
   ST.rtl = rtl; const F = ST.F; ST.top0 = F.y; ST.top1 = ST.one ? Math.round(b0 + 14) : F.y; ST.capF = Math.max(16, Math.min(20, W * .015)); ST.capW = ST.one ? Math.min(F.w - 44, 520) : Math.max(260, Math.min(F.w - 380, 480)); ST.capH = lines(DOOR[lang], ST.capW, ST.capF) * ST.capF * 1.45;      // a wide window: narrow enough to stay clear of the floating player
   if (ST.one) { ST.R = Math.min(F.w * .46, (F.h - ST.capH - 34) / 2); ST.py = F.y + ST.capH + 16 + ST.R + (F.h - ST.capH - 34 - ST.R * 2) * .3 } else { ST.R = Math.min(F.w * .44, F.h * .39, (F.h - ST.capH - 108) / 2); ST.py = 40 + ST.R + (F.h - ST.capH - 108 - ST.R * 2) * .4 }
   ST.px = F.x + F.w * .5;
@@ -508,9 +525,9 @@ addEventListener('resize', stageSize); if (document.fonts && document.fonts.read
 // where he stands. The cutout is 831 x 882; y is his bottom edge
 function stageMe(mode) {
   const F = ST.F, H = ST.H, W = ST.W, sgn = ST.rtl ? -1 : 1;
-  if (mode === 'about') { const top = ST.one ? 96 : 190, h = Math.min((H - ST.top0 - top) * (ST.one ? .9 : .8), F.w * .74); return { x: F.x + F.w / 2, y: ST.one ? H - 22 : Math.min(H - 54, F.y + top + h + 70), h, a: 1 } }
+  if (mode === 'about') { const top = ST.one ? 96 : 190, h = Math.min((H - ST.B - ST.top0 - top) * (ST.one ? .9 : .8), F.w * .74); return { x: F.x + F.w / 2, y: ST.one ? H - ST.B - 22 : Math.min(H - 54, F.y + top + h + 70), h, a: 1 } }
   if (mode === 'player') return { x: ST.px, y: ST.py, h: 0, a: 0 };
-  const h = ST.one ? Math.min(F.h * .96, W * .86) : Math.min(H * .8, F.w * .98), x = ST.one ? (ST.rtl ? h * .42 : W - h * .42) : F.x + F.w / 2 - sgn * F.w * .02;
+  const h = ST.one ? Math.min(F.h * .96 + ST.B, W * .92) : Math.min(H * .8, F.w * .98), x = ST.one ? (ST.rtl ? h * .42 : W - h * .42) : F.x + F.w / 2 - sgn * F.w * .02;
   return mode ? { x, y: H + h * .55, h: h * .9, a: 0 } : { x, y: H, h, a: 1 }
 }
 function stageWall() {
@@ -527,7 +544,7 @@ function stageCards() {
   if (ST.one) {      // a phone: two columns of large pictures, as long as they need to be; the page scrolls through them
     const sd = 22, gp = 14, n = F.w > 560 ? 3 : 2, w = (F.w - sd * 2 - gp * (n - 1)) / n, fs = Math.max(14, Math.min(17, ST.W * .036)), hs = Array(n).fill(0).map((_, k) => k % 2 ? 26 : 4);
     list.forEach((r, i) => { let k = 0; for (let q = 1; q < n; q++) if (hs[q] < hs[k] - 1) k = q; const h = w * Math.max(.6, Math.min(1.45, r.ar || .7)), kk = ST.rtl ? n - 1 - k : k; ST.cards[i] = { x: F.x + sd + kk * (w + gp) + w / 2, y: ST.top0 + hs[k] + h / 2, w, h, col: kk, r }; hs[k] += h + 16 + lines(lang === 'he' ? r.he : r.en, w, fs) * fs * 1.25 + 12 });
-    ST.max = Math.max(0, ST.top0 + Math.max(...hs) - ST.H + 160); return
+    ST.max = Math.max(0, ST.top0 + Math.max(...hs) - ST.H + ST.B + 160); return
   }
   const top = ST.one ? 4 : 70, bot = ST.one ? 30 : 46, gap = ST.one ? 12 : 26, fs = Math.max(13, Math.min(16, ST.W * .0115)), lab = (i, w) => 14 + lines(lang === 'he' ? list[i].he : list[i].en, w, fs) * fs * 1.2, side = ST.one ? 22 : Math.max(22, F.w * .05), ars = list.map(r => Math.max(.56, Math.min(ST.one ? 1.1 : 1.35, r.ar || .7)));
   let best = null; for (let n = 2; n <= (ST.one && F.h > 360 ? 3 : 4); n++) {
@@ -539,10 +556,10 @@ function stageCards() {
 }
 function stageLabels() {
   const F = ST.F, cap = $('.cap', rev); $$('.sc', rev).forEach((a, i) => { const c = ST.cards[i]; if (!c) return; a.style.width = c.w + 'px'; a.style.height = c.h + 'px'; a.style.transform = `translate(${c.x - c.w / 2}px,${c.y - c.h / 2}px)` });
-  ST.fl = []; if (!cap) return; const pl = ST.mode === 'player', w = pl ? ST.capW : Math.min(F.w - 44, 560), x = pl ? ST.px - w / 2 : F.x + (F.w - w) / 2;
-  cap.style.width = w + 'px'; cap.style.left = x + 'px'; cap.style.top = (pl ? (ST.one ? F.y : ST.py + ST.R + 30) : F.y + (ST.one ? 2 : 92)) + 'px'; cap.style.textAlign = pl ? 'center' : ''; if (pl) return;
-  const more = $('.more', rev), m = stageMe('about'); more.style.width = w + 'px'; more.style.left = x + 'px'; more.style.top = m.y + 30 + 'px';
-  ST.fl = [cap, ...more.children].map(el => ({ el, y: (el === cap ? cap.offsetTop : more.offsetTop + el.offsetTop), h: el.offsetHeight })); ST.max = Math.max(0, more.offsetTop + more.offsetHeight - ST.H + (ST.one ? 196 : 70))
+  if (!cap) { steady(rev); ST.fl = []; return } ST.fl = []; const pl = ST.mode === 'player', w = pl ? ST.capW : Math.min(F.w - 44, 560), x = pl ? ST.px - w / 2 : F.x + (F.w - w) / 2;
+  cap.style.width = w + 'px'; cap.style.left = x + 'px'; cap.style.top = (pl ? (ST.one ? F.y : ST.py + ST.R + 30) : F.y + (ST.one ? 2 : 92)) + 'px'; cap.style.textAlign = pl ? 'center' : ''; if (pl) { steady(rev); return }
+  const more = $('.more', rev), m = stageMe('about'); more.style.width = w + 'px'; more.style.left = x + 'px'; more.style.top = m.y + 30 + 'px'; steady(rev);
+  ST.fl = [cap, ...more.children].map(el => ({ el, y: (el === cap ? cap.offsetTop : more.offsetTop + el.offsetTop), h: el.offsetHeight })); ST.max = Math.max(0, more.offsetTop + more.offsetHeight - ST.H + ST.B + (ST.one ? 196 : 70))
 }
 function stageSet(id) {
   id = id || ''; if (!ST.ready) { ST.mode = id; return } const now = performance.now(), from = index.querySelector('.foc'), q = from && from.getBoundingClientRect(), ox = q ? (ST.rtl ? q.left : q.right) : ST.px, oy = q ? q.top + q.height / 2 : ST.H;
@@ -1083,15 +1100,56 @@ function miniFrame(now) {
 }
 
 /* ---------- lightbox ---------- */
-let lb = null, li = 0, lbFrom = null, lbL = [];
-function lbShow(at) { const n = lbL.length; li = ((at % n) + n) % n; $('img', lb).src = pim(P[lbL[li]], 0) }   // walks the wall as it is filtered now
-function lbOpen(i, from) {
-  lbFrom = from; lb = h(`<div class="lb" role="dialog" aria-modal="true"><img alt=""><button class="x glass" aria-label="${al('Close')}">${I.x}</button><button class="pv glass" aria-label="${al('Previous')}">${I.l}</button><button class="nx glass" aria-label="${al('Next')}">${I.r}</button></div>`);
-  document.body.appendChild(lb); lbL = openId === 'photos' && PV.includes(i) ? PV.slice() : P.map((_, k) => k); lbShow(lbL.indexOf(i)); requestAnimationFrame(() => lb && lb.classList.add('show')); $('.x', lb).focus(); try { history.pushState({ n: ++depth, lb: 1 }, '', location.href) } catch (e) { }
-  lb.onclick = e => { if (e.target.closest('.pv')) lbShow(li - 1); else if (e.target.closest('.nx')) lbShow(li + 1); else if (e.target.tagName !== 'IMG') lbClose() };
+let lb = null, li = 0, lbFrom = null, lbL = [], lbOff = [];
+// three photos stand side by side (before, now, after). G.x / G.y is how far the finger has carried them; let go, and a spring brings them home.
+const LG = { s: [], x: 0, y: 0, vx: 0, vy: 0, id: null, dir: '', raf: 0, t: 0, pts: [] };
+const lbAt = k => lbL[((k % lbL.length) + lbL.length) % lbL.length];
+function lbFill(im, k) {      // the small copy at once, in the final size, and the full one as soon as it is here
+  const i = lbAt(k), p = P[i], full = pim(p, 0), q = getComputedStyle(lb), W = lb.clientWidth - parseFloat(q.paddingLeft) * 2 - 12, H = lb.clientHeight - parseFloat(q.paddingTop) - parseFloat(q.paddingBottom) - 12, f = Math.min(W / p.w, H / p.h);
+  im.style.width = Math.round(p.w * f) + 12 + 'px'; im.style.height = Math.round(p.h * f) + 12 + 'px'; if (im.dataset.k === full) return; im.dataset.k = full; im.alt = photoName(i, k);
+  const big = new Image(); big.src = full; if (big.complete && big.naturalWidth) { im.src = full; return } im.src = pim(p, 1); big.decode().then(() => { if (im.dataset.k === full) im.src = full }).catch(() => { })
 }
-function lbClose(gone) { if (!lb) return; if (!gone && history.state && history.state.lb) { history.back(); return } const el = lb; lb = null; el.classList.remove('show'); setTimeout(() => el.remove(), 250); if (lbFrom && lbFrom.isConnected) lbFrom.focus() }
-addEventListener('keydown', e => { if (!lb) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); lbClose() } if (e.key === 'ArrowLeft') lbShow(li - 1); if (e.key === 'ArrowRight') lbShow(li + 1) }, true);
+function lbPlace() { const w = innerWidth + 14; LG.s.forEach((im, n) => { im.style.transform = `translate3d(${((n - 1) * w + LG.x).toFixed(1)}px,${(n === 1 ? LG.y : 0).toFixed(1)}px,0) scale(${n === 1 ? (1 - Math.min(.12, Math.abs(LG.y) / 2400)).toFixed(3) : 1})` }); lb.style.setProperty('--dim', Math.max(.25, 1 - Math.abs(LG.y) / 420).toFixed(3)) }
+function lbTurn(d) {      // one photo further (d = 1) or back (-1): the three change places, only the far one gets a new photo
+  const n = lbL.length; li = (((li + d) % n) + n) % n; if (d > 0) LG.s.push(LG.s.shift()); else LG.s.unshift(LG.s.pop()); lbFill(LG.s[d > 0 ? 2 : 0], li + d); lbFill(LG.s[1], li); lbSay()
+}
+function lbSay() { LG.s.forEach((im, n) => im.setAttribute('aria-hidden', n !== 1)); lb.setAttribute('aria-label', photoName(lbAt(li), li)) }
+function lbStep(d) { lbTurn(d); LG.x = LG.y = LG.vx = LG.vy = 0; lbPlace() }
+function lbSpring(t) {
+  if (!lb || LG.id !== null) return; const dt = Math.min(.032, (t - LG.t) / 1000 || .016); LG.t = t;
+  for (const [p, v] of [['x', 'vx'], ['y', 'vy']]) { LG[v] += (-340 * LG[p] - 37 * LG[v]) * dt; LG[p] += LG[v] * dt }
+  if (Math.abs(LG.x) + Math.abs(LG.y) < .4 && Math.abs(LG.vx) + Math.abs(LG.vy) < 12) { LG.x = LG.y = LG.vx = LG.vy = 0; lbPlace(); return } lbPlace(); LG.raf = requestAnimationFrame(lbSpring)
+}
+function lbDown(e) {
+  if (e.pointerType === 'mouse' || e.target.closest('button')) return; if (LG.id !== null) { LG.id = null; LG.dir = 'two'; LG.y = 0; LG.x = 0; lbPlace(); return }      // a second finger: that is a zoom, not a swipe
+  cancelAnimationFrame(LG.raf); Object.assign(LG, { id: e.pointerId, dir: LG.x || LG.y ? (LG.x ? 'x' : 'y') : '', x0: e.clientX - LG.x, y0: e.clientY - LG.y, sx: e.clientX, sy: e.clientY, pts: [[e.timeStamp, e.clientX, e.clientY]], moved: false })
+}
+function lbMove(e) {
+  if (e.pointerId !== LG.id) return; const dx = e.clientX - LG.sx, dy = e.clientY - LG.sy; if (!LG.dir) { if (Math.hypot(dx, dy) < 7) return; LG.dir = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y' } LG.moved = true;
+  if (LG.dir === 'x') LG.x = lbL.length > 1 ? e.clientX - LG.x0 : (e.clientX - LG.x0) * .3; else LG.y = e.clientY - LG.y0; LG.pts.push([e.timeStamp, e.clientX, e.clientY]); if (LG.pts.length > 6) LG.pts.shift(); lbPlace()
+}
+function lbUp(e) {
+  if (e.pointerId !== LG.id) return; LG.id = null; const a = LG.pts[0], z = LG.pts[LG.pts.length - 1], dt = Math.max(1, z[0] - a[0]), still = e.timeStamp - z[0] > 90, vx = still ? 0 : (z[1] - a[1]) / dt * 1000, vy = still ? 0 : (z[2] - a[2]) / dt * 1000, w = innerWidth;
+  if (e.type !== 'pointercancel' && LG.dir === 'y' && (Math.abs(LG.y) > 120 || Math.abs(vy) > 700)) { LG.out = Math.sign(LG.y || vy); lbClose(); return }
+  LG.vx = LG.dir === 'x' ? vx : 0; LG.vy = LG.dir === 'y' ? vy : 0;
+  if (e.type !== 'pointercancel' && LG.dir === 'x' && lbL.length > 1 && (Math.abs(LG.x) > w * .3 || Math.abs(vx) > 320) && (Math.abs(vx) < 320 || Math.sign(vx) === Math.sign(LG.x))) { const d = LG.x < 0 ? 1 : -1; lbTurn(d); LG.x += d * (w + 14) }
+  if (calm) { LG.x = LG.y = LG.vx = LG.vy = 0; lbPlace(); return } LG.t = performance.now(); LG.raf = requestAnimationFrame(lbSpring)
+}
+function lbOpen(i, from) {
+  lbFrom = from; lb = h(`<div class="lb" role="dialog" aria-modal="true"><div class="lb-v"><img alt=""><img alt=""><img alt=""></div><button class="x glass" aria-label="${al('Close')}">${I.x}</button><button class="pv glass" aria-label="${al('Previous')}">${I.l}</button><button class="nx glass" aria-label="${al('Next')}">${I.r}</button></div>`);
+  document.body.appendChild(lb); lbL = openId === 'photos' && PV.includes(i) ? PV.slice() : P.map((_, k) => k); li = lbL.indexOf(i); LG.s = $$('img', lb); Object.assign(LG, { x: 0, y: 0, vx: 0, vy: 0, id: null, dir: '', out: 0, moved: false });
+  lbFill(LG.s[1], li); lbSay(); lbPlace(); const me = lb; setTimeout(() => { if (lb !== me) return; lbFill(LG.s[0], li - 1); lbFill(LG.s[2], li + 1) }, 180);      // first the one he asked for, then its neighbours
+  lbOff = [...document.body.children].filter(el => el !== lb && !el.inert && el !== curEl); for (const el of lbOff) el.inert = true;      // nothing behind the photo can be reached while it is open
+  requestAnimationFrame(() => lb && lb.classList.add('show')); $('.x', lb).focus(); try { history.pushState({ n: ++depth, lb: 1 }, '', location.href) } catch (e) { }
+  lb.onpointerdown = lbDown; lb.onpointermove = lbMove; lb.onpointerup = lb.onpointercancel = lbUp;
+  lb.onclick = e => { if (LG.moved) { LG.moved = false; return } if (e.target.closest('.pv')) lbStep(-1); else if (e.target.closest('.nx')) lbStep(1); else if (e.target.tagName !== 'IMG') lbClose() };
+}
+addEventListener('resize', () => { if (lb) { LG.s.forEach((im, n) => lbFill(im, li + n - 1)); lbPlace() } });
+function lbClose(gone) {
+  if (!lb) return; if (!gone && history.state && history.state.lb) { history.back(); return } const el = lb; lb = null; cancelAnimationFrame(LG.raf); for (const x of lbOff) x.inert = false; lbOff = [];
+  if (LG.out && !calm) LG.s[1].style.cssText += `;transition:transform .25s ease-out;transform:translate3d(0,${LG.out * innerHeight}px,0)`; el.classList.remove('show'); setTimeout(() => el.remove(), 250); if (lbFrom && lbFrom.isConnected) lbFrom.focus({ preventScroll: true })
+}
+addEventListener('keydown', e => { if (!lb) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); lbClose() } if (e.key === 'ArrowLeft') lbStep(-1); if (e.key === 'ArrowRight') lbStep(1) }, true);
 async function copyMail(e) { const b = e.currentTarget; try { await navigator.clipboard.writeText(D.about.mail); b.innerHTML = I.ok; setTimeout(() => b.innerHTML = I.copy, 1400) } catch (_) { const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r) } }
 
 stageSize(); applyLang(); fromRoute(); requestAnimationFrame(frame);

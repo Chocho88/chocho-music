@@ -39,6 +39,10 @@ html.hascur,html.hascur *{cursor:none!important}
 /* living letters */
 .wd{display:inline-block;white-space:nowrap}
 .ch{display:inline-block;font-weight:100;animation:rise 1s var(--ease) backwards;animation-delay:calc(var(--d)*1ms)}
+/* one line of a text, decided once (steady in app.js): a word never moves to another line while the letters grow */
+.row1{display:block;white-space:nowrap}
+.meas .ch{font-weight:var(--mw)!important}
+.still .ch,.still .kw::after{animation:none}
 @keyframes rise{from{opacity:0;filter:blur(12px);transform:translateY(.3em)}}
 
 /* night: what is chosen or playing is dark green, and a silver light passes over it on the first beat of every bar (glint in app.js moves --gx).
@@ -121,6 +125,7 @@ html.hascur,html.hascur *{cursor:none!important}
 .tags{display:flex;flex-direction:column;gap:2px;margin:-8px 0 26px}
 .tgs{display:flex;flex-wrap:wrap;column-gap:18px}
 .tg{color:var(--muted);font-size:15px;line-height:1.3;padding-block:7px;cursor:pointer;transition:color .2s}
+.tg::after{content:attr(data-en);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:600}html[lang=he] .tg::after{content:attr(data-he)}
 .tg:hover{color:var(--ink)}.tg.on{color:var(--accent);font-weight:600}
 .masonry{display:flex;align-items:flex-start;gap:4px;direction:ltr}
 .mcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
@@ -159,7 +164,7 @@ html.hascur,html.hascur *{cursor:none!important}
 .demo.tall{grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:start;gap:34px}
 .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-width:56ch}
 .st{display:block;width:100%;padding-block:7px;color:var(--muted);font-size:clamp(17px,1.6vw,20px);line-height:1.4;font-weight:340;cursor:pointer;transition:color .3s;text-wrap:pretty;animation:secIn .7s var(--ease) backwards;animation-delay:calc(var(--n,0)*60ms + 240ms)}
-.st:hover{color:var(--ink)}.st.on{color:var(--ink);font-weight:480}
+.st:hover{color:var(--ink)}.st.on{color:var(--ink);-webkit-text-stroke:.35px currentColor}
 @media (max-width:700px){.demo.tall{grid-template-columns:minmax(0,1fr)}.demo.tall .dv{max-width:260px}}
 
 .dl{font-size:clamp(18px,1.8vw,22px);line-height:1.45;font-weight:340;margin:-14px 0 26px;max-width:52ch;text-wrap:pretty}
@@ -199,10 +204,14 @@ html.hascur,html.hascur *{cursor:none!important}
 .yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 
 /* lightbox */
-.lb{position:fixed;inset:0;z-index:50;background:var(--veil);display:grid;place-items:center;opacity:0;transition:opacity .25s;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.lb{position:fixed;inset:0;z-index:50;opacity:0;transition:opacity .25s;overflow:hidden;touch-action:pinch-zoom;-webkit-user-select:none;user-select:none;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.lb::before{content:"";position:absolute;inset:0;background:var(--veil);opacity:var(--dim,1)}
 .lb.show{opacity:1}
-.lb img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;border:6px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring),var(--lift);transform:scale(.96);transition:transform .35s var(--ease)}
-.lb.show img{transform:none}
+/* three photos on top of each other; lbPlace in app.js puts them side by side */
+.lb-v{position:relative;width:100%;height:100%;display:grid;place-items:center;transform:scale(.96);transition:transform .35s var(--ease)}
+.lb.show .lb-v{transform:none}
+.lb img{grid-area:1/1;max-width:none;object-fit:cover;border:6px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring),var(--lift);will-change:transform;-webkit-user-drag:none;-webkit-touch-callout:default}
+@media (hover:none){.lb .pv,.lb .nx{display:none}}
 .lb button{position:absolute;width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
 .lb .x{top:calc(14px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px))}
 .lb .pv{left:max(14px,env(safe-area-inset-left,0px));top:50%;margin-top:-24px}
@@ -273,7 +282,8 @@ body.xyon .mini{opacity:0}body.xyon .mini button{pointer-events:none}
   .mark{width:96px;height:50px}.mk-cho{width:46px}
 }
 /* one column (phones): the page is exactly one screen. Words on top, the stage under them, and the one sentence beside him at the end of the page */
-.home.one{touch-action:none;display:flex;flex-direction:column;height:100svh;padding-bottom:0;overflow:hidden}
+.home.one{touch-action:none;display:flex;flex-direction:column;height:100svh;height:100lvh;padding-bottom:0;overflow:hidden}
+#stage.one{position:absolute;height:100vh;height:100lvh}
 .home.one .make{position:fixed;z-index:1;margin:0;font-size:19px;line-height:1.3;transition:opacity .35s}
 .home.one:has(.ix.foc) .make{opacity:0}
 .home.one .ix{font-size:clamp(38px,12vw,60px)}

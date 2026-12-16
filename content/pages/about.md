@@ -30,7 +30,7 @@ enjoy :)
 
 Say hi: [chochizzle8@gmail.com](mailto:chochizzle8@gmail.com)
 
-[LinkedIn](https://www.linkedin.com/in/chocho-bocho) · [Spotify](https://open.spotify.com/artist/2o944tMOTmQLyzm60Omlpp) · [Instagram](https://www.instagram.com/chocho_olmer/) · [YouTube](https://www.youtube.com/user/chochizzle80)
+[LinkedIn](https://www.linkedin.com/in/chocho-bocho) · [Spotify](https://open.spotify.com/artist/2o944tMOTmQLyzm60Omlpp) · [Instagram](https://www.instagram.com/chocho_olmer/) · [TikTok](https://www.tiktok.com/@chochoolmer) · [YouTube](https://www.youtube.com/user/chochizzle80)
 
 <!--he-->
 
@@ -58,4 +58,4 @@ Say hi: [chochizzle8@gmail.com](mailto:chochizzle8@gmail.com)
 
 תגידו שלום: [chochizzle8@gmail.com](mailto:chochizzle8@gmail.com)
 
-[לינקדאין](https://www.linkedin.com/in/chocho-bocho) · [ספוטיפיי](https://open.spotify.com/artist/2o944tMOTmQLyzm60Omlpp) · [אינסטגרם](https://www.instagram.com/chocho_olmer/) · [יוטיוב](https://www.youtube.com/user/chochizzle80)
+[לינקדאין](https://www.linkedin.com/in/chocho-bocho) · [ספוטיפיי](https://open.spotify.com/artist/2o944tMOTmQLyzm60Omlpp) · [אינסטגרם](https://www.instagram.com/chocho_olmer/) · [טיקטוק](https://www.tiktok.com/@chochoolmer) · [יוטיוב](https://www.youtube.com/user/chochizzle80)

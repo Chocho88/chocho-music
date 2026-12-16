@@ -131,6 +131,14 @@ Tasks for later (2026-12-16, his words: "1,2,3 תרשום כמשימות להמ�
 3. **No swipe between photos on a phone**: `.lb` has no touch handler, the arrows sit on the photo. Swipe sideways, swipe down closes, arrows off the photo.
 Also found, not decided: filters that lead to an empty page; Things and Music & sound on a computer are poorer than their preview.
 
+**Four fixes, 2026-12-16, after he checked the live site on his iPhone ("everything works and feels good"; his asks came through the launch hub). Live at his "ישר לאתר הרשמי":**
+- TikTok (@chochoolmer) in the links of About, both languages (`content/pages/about.md`).
+- Steady text: `steady()` in `app.js` decides the lines once, with the letters at the weight of a strong beat, and keeps them (`.row1`). Before: 24 line changes in 6 seconds in the Hebrew About on a phone; now none. The chosen filter word and the lit step of a demo no longer push their neighbours.
+- The photo viewer follows the finger: three photos side by side, a spring, a flick is enough, pull down closes; no arrows on touch screens. Nothing behind the photo can be reached while it is open. This is task 3 above.
+- Home on a phone: the stage is as tall as the whole glass (`100lvh`), so he stands behind Safari's bar instead of above a black strip. `ST.B` = the part behind the bar; words and buttons stay above it. Seen only with a pretend bar: needs his iPhone.
+- `tools/qa/touch.mjs` (39 checks).
+- The share image is being chosen with him in the launch hub.
+
 **Made lighter 2026-12-16 ("חשוב לי שהאתר ירוץ חלק ובזריזות ולא יהיה כבד, מבלי להתפשר על איכות"), at his "כן, חיברתי מטען"** (3,025 new files in the bucket, `clips/m`, 250 MB, every one checked):
 - The data is one shared file (`data.js`, 48 KB on the wire), the photos of the wall written short; a page is 12 KB instead of 465. `shortPhotos` in `build.js`, opened again at the top of `app.js`.
 - Phones get `clips/m/<id>.webp` (800 px wide, quality 74) in the player: the print is never drawn wider there. Computers still get the 1280 px original, and so does the big view of a photo. Switch: `photos_mid` in `content/site.json`. After every new batch: `python3 tools/media/light.py --wall`, then upload.
