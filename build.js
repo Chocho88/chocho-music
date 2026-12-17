@@ -82,12 +82,14 @@ const cap = (s) => String(s).trim().replace(/^./, (c) => c.toUpperCase());
 const PLACES = json('content/photos/places.json', {}).places || {};
 const placeOf = (en, he) => { if (!en) return null; if (en in PLACES) return PLACES[en] ? [PLACES[en][0], PLACES[en][1] || PLACES[en][0]] : null; return [en, he || en]; };
 const THEME_HE = { street: 'רחוב', nature: 'טבע', architecture: 'ארכיטקטורה', sea: 'ים', home: 'בית', sky: 'שמיים', stage: 'במה', night: 'לילה' };
+// a tag he typed on his phone that is one of the wall's own subjects (Street, sea...) joins it, instead of standing beside it
+const tagOf = (t) => { const k = String(t).trim().toLowerCase(); return THEME_HE[k] ? [k, THEME_HE[k]] : [String(t), String(t)]; };
 const photos = [
   ...photosIn.filter((p) => exists(`content/photos/img/${p.file}`)).map((p) => {
     const th = exists(`content/photos/img/thumb-${p.file}`) ? `thumb-${p.file}` : p.file;
     const place = p.loc ? cap(p.loc.split(',').pop()) : null;
     return { u: `photos/img/${p.file}`, t: `photos/img/${th}`, ...imageSize(`content/photos/img/${th}`),
-      ...(p.alt ? { a: p.alt } : {}), g: (p.tags || []).map((t) => [String(t), String(t)]), p: placeOf(place), c: null, y: p.date ? +String(p.date).slice(0, 4) : null, r: typeof p.rating === 'number' ? p.rating : null };
+      ...(p.alt ? { a: p.alt } : {}), g: (p.tags || []).map(tagOf), p: placeOf(place), c: null, y: p.date ? +String(p.date).slice(0, 4) : null, r: typeof p.rating === 'number' ? p.rating : null };
   }),
   ...json('clips/gallery.json', []).filter((p) => MEDIA || exists(`clips/p/${p.id}.jpg`)).map((p) => ({   // with another picture host the files are not in the repo
     u: `clips/p/${p.id}.jpg`, t: `clips/t/${p.id}.jpg`, w: p.w, h: p.h,
@@ -101,6 +103,11 @@ const photos = [
 const ACCESS = ['public', 'link', 'password', 'claude'];
 const pages = registry.map((p) => ({ access: 'link', ...p })).filter((p) => p.slug && ACCESS.includes(p.access));
 const listed = (p) => (p.access === 'public' || p.listed === true);
+/* what opens inside the site, in the viewer (vwOpen in app.js): VIEW[id] = { t: [en, he], src: the address in the frame, out: its own address outside, at: what the bar shows }.
+   His pages, the apps (content/ai/ai.json "view", and a demo's "url") and the videos of the projects. An app with a copy in site/apps/<id>/ is served from here. */
+const VIEW = {};
+const viewOf = (id, t, url) => { const own = exists(`site/apps/${id}/index.html`); VIEW[id] = { t, ...(own ? { app: 1 } : {}), src: own ? u(id + '/') : url, out: own ? u(id + '/') : url, at: own ? 'chocho.lol/' + id : url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') }; return id; };
+for (const p of pages) if (p.access !== 'claude' && !p.secret) VIEW[p.slug] = { t: [p.title_en || p.slug, p.title_he || p.title_en || p.slug], src: u(p.slug + '/'), at: 'chocho.lol/' + p.slug };
 const pageRow = (p) => ({
   img: p.img ? light(`content/${p.img}`, u(p.img)) : null, ar: p.img ? ratio(`content/${p.img}`) : null,
   en: p.title_en || p.slug, he: p.title_he || p.title_en || p.slug, den: p.desc_en || '', dhe: p.desc_he || p.desc_en || '',
@@ -114,7 +121,7 @@ const built = [
     imgs: moreImgs(a.img),
     en: a.title, he: a.title_he || a.title, den: a.desc || '', dhe: a.desc_he || a.desc || '',
     img: a.img ? light(`content/ai/img/${a.img}`, u(`ai/img/${a.img}`)) : null, ar: a.img ? ratio(`content/ai/img/${a.img}`) : null,
-    url: a.internal ? u(a.url) : a.url, ext: a.internal ? 0 : 1,
+    ...(a.view ? { x: viewOf(a.view, [a.title, a.title_he || a.title], a.url) } : { url: a.internal ? u(a.url) : a.url, ext: a.internal ? 0 : 1 }),
   })),
   ...pages.filter((p) => p.section === 'built' && listed(p)).map(pageRow),
 ];
@@ -142,10 +149,13 @@ const ytOf = (md) => (md.match(/\{\{yt\s+([\w-]+)\}\}/) || [])[1];
 const artlistMd = pagesMd.find((p) => p.slug === 'artlist');
 const projects = [
   ...projectsMd.map((p) => ({ ar: ratio(`content/projects/img/${p.slug}.jpg`), img: exists(`content/projects/img/${p.slug}.jpg`) ? light(`content/projects/img/${p.slug}.jpg`, u(`projects/img/${p.slug}.jpg`)) : null,   // the hover peek: a frame of the project's video
-    en: p.title, he: p.titleHe || p.title, den: p.short, dhe: p.shortHe || p.short, date: p.date, url: ytOf(p.body) ? `https://www.youtube.com/watch?v=${ytOf(p.body)}` : null, ext: 1 })),
+    en: p.title, he: p.titleHe || p.title, den: p.short, dhe: p.shortHe || p.short, date: p.date, url: ytOf(p.body) ? `https://www.youtube.com/watch?v=${ytOf(p.body)}` : null, yt: ytOf(p.body) })),
   ...(artlistMd ? [{ ar: ratio('content/projects/img/artlist.jpg'), img: exists('content/projects/img/artlist.jpg') ? light('content/projects/img/artlist.jpg', u('projects/img/artlist.jpg')) : null, en: artlistMd.title, he: artlistMd.titleHe || artlistMd.title, den: artlistMd.short, dhe: artlistMd.shortHe || artlistMd.short, date: artlistMd.date, url: u('artlist/'), ext: 0, art: 'artlist' }] : []),
 ].filter((p) => p.url).sort((a, b) => (b.date || 0) - (a.date || 0))
-  .map(({ date, ...p }) => ({ ...p, y: date ? date.getUTCFullYear() : null }));
+  .map(({ date, yt, ...p }) => {
+    const row = { ...p, y: date ? date.getUTCFullYear() : null }; if (!yt) return row;
+    VIEW['yt-' + yt] = { t: [p.en, p.he], src: `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&playsinline=1&rel=0`, out: p.url, film: 1 }; return { ...row, x: 'yt-' + yt };
+  });
 
 /* about: plain paragraphs are the text, the mailto is the mail, the row of links is the links */
 function parseAbout(md) {
@@ -182,12 +192,12 @@ if (artlistMd) {
 for (const d of demos) {
   articles[d.slug] = { en: d.title_en, he: d.title_he || d.title_en, back: 'built',
     demo: { src: u(`demos/${d.slug}/demo.mp4`), ...(exists(`content/demos/${d.dir}/demo.en.mp4`) ? { src_en: u(`demos/${d.slug}/demo.en.mp4`), poster_en: u(`demos/${d.slug}/poster.en.jpg`) } : {}), poster: exists(`content/demos/${d.dir}/poster.jpg`) ? u(`demos/${d.slug}/poster.jpg`) : '', w: d.w || 1280, h: d.h || 800, steps: d.steps || [],
-      en: d.line_en || '', he: d.line_he || d.line_en || '', url: d.url || '', cta: d.cta || '', icon: d.cta_icon === 'kook' ? u('brand/kook-chef.webp') : '' } };
+      en: d.line_en || '', he: d.line_he || d.line_en || '', url: d.url || '', x: d.url ? viewOf(d.slug, [d.title_en, d.title_he || d.title_en], d.url) : '', cta: d.cta || '', icon: d.cta_icon === 'kook' ? u('brand/kook-chef.webp') : '' } };
 }
 
 const DATA = {
   prefix: PREFIX, audio: AUDIO || PREFIX, media: MEDIA || PREFIX, hd: json('content/site.json', {}).clips_hd ? 1 : 0, mid: json('content/site.json', {}).photos_mid ? 1 : 0, produced: json('content/beats/produced.json', null), beats: tracks, ph: shortPhotos(photos), built, adam, projects, about, articles, me: exists('site/me/me.jpg') ? { photo: u('me/me.jpg'), home: u('me/home.webp'), city: u('me/city.jpg') } : null, anime: json('content/home.json', {}).anime || [], opening: json('content/site.json', {}).opening || [],
-  x: Object.fromEntries(pages.filter((p) => p.access !== 'claude' && !p.secret).map((p) => [p.slug, p.title_en || p.slug])),
+  x: VIEW,
 };
 const LINE = json('site/logo/chocho-line.json', { w: 100, h: 50, sw: 3, p: [[0, 25], [100, 25]] });
 // the CHO block sits inside the logo button: it must not be a second keyboard stop or a second label
@@ -288,6 +298,7 @@ for (const p of pages) {
 /* ---------- static assets + media ---------- */
 fs.cpSync('site/fonts', path.join(OUT, 'fonts'), { recursive: true });
 if (exists('site/brand')) fs.cpSync('site/brand', path.join(OUT, 'brand'), { recursive: true });
+if (exists('site/apps')) fs.cpSync('site/apps', OUT, { recursive: true, filter: (src) => !/\.DS_Store$/.test(src) });
 if (exists('site/share')) fs.cpSync('site/share', path.join(OUT, 'share'), { recursive: true });
 if (exists('site/me')) fs.cpSync('site/me', path.join(OUT, 'me'), { recursive: true });
 for (const f of ['style.css', 'app.js', 'publish.css', 'favicon.svg']) if (exists(`site/${f}`)) fs.copyFileSync(`site/${f}`, path.join(OUT, f));

@@ -87,7 +87,7 @@ const C = (p, f) => p.evaluate(f);
   t('Things: seven rows; a page of his opens in the viewer, address shows chocho.lol/dairy-fat', await C(p, () => document.querySelectorAll('#sheet .li').length === 8) && await C(p, () => { const v = document.querySelector('.vw'); return v && v.querySelector('iframe').src.endsWith('/dairy-fat/') && v.querySelector('.vw-url').textContent === 'chocho.lol/dairy-fat' }) && (await path(p)) === '/built/#dairy-fat');
   await p.keyboard.press('Escape'); await sleep(700);
   t('viewer closes back to the page under it', (await path(p)) === '/built/' && await C(p, () => !document.querySelector('.vw.show')));
-  t('external projects open in a new tab', await C(p, () => [...document.querySelectorAll('#sheet a.li:not([data-x])')].every(a => a.target === '_blank' || a.getAttribute('href').startsWith('/'))));
+  t('Things: every row opens inside the site', await C(p, () => [...document.querySelectorAll('#sheet a.li')].every(a => a.dataset.x || a.dataset.go)));
   // language
   await p.goto(BASE, { waitUntil: 'networkidle2' }); await sleep(600); await p.click('#lang'); await sleep(600);
   t('language switch: Hebrew, right to left, remembered', await C(p, () => document.documentElement.dir === 'rtl' && document.querySelector('.ix .sr').textContent === 'נגן' && localStorage.getItem('lang') === 'he' && document.querySelector('.make').textContent === 'אני עושה דברים'));
@@ -171,7 +171,7 @@ const C = (p, f) => p.evaluate(f);
 { // old addresses and his pages
   const p = await mk(D);
   for (const [from, to] of [['ai/', '/built/'], ['clips/', '/player/'], ['garden/', '/'], ['photos/tag/kawaii/', '/photos/'], ['notes/', '/']]) { await p.goto(BASE + from, { waitUntil: 'networkidle2' }); await sleep(500); t(`old address /${from} lands on ${to}`, (await path(p)) === to) }
-  for (const keep of ['player/', 'music/', 'projects/', 'about/', 'artlist/', 'ai/nyc-calculator/', 'publish/']) { const r = await p.goto(BASE + keep, { waitUntil: 'domcontentloaded' }); t(`/${keep} still answers`, r.status() === 200) }
+  for (const keep of ['player/', 'music/', 'projects/', 'about/', 'artlist/', 'ai/nyc-calculator/', 'publish/']) { const r = await p.goto(BASE + keep, { waitUntil: 'domcontentloaded' }); t(`/${keep} still answers`, r.status() === 200 || r.status() === 304) }
   await p.goto(BASE + 'hanukkiah/', { waitUntil: 'domcontentloaded' });
   t('/hanukkiah/ is served but hidden from search (noindex) and not listed', await C(p, () => !!document.querySelector('meta[name=robots][content=noindex]')));
   await p.goto(BASE + 'publish/', { waitUntil: 'networkidle2' });

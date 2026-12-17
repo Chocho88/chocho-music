@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TLV-MON — a Tel Aviv story</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗝️</text></svg>">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f">
+<!-- "add to home screen" on iOS drops Safari's chrome entirely — full-screen app feel -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TLV-MON">
+<meta name="mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+<style>
+  @font-face{
+    font-family:'basis33';
+    src:url('assets/fonts/basis33.ttf') format('truetype');
+    font-display:swap;
+  }
+  :root{ --bg:#0a0a0f; --line:rgba(255,255,255,0.08); --txt:#eee; --accent:#fbbf24; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overscroll-behavior:none}
+  body{background:var(--bg);color:var(--txt);font-family:'Space Mono',monospace;
+       height:100vh;height:100dvh;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow:hidden;
+       -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+       -webkit-tap-highlight-color:transparent}
+  .orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.16;pointer-events:none}
+  .orb1{width:420px;height:420px;background:#7c3aed;top:-120px;left:-100px}
+  .orb2{width:380px;height:380px;background:#f59e0b;bottom:-140px;right:-80px}
+  h1{font-size:13px;letter-spacing:5px;color:rgba(255,255,255,.85);font-weight:400}
+  h1 span{color:var(--accent)}
+  .frame{border:1px solid var(--line);border-radius:10px;padding:10px;background:#111;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  /* canvas renders at 720x480 internally and shows 1:1 on desktop = pixel-perfect crisp */
+  canvas{display:block;width:720px;height:480px;image-rendering:pixelated;border-radius:4px;background:#000}
+  .keys{font-size:11px;color:rgba(255,255,255,.45);display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+  .keys b{color:rgba(255,255,255,.8);font-weight:400;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-right:4px}
+
+  /* floating touch controls (phones/tablets) */
+  .zone,#fabMenu,.fabs{display:none}
+  @media (pointer:coarse){
+    body{gap:0}
+    /* the wordmark becomes a tiny unobtrusive corner label instead of a header —
+       every pixel of vertical space goes to the game view instead */
+    h1{position:fixed;top:max(8px, env(safe-area-inset-top));left:10px;z-index:4;
+       font-size:9px;letter-spacing:3px;opacity:.5;pointer-events:none}
+    /* the frame fills the whole screen. the canvas is locked to the game's real
+       240x160 (3:2) shape, so it can only ever get so big on a tall phone screen —
+       no CSS trick changes that math. what we CAN do: in landscape the phone's
+       shape is close to 3:2, so the game fills almost the entire screen; in
+       portrait it stays modest-sized but docks to the top so the rest of the
+       screen reads as one clear control zone, instead of floating in the middle
+       with dead space on both sides. */
+    .frame{flex:1 1 auto;min-height:0;width:100%;padding:0;margin:0;border:none;border-radius:0;
+           background:transparent;box-shadow:none;
+           display:flex;align-items:center;justify-content:center}
+    /* fit the 3:2 game view inside whatever's left of the screen, filling
+       whichever dimension is tighter (portrait → width-bound, landscape →
+       height-bound) — computed directly so flex auto-sizing can't misfire */
+    canvas{border-radius:0;
+      width:min(100vw, calc(100vh * 1.5)); height:min(100vh, calc(100vw / 1.5))}
+    canvas{width:min(100vw, calc(100dvh * 1.5)); height:min(100dvh, calc(100vw / 1.5))}
+    .keys{display:none}
+
+    /* left thumb: floating d-pad zone — touch anywhere in it and drag */
+    #zoneL{display:block;position:fixed;left:0;bottom:0;width:56vw;height:44vh;z-index:5;touch-action:none}
+    #zoneL::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      width:118px;height:118px;border-radius:50%;border:2px dashed rgba(255,255,255,.14)}
+    #zoneL::before{content:"✛";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+      font-size:30px;color:rgba(255,255,255,.16)}
+    #zoneL.live::after{border-color:rgba(251,191,36,.45)}
+
+    /* right thumb: A and B floating buttons */
+    .fabs{display:block;position:fixed;right:14px;bottom:max(8vh, env(safe-area-inset-bottom));z-index:6;touch-action:none}
+    .fab{position:absolute;border-radius:50%;background:rgba(255,255,255,.05);
+      border:1.5px solid rgba(255,255,255,.25);color:rgba(255,255,255,.9);
+      font-family:'Space Mono',monospace;touch-action:none;-webkit-tap-highlight-color:transparent}
+    .fab:active{background:rgba(251,191,36,.22);border-color:var(--accent)}
+    .fab.a{width:76px;height:76px;right:0;bottom:0;font-size:20px}
+    .fab.b{width:60px;height:60px;right:86px;bottom:44px;font-size:16px}
+
+    #fabMenu{display:block;position:fixed;top:max(10px, env(safe-area-inset-top));right:10px;z-index:6;
+      padding:7px 16px;border-radius:16px;background:rgba(10,10,15,.7);border:1px solid rgba(255,255,255,.22);
+      color:rgba(255,255,255,.85);font-family:'Space Mono',monospace;font-size:11px;touch-action:none;
+      -webkit-tap-highlight-color:transparent}
+    #fabMenu:active{border-color:var(--accent);color:var(--accent)}
+  }
+  /* portrait only: dock the game view to the top so the rest of the screen
+     reads as one clear control zone, instead of the small canvas floating
+     with dead space above AND below it */
+  @media (pointer:coarse) and (orientation:portrait){
+    .frame{align-items:flex-start;padding-top:max(28px, env(safe-area-inset-top))}
+  }
+</style>
+</head>
+<body>
+<div class="orb orb1"></div><div class="orb orb2"></div>
+<h1>TLV<span>-</span>MON</h1>
+<div class="frame"><canvas id="screen" width="720" height="480"></canvas></div>
+<div class="keys">
+  <span><b>&larr;&uarr;&darr;&rarr;</b>move</span>
+  <span><b>Z</b>A / confirm</span>
+  <span><b>X</b>B / back</span>
+  <span><b>Enter</b>menu</span>
+  <span><b>M</b>sound</span>
+</div>
+
+<!-- floating touch controls (phones) -->
+<div id="zoneL" class="zone"></div>
+<div class="fabs">
+  <button class="fab b" data-key="b">B</button>
+  <button class="fab a" data-key="a">A</button>
+</div>
+<button id="fabMenu" data-key="start">MENU</button>
+
+<!-- CONTENT LIBRARY (edit these to enrich the game's lore) -->
+<script src="js/data/lang.js"></script>
+<script src="js/data/lang-he.js"></script>
+<script src="js/data/types.js"></script>
+<script src="js/data/moves.js"></script>
+<script src="js/data/characters.js"></script>
+<script src="js/data/dex.js"></script>
+<script src="js/data/maps.js"></script>
+<script src="js/data/quests.js"></script>
+<script src="js/data/story.js"></script>
+
+<!-- ENGINE (the machinery — usually no need to touch) -->
+<script src="js/engine/core.js"></script>
+<script src="js/engine/sfx.js"></script>
+<script src="js/engine/music.js"></script>
+<script src="js/engine/sprites.js"></script>
+<script src="js/engine/textbox.js"></script>
+<script src="js/engine/quests.js"></script>
+<script src="js/engine/story.js"></script>
+<script src="js/engine/overworld.js"></script>
+<script src="js/engine/battle.js"></script>
+<script src="js/engine/minigames.js"></script>
+<script src="js/engine/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

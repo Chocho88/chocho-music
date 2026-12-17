@@ -221,10 +221,11 @@ html.hascur,html.hascur *{cursor:none!important}
 .vw{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;opacity:0;transform:translateY(18px);transition:opacity .3s,transform .45s var(--ease)}
 .vw.show{opacity:1;transform:none}
 .vw-bar{direction:ltr;display:flex;align-items:center;gap:10px;min-height:52px;padding:calc(4px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 4px max(10px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
-.vw-bar button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .2s}
-.vw-bar button:hover{background:var(--hover)}
-.vw-url{flex:1;min-width:0;height:34px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:var(--hover);color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all;margin-inline-end:54px}
+.vw-bar>:not(.vw-url){width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .2s}
+.vw-bar button:hover,.vw-out:hover{background:var(--hover)}
+.vw-url{flex:1;min-width:0;height:34px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:var(--hover);color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all;}
 .vw-url b{color:var(--ink);font-weight:500}
+.vw.film{background:#000;color:#f6f5f0}.vw.film .vw-url{background:none;color:#f6f5f0}.vw.film .vw-url b{color:inherit}.vw.film .vw-bar>:hover:not(.vw-url){background:#1d1d1c}.vw.film iframe{background:#000}
 .vw iframe{flex:1;min-height:0;width:100%;border:0;background:var(--bg)}
 
 /* the player: the whole screen is an XY pad. Always black behind. */

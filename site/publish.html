@@ -76,7 +76,7 @@
 <div class="ptabs" id="ptabs" hidden>
   <button data-t="beat" class="on">+ Beat</button>
   <button data-t="photo">Photo</button>
-  <button data-t="note">Note</button>
+  <button data-t="note" hidden>Note</button><!-- the site has no notes page since the redesign (2026-12-16) -->
   <button data-t="beatsedit">Beats</button>
   <button data-t="covers">Covers</button>
   <button data-t="titles">Titles</button>
@@ -286,7 +286,7 @@
       await updateJson('content/beats/beats.json', function(d){
         d=d||{date:null,tracks:[]};
         d.date=new Date().toISOString().slice(0,10);
-        d.tracks.unshift({title:title, file:slug+'.mp3', dur:dur, cover:coverPath});
+        d.tracks.unshift({title:title, file:slug+'.mp3', dur:dur, cover:coverPath, year:new Date().getFullYear()});
         return d;
       }, 'Add beat to index: '+title);
       status('Done. "'+title+'" goes live in ~1 minute. (If you do not see it: hard refresh - Cmd+Shift+R.)');

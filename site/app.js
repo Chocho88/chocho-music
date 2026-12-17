@@ -10,6 +10,7 @@ const u = p => PRE + p;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild };
 const I = {
+  out: '<svg width="18" height="18" viewBox="0 0 15 15" aria-hidden="true"><path d="M4 11 11 4M5.2 4H11v5.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   play: '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M5 2.8v12.4L15.2 9z" fill="currentColor"/></svg>',
   pause: '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M4.5 3h3v12h-3zM10.5 3h3v12h-3z" fill="currentColor"/></svg>',
   next: '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3.2v11.6L11 9zM12.5 3h2.2v12h-2.2z" fill="currentColor"/></svg>',
@@ -21,7 +22,7 @@ const I = {
   copy: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-1h-8v8h1"/></svg>',
   ok: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>'
 };
-const AL = { Play: 'ניגון', Pause: 'עצירה', Next: 'הבא', Previous: 'הקודם', Close: 'סגירה', Back: 'חזרה', Player: 'נגן', Photo: 'תמונה', 'Copy email': 'העתקת המייל', 'Copy a link to this beat': 'העתקת קישור לביט הזה', Copied: 'הועתק', 'All beats': 'כל הביטים', 'All photos again': 'חזרה לכל התמונות' };
+const AL = { Play: 'ניגון', Pause: 'עצירה', Next: 'הבא', Previous: 'הקודם', Close: 'סגירה', Back: 'חזרה', Player: 'נגן', Photo: 'תמונה', 'Copy email': 'העתקת המייל', 'Copy a link to this beat': 'העתקת קישור לביט הזה', Copied: 'הועתק', 'All beats': 'כל הביטים', 'All photos again': 'חזרה לכל התמונות', 'Open in a new tab': 'פתיחה בלשונית חדשה' };
 const al = k => lang === 'he' ? AL[k] || k : k, name = (el, k) => { el.dataset.al = k; el.setAttribute('aria-label', al(k)) };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const bi = (en, he) => `data-en="${esc(en)}" data-he="${esc(he)}"`;
@@ -45,7 +46,7 @@ const ART = D.articles || {};
 const pageOf = id => SEC[id] && id !== 'player' ? SEC[id] : ART[id] || (id === 'music' ? { en: 'Beats', he: 'ביטים', id: 'music' } : null);
 // a demo with an English take: its pictures follow the language too
 const inEn = r => lang === 'en' && r.img_en ? { ...r, img: r.img_en, imgs: r.imgs_en } : r;
-const pageRows = list => list.map(inEn).map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? u(r.x + '/') : r.url, ext: r.ext, x: r.x, art: r.art, ar: r.ar, img: r.img, imgs: r.imgs, peek: r.imgs && r.imgs.length ? r.imgs[0] : r.img, peeks: r.imgs && r.imgs.length > 1 ? r.imgs : null }));
+const pageRows = list => list.map(inEn).map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? D.x[r.x].out || D.x[r.x].src : r.url, ext: r.ext, x: r.x, art: r.art, ar: r.ar, img: r.img, imgs: r.imgs, peek: r.imgs && r.imgs.length ? r.imgs[0] : r.img, peeks: r.imgs && r.imgs.length > 1 ? r.imgs : null }));
 // the list of the beats stands first under Music & sound; its pictures are the covers he has
 const covers = B.filter(b => b.c).map(b => u(b.c)), beatsRow = { en: 'Beats', he: 'ביטים', href: u('music/'), art: 'music', ar: 1, img: covers[0], imgs: covers, peek: covers[0], peeks: covers };
 const ROWS = {
@@ -94,7 +95,7 @@ const stepLink = st => { const t = lang === 'he' ? st.he || st.en : st.en, w = l
 const stepT = st => +(lang === 'en' && st.t_en != null ? st.t_en : st.t) || 0;
 function demoView(d) {
   if (lang === 'en' && d.src_en) d = { ...d, src: d.src_en, poster: d.poster_en };
-  return `${d.en ? `<p class="dl" ${bi(d.en, d.he || d.en)}></p>` : ''}${d.url && d.cta ? `<a class="try" href="${esc(d.url)}" target="_blank" rel="noopener" aria-label="${esc(d.cta + ' - ' + d.url.replace(/^https?:\/\//, ''))}">${d.icon ? `<span class="try-i"><img src="${esc(d.icon)}" width="207" height="260" alt=""><i></i></span>` : ''}<b>${esc(d.cta)}</b></a>` : d.url ? `<a class="dlink" href="${esc(d.url)}" target="_blank" rel="noopener"><span>${esc(d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span><svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><path d="M4 11 11 4M5.2 4H11v5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}<div class="demo${d.h > d.w ? ' tall' : ''}"><button class="dv" id="demoV" data-al="Play" aria-label="${al('Play')}" style="aspect-ratio:${d.w}/${d.h}"><video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ''} muted playsinline loop autoplay preload="metadata"></video></button>
+  return `${d.en ? `<p class="dl" ${bi(d.en, d.he || d.en)}></p>` : ''}${d.url && d.cta ? `<a class="try" href="${esc(d.url)}" data-x="${esc(d.x)}" aria-label="${esc(d.cta + ' - ' + d.url.replace(/^https?:\/\//, ''))}">${d.icon ? `<span class="try-i"><img src="${esc(d.icon)}" width="207" height="260" alt=""><i></i></span>` : ''}<b>${esc(d.cta)}</b></a>` : d.url ? `<a class="dlink" href="${esc(d.url)}" data-x="${esc(d.x)}"><span>${esc(d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</span><svg width="15" height="15" viewBox="0 0 15 15" aria-hidden="true"><path d="M4 11 11 4M5.2 4H11v5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>` : ''}<div class="demo${d.h > d.w ? ' tall' : ''}"><button class="dv" id="demoV" data-al="Play" aria-label="${al('Play')}" style="aspect-ratio:${d.w}/${d.h}"><video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ''} muted playsinline loop autoplay preload="metadata"></video></button>
   <ol class="steps" id="demoS">${d.steps.map((st, i) => st.go ? `<li><a class="st" href="${u(st.go + '/')}" data-go="${esc(st.go)}" data-t="${stepT(st)}" style="--n:${i}">${stepLink(st)}</a></li>` : `<li><button class="st" data-t="${stepT(st)}" ${bi(st.en, st.he || st.en)} style="--n:${i}"></button></li>`).join('')}</ol></div>`
 }
 function demoInit() {
@@ -254,7 +255,7 @@ function setTitle() {
 addEventListener('popstate', fromRoute); addEventListener('hashchange', fromRoute);
 document.addEventListener('click', e => {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.defaultPrevented) return;
-  const a = e.target.closest('a[data-go],a[data-x]'); if (!a) return; e.preventDefault();
+  const a = e.target.closest('a[data-go],a[data-x]'); if (!a || (a.dataset.x && (e.metaKey || e.ctrlKey || e.shiftKey))) return; e.preventDefault();
   if (a.dataset.x) { try { history.pushState({ n: ++depth, x: 1 }, '', location.pathname + '#' + a.dataset.x) } catch (_) { } vwOpen(a.dataset.x) } else go(a.dataset.go)
 });
 
@@ -292,7 +293,9 @@ let vw = null;
 function vwOpen(id) {
   if (vw && vw.dataset.id === id) return; vwClose(); try { audio.pause() } catch (e) { }
   document.documentElement.classList.remove('hascur');
-  vw = h(`<div class="vw" role="dialog" aria-modal="true" data-id="${esc(id)}"><div class="vw-bar"><button aria-label="${al('Close')}">${I.x}</button><span class="vw-url">chocho.lol/<b>${esc(id)}</b></span></div><iframe src="${u(encodeURIComponent(id) + '/')}" title="${esc(D.x[id] || id)}" allow="fullscreen"></iframe></div>`);
+  const v = D.x[id], t = v.t[lang === 'he' ? 1 : 0];
+  vw = h(`<div class="vw${v.film ? ' film' : ''}" role="dialog" aria-modal="true" aria-label="${esc(t)}" data-id="${esc(id)}"><div class="vw-bar"><button aria-label="${al('Close')}">${I.x}</button><span class="vw-url" dir="auto">${v.film ? `<b>${esc(t)}</b>` : esc(v.at).replace(/^(chocho\.lol\/)(.+)/, '$1<b>$2</b>')}</span>${v.out ? `<a class="vw-out" href="${esc(v.out)}" target="_blank" rel="noopener" aria-label="${al('Open in a new tab')}">${I.out}</a>` : '<i></i>'}</div><iframe src="${esc(v.src)}" title="${esc(t)}" allow="autoplay; fullscreen; gamepad; microphone; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`);
+  const f = $('iframe', vw); f.addEventListener('load', () => { if (vw && v.app) f.focus() });      // a game listens to the keys at once
   document.body.appendChild(vw); requestAnimationFrame(() => vw && vw.classList.add('show'));
   $('button', vw).onclick = () => { if (history.state && history.state.x) history.back(); else { try { history.replaceState(history.state, '', location.pathname + location.search) } catch (e) { } vwClose() } };
   $('button', vw).focus();
@@ -319,12 +322,17 @@ function gridOf(i) {
   b.gp = fetch(u('clips/b/' + encodeURIComponent(b.id) + '.json')).then(r => r.ok ? r.json() : null).then(d => { if (d && d.g && d.g.length > 8) { b.g = d; if (i === cur) takeOf(b) } }).catch(() => { })
 }
 // BeatLife cut the anime (and the photos) of every beat more than once. Every play takes one of the cuts at random, never the one that ran last
+// a beat BeatLife has not cut yet (he just published it from his phone): his best photos, one every second and a half. Nothing pulses, since the real hits are not known.
+function plainCut(b) {
+  const n = Math.max(16, Math.ceil((b.d || 180) / .375)), ids = BEST.concat(LIST).filter(i => /^clips\/p\//.test(P[i].u)).slice(0, 160).map(i => [P[i].u.slice(8, -4), P[i].w, P[i].h]);
+  return { free: 1, bpm: 40, d: b.d || 180, q0: 0, g: Array.from({ length: n }, (_, k) => k * .375), pk: Array(64).fill(.5), ph: { ids, q: Array.from({ length: Math.ceil(n / 4) }, (_, k) => k % ids.length) } }
+}
 function takeOf(b) {
   const A = b.g && b.g.an; if (!A || !A.takes) return; A.main = A.main || { clips: A.clips, v: A.v, ph: b.g.ph }; const L = [0, ...A.takes].filter(n => n !== A.now), n = L[Math.floor(Math.random() * L.length)];
   const set = d => { A.clips = d.clips; A.v = d.v; A.now = n; if (d.ph || A.main.ph) b.g.ph = d.ph || A.main.ph; XY.anKey = XY.an = XY.phKey = null; XY.anF = -1 }; if (!n) return set(A.main);
   fetch(u('clips/b/' + encodeURIComponent(b.id) + '.v' + n + '.json')).then(r => r.ok ? r.json() : null).then(d => { if (d && d.v && b.g.an === A) set(d) }).catch(() => { })
 }
-function load(i) { cur = i; audio.src = D.audio + encodeURIComponent(B[i].f); $('#plTitle').textContent = B[i].t; if (!player.classList.contains('show')) { player.classList.add('show'); miniPlace(true) } markBeat(); if (B[i].g) takeOf(B[i]); else gridOf(i); XY.phKey = XY.anKey = null; XY.phShown = ''; XY.anF = -1 }
+function load(i) { cur = i; audio.src = D.audio + encodeURIComponent(B[i].f); $('#plTitle').textContent = B[i].t; if (!player.classList.contains('show')) { player.classList.add('show'); miniPlace(true) } markBeat(); if (!B[i].v && !B[i].g) B[i].g = plainCut(B[i]); if (B[i].g) takeOf(B[i]); else gridOf(i); XY.phKey = XY.anKey = null; XY.phShown = ''; XY.anF = -1 }
 function play(i) { if (i !== cur) load(i); return audio.play().catch(() => { }) }
 // the player's own order of the beats: shuffled anew on every visit. The dial shows this order and "next" follows it.
 const ORD = B.map((_, i) => i); for (let i = ORD.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[ORD[i], ORD[j]] = [ORD[j], ORD[i]] }
@@ -372,7 +380,7 @@ function loop() {
     if (cur < 0) return; const b = B[cur], t = audio.currentTime, G = b.g;
     if (G) {
       const pos = beatPos(t, G.g), fr = pos - Math.floor(pos), lvl = G.pk[Math.min(G.pk.length - 1, Math.floor(t / (G.d || b.d || 1) * G.pk.length))] || 0;
-      beatPulse = audio.paused || calm ? 0 : Math.exp(-5 * fr) * (.45 + .55 * lvl);
+      beatPulse = audio.paused || calm || G.free ? 0 : Math.exp(-5 * fr) * (.45 + .55 * lvl);
       if (!calm && !audio.paused && cho) { const bar = Math.floor((pos - G.q0) / 4); if (bar !== lastBar) { if (lastBar !== null) cho.classList.toggle('play'); lastBar = bar } }
     } else beatPulse = 0;
     const pr = Math.min(1, t / (audio.duration || b.d || 1));

@@ -176,6 +176,15 @@ Open, waiting for him
 - Not built: the true shape morph between the two logos (the prototype's draw / undraw swap is in).
 - QA scripts (puppeteer-core + system Chrome, against ``python3 tools/qa/serve.py`, which unlike `python3 -m http.server` can jump inside a beat): they were in the session scratchpad (`shots.mjs` = every state, desktop + iPhone, light + black, EN + HE, with the overflow audit; `func.mjs` = 65 checks; run them against `python3 tools/qa/serve.py 4181 _site` with `BASE=http://localhost:4181/`, because seeking inside a beat needs a server that answers Range requests). The preview server is `chocho-redesign` in `~/Desktop/chocho claudet/.claude/launch.json` (port 4180).
 
+### Everything opens inside the site (2026-12-16, his words: "אני רוצה שהכל ייפתח בתוך האתר שלי עד כמה שניתן") - BUILT AND TESTED LOCALLY, NOT COMMITTED, WAITS FOR HIS YES
+- One list in build.js, `VIEW` (`D.x` in app.js): his pages, KooK, Yotam's site, TLV-MON and the six project videos. A row opens it in the viewer (`vwOpen`); the arrow in the bar opens it in a new tab; cmd-click still works. An app in `content/ai/ai.json` needs `"view": "<id>"`; a demo's `url` gets one by itself; a project with a YouTube link too.
+- TLV-MON is a copy in `site/apps/tlv-mon/`, served at `/tlv-mon/` (an iframe of another address loses the saved game in Safari). After the game changes: `bash tools/sync-apps.sh`, then publish. The original is never touched from here.
+- A beat published from the phone has no BeatLife cut: `plainCut` in app.js plays his best photos, one every 1.5 s, no pulse. Before this it was a black screen. The real cut comes from `export.py`, the share card from `_gen.mjs`.
+- A tag typed on the phone that equals one of the wall's subjects (Street, sea) joins it (`tagOf`). The Note tab of /publish/ is hidden: the new site has no notes page.
+- The three baby tools (dashboard, our boy, a name for the baby) stay video + text: making them playable with invented data is his decision. Needed first: about 180 Hebrew strings left in the English copies (`handoff/built-candidates/demo-pages/en`), two hidden prompts with family names, dates relative to today.
+- Test: `tools/qa/inside.mjs` (47).
+- His private page "what is open, how to update": https://claude.ai/artifact/Enppkfj6izZmfyxb4z29a5 (slug 6facbe91-1884-4787-85d8-0881ae553e36). Keep it true after every publish.
+
 ## ChoHog v2 "the mechanical garden" (2026-07-18 — LIVE on chocho.lol, shipped with user's "ship it")
 - Full re-skin: thick ink borders, hard offset shadows, press-down buttons, hover lift, PostHog-style red/blue accent chips, bigger Recoleta titles, mono stamp labels
 - Speed: ALL fonts self-hosted (`site/fonts/`, incl. IBM Plex Mono + Noto Sans Hebrew — no Google Fonts requests), instant navigation via `site/app.js` (hover-prefetch + fetch-swap, view transitions), lazy/async images
