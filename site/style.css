@@ -96,11 +96,38 @@ html.hascur,html.hascur *{cursor:none!important}
 .sheet .li{padding-block:.24em}
 .li-p{display:none}
 /* no pointer to hover with: the rows carry their picture */
-@media (hover:none),(max-width:700px){
+@media (hover:none),(max-width:980px){
   .li.pic{grid-template-columns:92px minmax(0,1fr) auto;column-gap:14px;align-items:center;padding-block:9px}
   .li.pic .li-p{display:block;grid-row:1/3;align-self:start;width:92px;height:69px;object-fit:cover;object-position:50% 20%;border:2px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring)}
   .li.pic .ld{grid-column:2/-1;padding-bottom:0}.li.pic .lt{font-size:clamp(21px,5.6vw,32px)}
 }
+/* a wide window: Things and Music & sound are a wall of framed pictures with their names under them, as wide as the home page */
+.li-q{display:none}
+@media (min-width:981px){
+  .sheet[data-id="built"] .sheet-in,.sheet[data-id="adam"] .sheet-in,.sheet[data-id="projects"] .sheet-in{max-width:1240px}
+  .rows.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(28px,3.6vw,52px);grid-auto-rows:1px;align-items:start}
+  .rows.cards .li{grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:baseline;padding:0 0 58px}
+  .rows.cards .li-p,.rows.cards .li-q{grid-column:1/-1;grid-row:1;align-self:start;width:100%;border:4px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring),var(--lift);transition:transform .45s var(--ease),rotate .45s var(--ease)}
+  .rows.cards .li-p{display:block;height:auto;aspect-ratio:var(--ar,1.6);object-fit:cover;object-position:50% 50%}
+  .rows.cards .li-q{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--frame)}.rows.cards .li-q img{display:block;width:100%;aspect-ratio:1;object-fit:cover}.rows.cards .li-q+.li-p{display:none}
+  .rows.cards .lt{grid-row:2;grid-column:1;margin-top:16px;font-size:clamp(24px,2.1vw,31px);line-height:1.18}.rows.cards .lm{grid-row:2;grid-column:2}
+  .rows.cards .ld{grid-row:3;grid-column:1/-1;margin-top:5px;padding:0;max-width:46ch}
+  /* a phone's screen is tall: its words stand beside it */
+  .rows.cards .li.tall{grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:20px}
+  .rows.cards .tall .li-p{grid-column:1;grid-row:1/3}.rows.cards .tall .lt{grid-column:2;grid-row:1;margin-top:-4px}.rows.cards .tall .ld{grid-column:2;grid-row:2;align-self:start}
+  .sheet .prod{max-width:none;margin-top:34px}.sps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:clamp(28px,3.6vw,52px);row-gap:4px}
+}
+@media (min-width:1180px){.rows.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:981px) and (hover:hover){.rows.cards .li:hover .li-p,.rows.cards .li:hover .li-q{transform:translateY(-5px);rotate:-.5deg}.rows.cards .li:nth-child(even):hover .li-p{rotate:.5deg}}
+/* the drawings inside the texts (app.js: SHAPES): one round line, like the logo. They sit on the word before them and never change the height of a line */
+.dd{position:relative;display:inline-block;height:.7em;margin-inline:.42em .12em;vertical-align:baseline;color:inherit}
+.dd svg{position:absolute;inset-inline-start:0;bottom:-.34em;width:100%;height:1.5em;overflow:visible}
+[dir="rtl"] .dd:not(.up) svg{transform:scaleX(-1)}
+.dd path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1.02;opacity:0;transition:stroke-dashoffset 1.3s .35s var(--ease),opacity .2s .35s}
+.dd.in path{stroke-dashoffset:0;opacity:1}
+button.dd{cursor:pointer;-webkit-tap-highlight-color:transparent;font-size:inherit;line-height:inherit;transition:color .25s}button.dd::before{content:"";position:absolute;inset:-.7em -.4em}
+button.dd:hover,button.dd.on{color:var(--accent)}
+.dw{white-space:nowrap}
 .pset{display:flex;align-items:center;gap:10px;min-height:44px;margin:-12px 14px 22px;color:var(--accent);font-size:17px;font-weight:560;animation:secIn .5s var(--ease) backwards}
 .pset:hover span{text-decoration:underline;text-underline-offset:5px}
 .sheet .li,.sheet .masonry button,.sheet .about>*,.sheet .art>*{animation:secIn .7s var(--ease) backwards;animation-delay:calc(var(--n,0)*32ms + 160ms)}
@@ -125,7 +152,7 @@ html.hascur,html.hascur *{cursor:none!important}
 .tags{display:flex;flex-direction:column;gap:2px;margin:-8px 0 26px}
 .tgs{display:flex;flex-wrap:wrap;column-gap:18px}
 .tg{color:var(--muted);font-size:15px;line-height:1.3;padding-block:7px;cursor:pointer;transition:color .2s}
-.tg::after{content:attr(data-en);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:600}html[lang=he] .tg::after{content:attr(data-he)}
+.tg::after{content:attr(data-en);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:600}
 .tg:hover{color:var(--ink)}.tg.on{color:var(--accent);font-weight:600}
 .masonry{display:flex;align-items:flex-start;gap:4px;direction:ltr}
 .mcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
@@ -230,30 +257,35 @@ html.hascur,html.hascur *{cursor:none!important}
 
 /* the player: the whole screen is an XY pad. Always black behind. */
 .xy{position:fixed;inset:0;z-index:32;background:#000;color:#fff;overflow:hidden;touch-action:none;direction:ltr;transition:clip-path .65s var(--ease);-webkit-user-select:none;user-select:none}
-.xy{--dh:calc(104px + env(safe-area-inset-bottom,0px))}
-.xy .lay{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--dh));display:block;opacity:0}
+.xy{--dh:calc(116px + env(safe-area-inset-bottom,0px))}
+.xy .lay{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--dh));display:block;opacity:0;transition:transform .75s var(--ease)}
 /* the dial: a black strip under the picture. Names slide above a row of ticks; the playing beat's tick opens into its wave */
 .dial{position:absolute;left:0;right:0;bottom:0;height:var(--dh);padding-bottom:env(safe-area-inset-bottom,0px);background:#000;overflow:hidden;touch-action:none;cursor:grab;display:flex;flex-direction:column}
 .dial:active{cursor:grabbing}
 .dial:focus-visible{outline-offset:-3px}
-.dn{height:46px;flex:none;position:relative}
+.dn{height:42px;margin-top:16px;flex:none;position:relative}
 .dn-t{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;gap:34px;will-change:transform}
 .dn-i{flex:none;height:100%;text-align:center;white-space:nowrap;font-size:clamp(17px,2vw,23px);letter-spacing:-.015em;font-weight:260;opacity:.34;color:#fff;font-variation-settings:"opsz" 30}
 .dial canvas{flex:1;min-height:0;width:100%;display:block}
 .hx,.hy{position:absolute;background:#fff;opacity:.45;mix-blend-mode:difference;pointer-events:none}
 .hx{left:0;right:0;height:1px;top:0}.hy{top:0;bottom:var(--dh);width:1px;left:0}
-.hr{position:absolute;left:0;top:0;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em;mix-blend-mode:difference;pointer-events:none;padding:8px 12px;white-space:nowrap}
+/* how fast it cuts: read at the foot of the upright line, on the black strip */
+.hr{position:absolute;left:0;top:4px;height:12px;width:0;display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.02em;opacity:.8;pointer-events:none;white-space:nowrap}
 .xy .back{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:max(14px,env(safe-area-inset-left,0px));margin:0;color:#fff;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .xy .back svg{transform:none}
 .xb,.xset{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));height:44px;border-radius:22px;display:grid;place-items:center;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:background .2s,transform .2s var(--ease)}
 .xb{width:44px}.xb:hover,.xset:hover{background:rgba(0,0,0,.6)}.xb:active{transform:scale(.9)}
 #xyPp{right:max(14px,env(safe-area-inset-right,0px))}#xyLink{right:calc(max(14px,env(safe-area-inset-right,0px)) + 52px)}
-.xset{left:calc(max(14px,env(safe-area-inset-left,0px)) + 54px);display:flex;align-items:center;gap:8px;padding:0 10px 0 16px;font-size:15px;font-weight:560;max-width:calc(100% - 190px);white-space:nowrap}.xset span{overflow:hidden;text-overflow:ellipsis}.xset svg{flex:none;width:15px;height:15px}
-/* the four words of the first visit */
-.hint{position:absolute;inset:0 0 var(--dh) 0;pointer-events:none;font-size:clamp(20px,3vw,34px);font-weight:700;letter-spacing:-.02em;line-height:1.1}
-.hint span{position:absolute;padding:.32em .5em;background:#000;color:#fff;animation:rise .7s var(--ease) backwards;transition:opacity .4s}
+.xset{left:calc(max(14px,env(safe-area-inset-left,0px)) + 54px);display:flex;align-items:center;gap:8px;padding:0 10px 0 16px;font-size:15px;font-weight:560;max-width:calc(100% - 190px);white-space:nowrap}.xset.off{opacity:0}.xset span{overflow:hidden;text-overflow:ellipsis}.xset svg{flex:none;width:15px;height:15px}
+/* the four words of the first visit: the picture steps back and they stand around it, on the black */
+.xy{--sat:env(safe-area-inset-top,0px)}
+.xy.tell .lay{transform:translateY(calc(var(--sat)*.5)) scale(.78)}
+@media (max-height:520px){.xy.tell .lay{transform:translateY(9px) scale(.64)}}
+.hint{position:absolute;inset:0 0 var(--dh) 0;pointer-events:none;font-size:clamp(19px,2.2vw,30px);font-weight:700;letter-spacing:-.02em;line-height:1}
+.hint span{position:absolute;white-space:nowrap;translate:-50% -50%;animation:hintIn .7s .15s var(--ease) backwards;transition:opacity .25s}
 .hint.out span{opacity:0}
-.hint .hl{left:16px;top:50%;translate:0 -50%}.hint .hr2{right:16px;top:50%;translate:0 -50%;animation-delay:.12s}.hint .ht{left:50%;top:16px;translate:-50% 0;animation-delay:.24s}.hint .hb{left:50%;bottom:16px;translate:-50% 0;animation-delay:.36s}
+@keyframes hintIn{from{opacity:0;filter:blur(10px)}}
+.hint .hl{left:5.5%;top:calc(50% + var(--sat)*.5);rotate:-90deg}.hint .hr2{left:94.5%;top:calc(50% + var(--sat)*.5);rotate:90deg;animation-delay:.27s}.hint .ht{left:50%;top:calc(34px + var(--sat));animation-delay:.39s}.hint .hb{left:50%;top:calc(94.5% + var(--sat)*.25);animation-delay:.51s}
 .xy .go{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;border-radius:50%;display:grid;place-items:center;color:#000;background:#fff}
 
 /* the floating player: the doorway of the home page, small. One canvas draws it (app.js: miniDisc); the buttons lie on top. JS places it with transform. */

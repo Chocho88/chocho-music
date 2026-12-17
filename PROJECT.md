@@ -176,14 +176,24 @@ Open, waiting for him
 - Not built: the true shape morph between the two logos (the prototype's draw / undraw swap is in).
 - QA scripts (puppeteer-core + system Chrome, against ``python3 tools/qa/serve.py`, which unlike `python3 -m http.server` can jump inside a beat): they were in the session scratchpad (`shots.mjs` = every state, desktop + iPhone, light + black, EN + HE, with the overflow audit; `func.mjs` = 65 checks; run them against `python3 tools/qa/serve.py 4181 _site` with `BASE=http://localhost:4181/`, because seeking inside a beat needs a server that answers Range requests). The preview server is `chocho-redesign` in `~/Desktop/chocho claudet/.claude/launch.json` (port 4180).
 
-### Everything opens inside the site (2026-12-16, his words: "אני רוצה שהכל ייפתח בתוך האתר שלי עד כמה שניתן") - BUILT AND TESTED LOCALLY, NOT COMMITTED, WAITS FOR HIS YES
+### Everything opens inside the site (2026-12-16, his words: "אני רוצה שהכל ייפתח בתוך האתר שלי עד כמה שניתן") - LIVE on chocho.lol since 2026-12-17 (main = c7bd233), at his word: "כל מה ש מוכן ומחכה ל"כן" שלי - תעשה. אני אומר כן."
 - One list in build.js, `VIEW` (`D.x` in app.js): his pages, KooK, Yotam's site, TLV-MON and the six project videos. A row opens it in the viewer (`vwOpen`); the arrow in the bar opens it in a new tab; cmd-click still works. An app in `content/ai/ai.json` needs `"view": "<id>"`; a demo's `url` gets one by itself; a project with a YouTube link too.
 - TLV-MON is a copy in `site/apps/tlv-mon/`, served at `/tlv-mon/` (an iframe of another address loses the saved game in Safari). After the game changes: `bash tools/sync-apps.sh`, then publish. The original is never touched from here.
 - A beat published from the phone has no BeatLife cut: `plainCut` in app.js plays his best photos, one every 1.5 s, no pulse. Before this it was a black screen. The real cut comes from `export.py`, the share card from `_gen.mjs`.
 - A tag typed on the phone that equals one of the wall's subjects (Street, sea) joins it (`tagOf`). The Note tab of /publish/ is hidden: the new site has no notes page.
 - The three baby tools (dashboard, our boy, a name for the baby) stay video + text: making them playable with invented data is his decision. Needed first: about 180 Hebrew strings left in the English copies (`handoff/built-candidates/demo-pages/en`), two hidden prompts with family names, dates relative to today.
-- Test: `tools/qa/inside.mjs` (47).
+- Test: `tools/qa/inside.mjs` (47). Checked on the live site: inside 47, smoke 20, func 64, share 19. Not checked: a real iPhone, a real upload from his phone.
+- Publishing to /new only (`gh workflow run gardener`) keeps the version number of `main`, so GitHub can report success and still serve the old copy. Look for the change on /new; if it is missing, run it once more.
 - His private page "what is open, how to update": https://claude.ai/artifact/Enppkfj6izZmfyxb4z29a5 (slug 6facbe91-1884-4787-85d8-0881ae553e36). Keep it true after every publish.
+
+### His round of 2026-12-17 ("תבצע את כל אלו ותעלה לאתר הראשי")
+- **Photo tags are in English only**, on the Hebrew side too ("תגיות של תמונות - שיהיו רק באנגלית"). Subjects in lower case, places as names.
+- **No words on pictures in the player** ("מילים שיושבות על תמונות בנגן - תסדר יפה"). First visit: the picture steps back (`.xy.tell`) and the four words stand around it on the black. The speed (1/4) is read at the foot of the upright line, on the black strip (`#hr` inside `.dial`, which is now 116 px). A chosen set has its own room above the print. First-visit flag is now `hint2`, so everyone sees it once more.
+- **Things and Music & sound on a wide window** are a wall of framed pictures (`.rows.cards`, `mason()`): 3 columns from 1180 px, 2 from 981, the list below that. A hand on a card turns its pictures (`cardOn`); the floating peek picture stays only on the Beats list. Spotify songs stand in 3 columns.
+- **Drawings in the texts** ("שיהיה בשפת המיתוג שלי וירגיש חי"): `SHAPES` in app.js, one round line each like the logo, moving like a sound wave and with the beat. About: logo, sea into skyline, a button (a real one, it plays the music), skateboard, headphones, round wave into square wave, gears, notes. Artlist: helicopter, skateboard, city. `DW` / `DA` say after which word each stands; a changed word in the text needs a change there.
+- **"Majengo" was Tel Aviv**: the GPS wrote latitude 0 in two Dazz photos (2023-12-17, 2024-07-13); the photos taken seconds before are at 32.0759, 34.78. Only the first is on the wall. Fixed in `places.json`.
+- What he did not answer is closed: "מה שלא התייחסתי אליו לא רלוונטי" (baby tools playable, TLV-MON boss, empty filters, dim home words, fast cuts, the even count switch). Do not bring these up again.
+- Test: `tools/qa/wall.mjs` (48). Run one test at a time; it opens heavy windows.
 
 ## ChoHog v2 "the mechanical garden" (2026-07-18 — LIVE on chocho.lol, shipped with user's "ship it")
 - Full re-skin: thick ink borders, hard offset shadows, press-down buttons, hover lift, PostHog-style red/blue accent chips, bigger Recoleta titles, mono stamp labels
