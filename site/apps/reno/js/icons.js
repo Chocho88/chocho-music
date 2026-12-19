@@ -6,7 +6,6 @@ const PATHS = {
   to: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   next: '<path d="M14 6l-6 6 6 6"/>',
   prev: '<path d="M10 6l6 6-6 6"/>',
-  up: '<path d="M6 14.5l6-6 6 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   play: '<path d="M8.5 6v12l9.5-6z" fill="currentColor"/>',
   pause: '<path d="M9 6v12M15 6v12"/>',

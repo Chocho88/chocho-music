@@ -39,9 +39,9 @@
   </div>
 </header>
 
-<div class="menu" id="menu" popover>
-  <button data-menu="brief">הבריף</button>
+<div class="menu" id="menu" popover aria-label="תפריט">
   <button data-menu="intro">התהליך מההתחלה</button>
+  <button data-menu="brief">הבריף</button>
   <dl class="keys">
     <dt>הליכה</dt><dd>לחיצה על הרצפה, או W A S D</dd>
     <dt>מבט</dt><dd>גרירה · Q / E לסיבוב</dd>
@@ -65,6 +65,7 @@
   <section class="panel" id="panel" role="tabpanel" tabindex="-1" aria-label="סיור"></section>
   <button class="total-fab" id="totalFab" aria-label="לתקציב">
     <span class="lbl">סה״כ הדמיה</span>
+    <i class="ov" data-icon="warn" data-size="12"></i>
     <b id="totalNum">₪0</b>
     <span class="of" id="totalOf"></span>
     <span class="bar"><i id="totalBar"></i></span>
@@ -80,27 +81,21 @@
     <button data-mode="plan" aria-pressed="false">תכנית</button>
   </div>
   <div class="rooms" id="rooms" role="group" aria-label="נקודות מבט"></div>
-  <div class="seg time" id="timeSeg" role="group" aria-label="שעה ביום">
-    <button data-time="morning" aria-pressed="false">בוקר</button>
-    <button data-time="noon" aria-pressed="false">צהריים</button>
-    <button data-time="sunset" class="on" aria-pressed="true">שקיעה</button>
-    <button data-time="night" aria-pressed="false">לילה</button>
-  </div>
   <button class="time-btn" id="timeBtn"></button>
 </div>
 
 <div class="floaters" id="floaters">
-  <button class="before-card" id="beforeCard" hidden>
+  <button class="before-card" id="beforeCard" aria-haspopup="dialog" hidden>
     <img alt="" id="beforeImg">
     <span>לפני · הצילום שלכם</span>
   </button>
-  <button class="render-btn" id="renderBtn" hidden><span data-icon="shot"></span><span class="t">רינדור פוטוריאליסטי</span></button>
+  <button class="render-btn" id="renderBtn" aria-haspopup="dialog" hidden><span data-icon="shot"></span><span class="t">רינדור פוטוריאליסטי</span></button>
 </div>
 
 <div class="dims" id="dims" aria-hidden="true"></div>
 <div class="hovertag" id="hoverTag" hidden></div>
 <div class="roomtag" id="roomTag" hidden></div>
-<div class="hint" id="hint" hidden></div>
+<div class="hint" id="hint" aria-live="polite" hidden></div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
 <div class="modal" id="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>

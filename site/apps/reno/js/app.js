@@ -30,14 +30,16 @@ const phone = () => innerWidth <= 900;
 const b64 = { en: o => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), de: s => JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/'))) };
 const SHARED = (() => { const m = /[#&]s=([\w-]+)/.exec(location.hash); if (!m) return null; try { const o = b64.de(m[1]); return o && typeof o === 'object' ? o : null; } catch { return null; } })();
 const FRESH = /[?&]fresh\b/.test(location.search);                    // a first visit, replayed: the opening flow shows and nothing is saved
+const APPROVAL = (() => { const m = /[#&]ok=([\w-]+)/.exec(location.hash); if (!m) return null; try { return b64.de(m[1]); } catch { return null; } })();
 const NOSAVE = FRESH || /[?&]nosave\b/.test(location.search) || !!SHARED;   // a clean session, or someone else's design: the saved one is left alone
 
 const state = {
   tab: 'tour', sel: {}, concept: 'retro', budget: 62000, stores: null, status: {}, labor: {},
   feed: [], selected: null, zone: 'all', sheetFilter: 'all', touring: false, tour: { i: 0, paused: false },
+  accepted: {}, locked: {}, asked: {}, approved: {}, openStores: new Set(),
 };
 let catalog = [], bySlot = {}, byPid = {}, stage, thumbs, rules = [], renders = null;
-const history = [];   // what the design was before each change, newest last; lives for the session
+const history = [], future = [];   // what the design was before each change (newest last), and what an undo took back; both live for the session
 
 // ── data ─────────────────────────────────────────────────────────────────────
 async function loadCatalog() {
@@ -64,12 +66,18 @@ function qty(def, p) {
   if (!p) return { n: 0, unit: '' };
   if (def.kind === 'paint') {
     const area = stage.apt.paintAreas[def.id.replace('paint_', '')] || 0, litres = (area * 2) / 11, can = p.can_l || 5;
-    return { n: Math.max(1, Math.ceil(litres / can)), unit: `פחי ${can} ל׳`, area, litres };
+    const n = Math.max(1, Math.ceil(litres / can));
+    return { n, unit: `פחי ${can} ל׳`, text: n === 1 ? `פח אחד של ${can} ל׳` : `${n} פחים של ${can} ל׳`, area, litres };
   }
-  if (def.id === 'backsplash') { const area = stage.apt.kitchen.tileArea * 1.1; return { n: area, unit: 'מ״ר', area }; }
-  if (def.id === 'curtain') return { n: p.per_window || 2, unit: 'יח׳' };
-  return { n: def.count || 1, unit: 'יח׳' };
+  if (def.id === 'backsplash') { const area = stage.apt.kitchen.tileArea * 1.1; return { n: area, unit: 'מ״ר', text: `${area.toFixed(1)} מ״ר`, area }; }
+  const n = def.id === 'curtain' ? p.per_window || 2 : def.count || 1;
+  return { n, unit: 'יח׳', text: `${n} יח׳` };
 }
+// what the total leaves out because the store gives the price only by phone
+const unpriced = () => ALL.filter(d => !d.fixed && prodOf(d.id) && prodOf(d.id).price == null);
+const unpricedNote = () => { const n = unpriced().length; return n ? count(n, 'פריט אחד שמחירו בטלפון', 'פריטים שמחירם בטלפון') : ''; };
+// a note the owners have read and decided to live with counts as settled, and stays marked as theirs
+const judge = () => evaluate(selProducts()).map(r => (r.level === 'warn' && state.accepted[r.id] ? { ...r, level: 'ok', accepted: true } : r));
 const cost = (def, p) => (!p || p.price == null || def.fixed ? 0 : p.price * qty(def, p).n);
 const total = () => ALL.reduce((s, d) => s + cost(d, prodOf(d.id)), 0);
 const laborTotal = () => Object.values(state.labor).reduce((s, v) => s + (Number(v) || 0), 0);
@@ -90,7 +98,8 @@ function pickFor(def, concept) {
 const conceptPick = (def, c) => (def.fixed ? (bySlot[def.slot] || [])[0] : pickFor(def, c));
 
 function save() {
-  const o = { sel: state.sel, concept: state.concept, budget: state.budget, stores: [...state.stores], status: state.status, labor: state.labor, feed: state.feed.slice(0, 30) };
+  const o = { sel: state.sel, concept: state.concept, budget: state.budget, stores: [...state.stores], status: state.status, labor: state.labor, feed: state.feed.slice(0, 30),
+    accepted: state.accepted, locked: state.locked, asked: state.asked, approved: state.approved };
   if (!NOSAVE) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} }
   return o;
 }
@@ -99,7 +108,8 @@ function restore() {
   let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); } catch {}
   o = window.claude?.hot?.data?.sel ? window.claude.hot.data : o;
   if (!o) return false;
-  Object.assign(state, { concept: o.concept || state.concept, budget: o.budget || state.budget, status: o.status || {}, labor: o.labor || {}, feed: o.feed || [] });
+  Object.assign(state, { concept: o.concept || state.concept, budget: o.budget || state.budget, status: o.status || {}, labor: o.labor || {}, feed: o.feed || [],
+    accepted: o.accepted || {}, locked: o.locked || {}, asked: o.asked || {}, approved: o.approved || {} });
   if (o.stores) state.stores = new Set(o.stores.filter(s => state.allStores.includes(s)));
   state.sel = {}; for (const d of ALL) if (byPid[o.sel?.[d.id]]) state.sel[d.id] = o.sel[d.id];
   return Object.keys(state.sel).length > 5;
@@ -115,27 +125,36 @@ function show(def, p, opt = {}) {
 }
 function pushFeed(e) { const entry = { ...e, t: Date.now() }; state.feed.unshift(entry); state.feed = state.feed.slice(0, 40); return entry; }
 
-// one history for every kind of change: a swap, a fit to the budget, a new direction, a batch of orders
-function snap(label, feed) {
-  history.push({ label, feed, sel: { ...state.sel }, status: { ...state.status }, concept: state.concept });
-  if (history.length > 40) history.shift();
-  renderUndo();
+// one history for every kind of change: a swap, a fit to the budget, a new direction, an order status. Undo and redo walk it both ways.
+const snapshot = label => ({ label, sel: { ...state.sel }, status: { ...state.status }, concept: state.concept, accepted: { ...state.accepted } });
+function snap(label, feed = null) {
+  history.push({ ...snapshot(label), feed }); if (history.length > 40) history.shift();
+  future.length = 0; renderUndo();
+}
+function putBack(h) {
+  const back = ALL.filter(d => h.sel[d.id] !== state.sel[d.id]).sort(surfacesFirst), newDirection = h.concept !== state.concept;
+  state.sel = { ...h.sel }; state.status = { ...h.status }; state.concept = h.concept; state.accepted = { ...h.accepted };
+  back.forEach((d, i) => show(d, byPid[h.sel[d.id]], { delay: i * 40 }));
+  if (newDirection) stage.setFloorWord(CONCEPTS.find(c => c.id === h.concept)?.name || '');
+  refresh(); save(); renderUndo();
 }
 function undo() {
   const h = history.pop(); if (!h) return;
-  const back = ALL.filter(d => h.sel[d.id] !== state.sel[d.id]).sort(surfacesFirst);
-  const newDirection = h.concept !== state.concept;
-  state.sel = h.sel; state.status = h.status; state.concept = h.concept;
-  back.forEach((d, i) => show(d, byPid[h.sel[d.id]], { delay: i * 40 }));
-  if (newDirection) stage.setFloorWord(CONCEPTS.find(c => c.id === h.concept)?.name || '');
-  if (h.feed) h.feed.undone = true;
-  toast(`בוטל: ${h.label}`);
-  refresh(); save(); renderUndo();
+  future.push({ ...snapshot(h.label), feed: h.feed }); if (h.feed) h.feed.undone = true;
+  putBack(h); toast(`בוטל: ${h.label}`, { redo: true });
+}
+function redo() {
+  const f = future.pop(); if (!f) return;
+  history.push({ ...snapshot(f.label), feed: f.feed }); if (f.feed) f.feed.undone = false;
+  putBack(f); toast(`הוחזר: ${f.label}`, { undo: true });
 }
 function renderUndo() {
   const b = $('#undoBtn'), h = history[history.length - 1];
+  if (!h && document.activeElement === b) $('#rulesChip').focus({ preventScroll: true });   // the chip is about to go; the keyboard moves to its neighbour
   b.hidden = !h; if (h) { b.setAttribute('aria-label', `בטלו: ${h.label}`); b.title = `בטלו: ${h.label}`; }
 }
+// how many of the current choices are the owners' own, not the direction's
+const mine = () => { const c = CONCEPTS.find(x => x.id === state.concept); return c ? ALL.filter(d => !d.fixed && state.sel[d.id] && state.sel[d.id] !== conceptPick(d, c)?.id).length : 0; };
 
 function choose(id, pid, { log = true, animate = true } = {}) {
   const def = byId[id], p = byPid[pid], prev = prodOf(id); if (!def || !p || prev?.id === pid) return;
@@ -152,7 +171,7 @@ function choose(id, pid, { log = true, animate = true } = {}) {
 }
 function applyConcept(cid, { animate = true, log = true } = {}) {
   const c = CONCEPTS.find(x => x.id === cid); if (!c) return;
-  const before = total();
+  const before = total(), own = log ? mine() : 0;
   if (log) snap(`מעבר לכיוון ״${c.name}״`, null);
   state.concept = cid;
   const order = [...ALL].sort(surfacesFirst);
@@ -161,19 +180,20 @@ function applyConcept(cid, { animate = true, log = true } = {}) {
   stage.setFloorWord(c.name);
   if (log) {
     history[history.length - 1].feed = pushFeed({ kind: 'concept', concept: cid, delta: total() - before });
-    toast(`״${c.name}״: כל הדירה התחלפה.`, { undo: true });
+    toast(`״${c.name}״: כל הדירה התחלפה${own ? `, כולל ${count(own, 'החלפה אחת שלכם', 'החלפות שלכם')}` : ''}.`, { undo: true });
   }
   if (animate) setTimeout(refresh, 120 + order.length * 55 + 700);
   refresh(); save();
 }
 
-// swaps the costliest savings first until the design fits, staying inside the direction's own style for as long as that is enough
+// swaps the costliest savings first until the design fits, staying inside the direction's own style for as long as that is enough.
+// Walls, kitchen fronts and tiles are the direction itself and are left alone, and so is anything the owners locked.
 function fitBudget() {
-  const start = total(), before = { sel: { ...state.sel }, status: { ...state.status }, concept: state.concept }, changes = [], done = [];
+  const start = total(), before = snapshot('התאמה לתקציב'), changes = [], done = [];
   for (let guard = 0; guard < 40 && total() > state.budget; guard++) {
     const sel = selProducts(); let best = null, bestOther = null;
     for (const def of ALL) {
-      if (def.fixed) continue; const cur = prodOf(def.id); if (!cur) continue;
+      if (def.fixed || def.kind || state.locked[def.id]) continue; const cur = prodOf(def.id); if (!cur) continue;
       for (const alt of bySlot[def.slot] || []) {
         if (alt.price == null || !state.stores.has(alt.store)) continue;
         const saving = cost(def, cur) - cost(def, alt); if (saving <= 40) continue;
@@ -190,10 +210,10 @@ function fitBudget() {
   }
   const saved = start - total(), n = changes.length;
   if (n) {
-    history.push({ label: 'התאמה לתקציב', ...before, feed: pushFeed({ kind: 'fit', n, delta: -saved, changes }) }); renderUndo();
+    history.push({ ...before, feed: pushFeed({ kind: 'fit', n, delta: -saved, changes }) }); future.length = 0; renderUndo();
     const other = changes.filter(c => c.other).length;
     toast(`${count(n, 'החלפה אחת', 'החלפות')}, ${money(saved)} פחות. חוקי העיצוב נשמרו${other === 1 ? ', אחת מהן בסגנון אחר' : other ? `, ${other} מהן בסגנון אחר` : ''}.`, { undo: true });
-  } else toast(total() <= state.budget ? 'אתם כבר בתוך התקציב.' : 'לא מצאתי חלופה זולה יותר שעומדת בחוקים ובחנויות שבחרתם.');
+  } else toast(total() <= state.budget ? 'אתם כבר בתוך התקציב.' : 'אין חלופה זולה יותר שעומדת בחוקים ובחנויות שסימנתם. סמנו חנויות נוספות, שחררו פריט נעול או העלו את התקציב.', 7000);
   setTimeout(refresh, n * 140 + 500); refresh(); save();
 }
 
@@ -241,25 +261,32 @@ function redraw(root, draw) {
 }
 
 let refreshT = 0;
-function refresh() { cancelAnimationFrame(refreshT); refreshT = requestAnimationFrame(() => { rules = evaluate(selProducts()); renderTotals(); renderRulesChip(); renderPanel(); if (state.selected) renderSheet(); }); }
+function refresh() { cancelAnimationFrame(refreshT); refreshT = requestAnimationFrame(() => { rules = judge(); renderTotals(); renderRulesChip(); renderPanel(); if (state.selected) renderSheet(); }); }
 
 let shownTotal = 0, totalAnim = 0;
 function renderTotals() {
   const t = total(), from = shownTotal, t0 = performance.now(); cancelAnimationFrame(totalAnim);
   const step = now => { const k = stage.reduceMotion ? 1 : Math.min(1, (now - t0) / 520), e = 1 - Math.pow(1 - k, 3); shownTotal = from + (t - from) * e; $('#totalNum').textContent = money(shownTotal); if (k < 1) totalAnim = requestAnimationFrame(step); };
   totalAnim = requestAnimationFrame(step);
-  const over = t - state.budget;
+  const over = t - state.budget, miss = unpriced().length;
   $('#totalOf').textContent = over > 0 ? `${money(over)} מעל התקציב` : `נשארו ${money(-over)} מתוך ${money(state.budget)}`;
+  $('#totalFab .lbl').textContent = miss ? `סה״כ הדמיה · בלי ${count(miss, 'פריט אחד', 'פריטים')}` : 'סה״כ הדמיה';
+  const strip = $('#sheet .sh-budget'); if (strip) strip.outerHTML = budgetStrip();
   $('#totalFab').classList.toggle('over', over > 0);
-  $('#totalFab').setAttribute('aria-label', `סה״כ ${plain(money(t))}, ${over > 0 ? plain(money(over)) + ' מעל התקציב' : 'בתוך התקציב'}. לתקציב`);
+  $('#totalFab').setAttribute('aria-label', `סה״כ ${plain(money(t))}, ${over > 0 ? plain(money(over)) + ' מעל התקציב' : 'בתוך התקציב'}${miss ? ', לא כולל ' + unpricedNote() : ''}. לתקציב`);
   $('#totalBar').style.setProperty('--v', Math.min(1, t / state.budget).toFixed(3));
+}
+// the running total, said in one line; on a phone it rides at the top of the product sheet, which covers the total itself
+function budgetStrip() {
+  const t = total(), over = t - state.budget;
+  return `<p class="sh-budget ${over > 0 ? 'over' : ''}"><span>סה״כ ${money(t)}</span><b>${over > 0 ? `${money(over)} מעל התקציב` : `נשארו ${money(-over)}`}</b></p>`;
 }
 function renderRulesChip() {
   const s = summarize(rules), chip = $('#rulesChip'), level = s.fail ? 'fail' : s.warn ? 'warn' : 'ok';
-  const long = s.fail ? count(s.fail, 'חוק אחד נשבר', 'חוקים נשברו') : s.warn ? `חוקים · ${count(s.warn, 'הערה אחת', 'הערות')}` : 'חוקי עיצוב';
+  const long = s.fail ? ` · ${count(s.fail, 'אחד נשבר', 'נשברו')}` : s.warn ? ` · ${count(s.warn, 'הערה אחת', 'הערות')}` : '';
   chip.dataset.level = level;
   $('.lvl', chip).innerHTML = icon(level, 14);
-  $('.t', chip).innerHTML = `${s.ok}/${s.total}<span class="long"> ${long}</span>`;
+  $('.t', chip).innerHTML = `${s.ok}/${s.total} חוקים<span class="long">${long}</span>`;
   chip.setAttribute('aria-label', `חוקי עיצוב: ${s.ok} מתוך ${s.total} תקינים${s.warn ? ', ' + count(s.warn, 'הערה אחת', 'הערות') : ''}${s.fail ? ', ' + count(s.fail, 'אחד נשבר', 'נשברו') : ''}`);
 }
 
@@ -268,14 +295,14 @@ const pressed = on => `aria-pressed="${on ? 'true' : 'false'}"`;
 
 const panels = {
   tour() {
-    const shots = renders?.forConcept(state.concept) || [];
+    const shots = renders?.forConcept(state.concept) || [], own = mine();
     return `
       <h2 class="ptitle">מה הבית הזה<br>יכול להיות</h2>
       <p class="lead">כל כיוון מורכב ממוצרים שנמכרים היום בארץ. בחרו כיוון, ואז לחצו על כל דבר בחלל כדי להחליף אותו.</p>
       <div class="concepts">${CONCEPTS.map(c => `
         <button class="concept ${state.concept === c.id ? 'on' : ''}" data-concept="${c.id}" ${pressed(state.concept === c.id)}>
           <span class="pal">${c.palette.map(h => `<i style="background:${h}"></i>`).join('')}</span>
-          <span class="c-body"><b>${esc(c.name)}</b><small>${esc(c.tagline)}</small></span>
+          <span class="c-body"><b>${esc(c.name)}</b><small>${esc(c.tagline)}${state.concept === c.id && own ? ` · ${count(own, 'שינוי אחד שלכם', 'שינויים שלכם')}` : ''}</small></span>
           <span class="c-price">${money(conceptTotal(c))}</span>
         </button>`).join('')}
       </div>
@@ -285,7 +312,7 @@ const panels = {
       <div class="refs wide">${shots.map(s => `<button data-render="${s.i}"><img loading="lazy" decoding="async" src="${esc(s.r.thumb || s.r.src)}" alt="רינדור, ${esc(VIEWS[s.r.view]?.name || '')}"><span>${esc(VIEWS[s.r.view]?.name || '')}</span></button>`).join('')}</div>` : ''}
       <div class="rule"></div>
       <h3 class="sec"><span>השראה</span><span>הלוח שהעליתם</span></h3>
-      <div class="refs">${['living', 'kitchen', 'dining'].map(k => `<button data-ref="${k}"><img loading="lazy" decoding="async" src="img/ref-${k}.jpg" alt="תמונת השראה, ${esc(VIEWS[k].name)}"><span>${esc(VIEWS[k].name)}</span></button>`).join('')}</div>
+      <div class="refs">${['living', 'kitchen', 'dining'].map(k => `<button data-ref="${k}"><img loading="lazy" decoding="async" src="img/s/ref-${k}.jpg" alt="תמונת השראה, ${esc(VIEWS[k].name)}"><span>${esc(VIEWS[k].name)}</span></button>`).join('')}</div>
       <p class="fine">הכיוון ״בורדו רטרו״ נבנה מהתמונות האלה: הפלטה, החומרים והצורות תורגמו למוצרים אמיתיים.</p>`;
   },
   items() {
@@ -309,7 +336,7 @@ const panels = {
       <div class="balance ${over > 0 ? 'over' : ''}">
         <b>${money(t)}</b>
         <span>${over > 0 ? `${money(over)} מעל התקציב` : `${money(-over)} מתחת לתקציב`}${lab ? ` · עם עבודה ${money(t + lab)}` : ''}</span>
-        <small>סה״כ מוצרים וחומרים. מחירים נקראו מאתרי החנויות ב־${esc(state.seenLabel)}.</small>
+        <small>סה״כ מוצרים וחומרים${unpricedNote() ? ', בלי ' + unpricedNote() : ''}. מחירים נקראו מאתרי החנויות ב־${esc(state.seenLabel)}.</small>
       </div>
       <label class="slider"><span>התקציב שלכם <b id="budgetOut">${money(state.budget)}</b></span>
         <input type="range" id="budget" min="20000" max="140000" step="1000" value="${state.budget}" aria-valuetext="${esc(plain(money(state.budget)))}"></label>
@@ -337,9 +364,9 @@ const panels = {
       <h2 class="ptitle">תכנית השיפוץ</h2>
       <p class="lead">נגזרת מהבחירות שלכם ומתעדכנת בכל החלפה. כמויות מחושבות משטחי הקירות בתשריט.</p>
       <ol class="phases">
-        <li class="${s.fail ? 'bad' : ''}"><h3>1 · נעילת התכנון</h3><p>${s.fail ? `${count(s.fail, 'חוק עיצוב אחד נשבר', 'חוקי עיצוב נשברו')}. כדאי לפתור לפני שמזמינים.` : `${s.ok} מתוך ${s.total} חוקי עיצוב תקינים${s.warn ? `, ${count(s.warn, 'הערה אחת', 'הערות')} לשיקולכם` : ''}.`}</p><button class="link" data-act="rules">לרשימת החוקים</button></li>
+        <li class="${s.fail ? 'bad' : ''}"><h3>1 · בדיקת התכנון</h3><p>${s.fail ? `${count(s.fail, 'חוק עיצוב אחד נשבר', 'חוקי עיצוב נשברו')}. כדאי לפתור לפני שמזמינים.` : `${s.ok} מתוך ${s.total} חוקי עיצוב תקינים${s.warn ? `, ${count(s.warn, 'הערה אחת', 'הערות')} לשיקולכם` : ''}.`}</p><button class="link" data-act="rules">לרשימת החוקים</button></li>
         <li><h3>2 · צבע</h3>
-          ${paints.map(({ d, p, q }) => p ? `<button class="mrow" data-pick="${d.id}">${thumb(d, p, 'sm')}<span><b>${esc(d.label)}</b><small>${bdi(title(p))} · ${q.area.toFixed(0)} מ״ר, שתי שכבות</small></span><em>${q.n} ${q.unit}<br>${money(cost(d, p))}</em></button>` : '').join('')}
+          ${paints.map(({ d, p, q }) => p ? `<button class="mrow" data-pick="${d.id}">${thumb(d, p, 'sm')}<span><b>${esc(d.label)}</b><small>${bdi(title(p))} · ${q.area.toFixed(0)} מ״ר, שתי שכבות</small></span><em>${q.text}<br>${money(cost(d, p))}</em></button>` : '').join('')}
         </li>
         <li><h3>3 · חיפוי מטבח ודלפק</h3>
           ${tile ? `<button class="mrow" data-pick="backsplash">${thumb(byId.backsplash, tile, 'sm')}<span><b>${bdi(title(tile))}</b><small>${tq.area.toFixed(1)} מ״ר כולל 10% פחת</small></span><em>${priceText(byId.backsplash, tile)}</em></button>` : ''}
@@ -348,8 +375,11 @@ const panels = {
         <li><h3>4 · חשמל ותאורה</h3><p>${lights.reduce((n, d) => n + (d.count || 1), 0)} גופי תאורה, מתוכם ${lights.filter(d => d.hang).reduce((n, d) => n + (d.count || 1), 0)} נקודות תקרה. מעל שולחן האוכל: 80 ס״מ מהמשטח.</p></li>
         <li><h3>5 · הזמנות <span>${moving}/${orders.length} בתנועה · ${done} הגיעו</span></h3>
           ${Object.entries(groups).map(([store, defs]) => `
-            <div class="sec ord-h"><h4>${bdi(store)} · ${count(defs.length, 'פריט אחד', 'פריטים')} · ${money(defs.reduce((a, d) => a + cost(d, prodOf(d.id)), 0))}</h4>${defs.some(d => stat(d.id) < 2) ? `<button class="link" data-bulk="${esc(store)}">סמנו הכל כהוזמן</button>` : ''}</div>
-            ${defs.map(d => { const p = prodOf(d.id); return `<div class="ord"><button class="ord-name" data-pick="${d.id}">${esc(d.label)}<small>${bdi(title(p))} · <bdi dir="ltr">${codeOf(d)}</bdi></small></button><a href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(d.label)}: לעמוד המוצר ב־${esc(store)}">לחנות</a><button class="st s${stat(d.id)}" data-status="${d.id}" aria-label="${esc(d.label)}: ${STATUS[stat(d.id)]}. לחצו לעדכון">${STATUS[stat(d.id)]}</button></div>`; }).join('')}`).join('')}
+            <details class="ord-g" data-store-g="${esc(store)}" ${state.openStores.has(store) ? 'open' : ''}>
+              <summary><span>${bdi(store)}</span><span>${count(defs.length, 'פריט אחד', 'פריטים')} · ${money(defs.reduce((a, d) => a + cost(d, prodOf(d.id)), 0))}</span>${icon('next', 14)}</summary>
+              ${defs.some(d => stat(d.id) < 2) ? `<button class="link" data-bulk="${esc(store)}" aria-label="${esc(store)}: סמנו הכל כהוזמן">סמנו הכל כהוזמן</button>` : ''}
+              ${defs.map(d => { const p = prodOf(d.id); return `<div class="ord"><button class="ord-name" data-pick="${d.id}">${esc(d.label)}<small><bdi dir="ltr">${codeOf(d)}</bdi> · ${bdi(title(p))}</small></button><a href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(d.label)}: לעמוד המוצר ב־${esc(store)}">לחנות</a><select class="st s${stat(d.id)}" data-status="${d.id}" aria-label="${esc(d.label)}: סטטוס ההזמנה">${STATUS.map((t, i) => `<option value="${i}" ${i === stat(d.id) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`; }).join('')}
+            </details>`).join('')}
         </li>
         <li><h3>6 · עבודה</h3><p>לא כלולה במחירים. הוסיפו הצעות מחיר כדי לראות תמונה מלאה:</p>
           <div class="labor">${[['paint', 'צבעי'], ['tile', 'רצף'], ['elec', 'חשמלאי'], ['carp', 'נגר / הרכבות']].map(([k, l]) => `<label for="lab-${k}"><span>${l}</span><input id="lab-${k}" inputmode="numeric" autocomplete="off" data-labor="${k}" placeholder="₪" value="${esc(state.labor[k] ?? '')}"></label>`).join('')}</div>
@@ -357,6 +387,7 @@ const panels = {
         </li>
       </ol>
       <button class="cta" data-act="copy">העתיקו רשימת קניות</button>
+      <button class="cta ghost" data-act="print">הדפיסו דף מפרט</button>
       <details class="more"><summary class="cta ghost">צריכים פריט בהתאמה אישית?</summary>
         <p class="fine">נגרות בהתאמה, ריפוד מחדש או ליווי של מעצבת: מכאן נעביר את המידות, הצבעים וההדמיה לבעל מקצוע. החיבור הזה עדיין לא פעיל בדמו.</p></details>`;
   },
@@ -366,9 +397,10 @@ function itemRow(d) {
   const p = prodOf(d.id); if (!p) return '';
   const q = qty(d, p), bad = rules.filter(r => r.level !== 'ok' && r.involves.includes(d.id));
   const off = !d.fixed && p.store && !state.stores.has(p.store);
-  return `<button class="row ${state.selected === d.id ? 'on' : ''}" data-pick="${d.id}">
+  const marks = [state.locked[d.id] ? 'נעול' : '', state.approved[d.id] === p.id ? '<u class="ok">אושר</u>' : state.asked[d.id] === p.id ? 'נשלח לאישור' : ''].filter(Boolean);
+  return `<button class="row ${state.selected === d.id ? 'on' : ''}" data-pick="${d.id}" ${state.selected === d.id ? 'aria-current="true"' : ''}>
     ${thumb(d, p)}
-    <span class="r-main"><b>${esc(d.label)}${q.n > 1 && q.unit === 'יח׳' ? ` <i>×${q.n}</i>` : ''}</b><small>${bdi(title(p))}</small><small class="st-line">${d.fixed ? 'קיים · נשאר בבית' : bdi(p.store)}${bad.length ? ` · <u class="${bad.some(b => b.level === 'fail') ? 'fail' : 'warn'}">${esc(bad[0].title)}</u>` : ''}${off ? ' · <u class="warn">חנות לא מסומנת</u>' : ''}</small></span>
+    <span class="r-main"><b>${esc(d.label)}${q.n > 1 && q.unit === 'יח׳' ? ` <i>×${q.n}</i>` : ''}</b><small>${bdi(title(p))}</small><small class="st-line">${d.fixed ? 'קיים · נשאר בבית' : bdi(p.store)}${bad.length ? ` · <u class="${bad.some(b => b.level === 'fail') ? 'fail' : 'warn'}">${esc(bad[0].title)}</u>` : ''}${off ? ' · <u class="warn">חנות לא מסומנת</u>' : ''}${marks.length ? ' · ' + marks.join(' · ') : ''}</small></span>
     <span class="r-price">${d.fixed ? '<span class="vh">לא נספר בתקציב</span>' : p.price == null ? '<small>מחיר בטלפון</small>' : money(cost(d, p))}</span></button>`;
 }
 function ago(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'עכשיו' : m < 60 ? `לפני ${m} דק׳` : m < 1440 ? `לפני ${Math.round(m / 60)} שע׳` : `לפני ${Math.round(m / 1440)} ימים`; }
@@ -379,10 +411,10 @@ function feedRow(e) {
   if (e.kind === 'concept') { const c = CONCEPTS.find(x => x.id === e.concept); av = `<span class="th sm pal2">${(c?.palette || []).slice(0, 3).map(h => `<i style="background:${h}"></i>`).join('')}</span>`; who = `עברתם לכיוון ״${esc(c?.name)}״`; what = `<small>${ALL.filter(d => !d.fixed).length} פריטים הוחלפו יחד</small>`; }
   if (e.kind === 'fit') {
     av = `<span class="th sm glyph">${icon('fit')}</span>`; who = 'reno התאים לתקציב';
-    const rows = (e.changes || []).map(c => { const d = byId[c.id], a = byPid[c.from], b = byPid[c.to]; return d && b ? `<li>${esc(d.label)}: ${pair(a, b)}</li>` : ''; }).join('');
-    what = rows ? `<details><summary>${count(e.n, 'החלפה אחת', 'החלפות')}, בלי לשבור חוקי עיצוב</summary><ul>${rows}</ul></details>` : `<small>${count(e.n, 'החלפה אחת', 'החלפות')}, בלי לשבור חוקי עיצוב</small>`;
+    const rows = (e.changes || []).map(c => { const d = byId[c.id], a = byPid[c.from], b = byPid[c.to]; return d && b ? `<li><span>${esc(d.label)}: ${pair(a, b)}</span>${!e.undone && state.sel[c.id] === c.to && a ? `<button class="link" data-revert="${c.id}" data-to="${esc(c.from)}" aria-label="${esc(d.label)}: החזירו את ${esc(title(a))}">החזירו</button>` : ''}</li>` : ''; }).join('');
+    what = rows ? `<details ${!e.undone && Date.now() - e.t < 90000 ? 'open' : ''}><summary>${count(e.n, 'החלפה אחת', 'החלפות')}, בלי לשבור חוקי עיצוב</summary><ul>${rows}</ul></details>` : `<small>${count(e.n, 'החלפה אחת', 'החלפות')}, בלי לשבור חוקי עיצוב</small>`;
   }
-  if (e.kind === 'request') { const d = byId[e.id]; av = `<span class="th sm glyph">${icon('send')}</span>`; who = `שלחתם את ${esc(d?.label)} לאישור`; what = '<small>קישור לפריט בתוך הדירה</small>'; }
+  if (e.kind === 'request') { const d = byId[e.id]; av = `<span class="th sm glyph">${icon('send')}</span>`; who = `שלחתם את ${esc(d?.label)} לאישור`; what = `<small>${state.approved[e.id] ? 'אושר' : 'קישור לפריט בתוך הדירה'}</small>`; }
   const cls = e.delta > 0 ? 'up' : e.delta < 0 ? 'down' : '';
   return `<div class="fd ${e.undone ? 'undone' : ''}">${av}<span class="fd-main"><b>${who}</b>${what}<small class="when">${ago(e.t)}${e.undone ? ' · בוטל' : ''}</small></span><span class="amt ${cls}">${e.delta ? signed(e.delta) : ''}</span></div>`;
 }
@@ -395,7 +427,7 @@ function renderPanel() {
 }
 function setTab(tab) {
   state.tab = tab; $('#panel').scrollTop = 0; document.body.dataset.tab = tab;
-  $$('#nav [data-tab]').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $$('#nav [data-tab]').forEach(b => { const on = b.dataset.tab === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
   movePill(); renderPanel();
 }
 function movePill() {
@@ -412,17 +444,12 @@ function setDetent(d, animate = true) {
   syncInert(); applyInsets(animate);
 }
 function stepDetent(up) { const i = DETENTS.indexOf(document.body.dataset.sheet || 'half'); setDetent(DETENTS[Math.max(0, Math.min(2, i + (up ? 1 : -1)))]); }
-// a handle answers a tap and a short drag: up for more, down for less
-function grabber(el, onTap, onDrag) {
-  let y0 = null;
-  el.addEventListener('pointerdown', e => { y0 = e.clientY; el.setPointerCapture?.(e.pointerId); });
-  el.addEventListener('pointerup', e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; if (Math.abs(dy) > 24) { el.dataset.dragged = '1'; onDrag(dy < 0); } });
-  el.addEventListener('click', () => { if (el.dataset.dragged) { delete el.dataset.dragged; return; } onTap(); });
-}
 // while a dialog or the opening flow is up, everything behind it is out of reach; a closed bottom sheet is out of the tab order
 function syncInert() {
   const blocked = !$('#modal').hidden || !!$('#intro');
-  for (const s of ['.top', '#deck', '#sheet', '#dock', '#floaters', '#stage', '#hint']) $(s).inert = blocked;
+  for (const s of ['.skip', '.top', '#sheet', '#floaters', '#stage', '#hint']) $(s).inert = blocked;
+  const under = phone() && !!state.selected;          // on a phone an open product sheet lies over the deck and the dock
+  $('#deck').inert = blocked || under; $('#dock').inert = blocked || under;
   $('#panel').inert = phone() && document.body.dataset.sheet === 'peek';
 }
 
@@ -433,7 +460,8 @@ function dims(p) {
   return parts.map(v => Math.round(v)).join(' × ') + ' ס״מ';
 }
 const LEVEL_WORD = { ok: 'תקין', warn: 'הערה', fail: 'נשבר' };
-const note = (r, tag = 'div', attrs = '') => `<${tag} class="note ${r.level}" ${attrs}><i class="lvl">${icon(r.level, 14)}</i><span><b><span class="vh">${LEVEL_WORD[r.level]}: </span>${esc(r.title)}</b>${esc(r.text)}</span>${tag === 'button' ? `<span class="go">${icon('next', 14)}</span>` : ''}</${tag}>`;
+// in a sheet a note can be accepted ("we know, and we are fine with it") and un-accepted; in the dialog each row leads to its item
+const note = (r, tag = 'div', attrs = '') => `<${tag} class="note ${r.level}" ${attrs}><i class="lvl">${icon(r.level, 14)}</i><span><b><span class="vh">${LEVEL_WORD[r.level]}: </span>${esc(r.title)}${r.accepted ? ' · הערה שקיבלתם' : ''}</b>${esc(r.text)}${tag === 'div' && r.level === 'warn' ? `<button class="link" data-accept="${r.id}">קיבלנו את ההערה</button>` : tag === 'div' && r.accepted ? `<button class="link" data-accept="${r.id}">בטלו את הקבלה</button>` : ''}</span>${tag === 'button' ? `<span class="go">${icon('next', 14)}</span>` : ''}</${tag}>`;
 
 function renderSheet() {
   const el = $('#sheet'), def = byId[state.selected]; if (!def) { el.hidden = true; return; }
@@ -443,28 +471,31 @@ function renderSheet() {
   // an alternative fixes a note when, with it in the room, that rule comes out right
   const fixes = new Map();
   if (bad.length && !def.fixed) for (const p of all) { if (p.id === cur.id) continue; const after = evaluate({ ...sel, [def.id]: p }); const f = bad.filter(r => after.find(x => x.id === r.id)?.level === 'ok'); if (f.length) fixes.set(p.id, f); }
+  const noFix = bad.length && !def.fixed && !fixes.size;
   if (state.sheetFilter === 'fixes' && !fixes.size) state.sheetFilter = 'all';
   const filt = { all: () => true, fixes: p => fixes.has(p.id), cheaper: p => cost(def, p) < cost(def, cur), style: p => p.style === cur.style, stores: p => state.stores.has(p.store) }[state.sheetFilter];
   const alts = def.fixed ? [] : all.filter(p => p.id !== cur.id && filt(p));
   const filters = [['all', 'הכל'], ...(fixes.size ? [['fixes', 'פותר את ההערה']] : []), ['cheaper', 'זול יותר'], ['style', 'אותו סגנון'], ['stores', 'החנויות שלי']];
   const spec = [
     ['מידות', dims(cur)], ['צבע', cur.color_he || cur.color_name], ['חומר', cur.material_he || (cur.material || '').split(/[;(]/)[0].trim().slice(0, 64)], ['קוד', cur.code && cur.code !== 'None' ? cur.code : null],
-    ['כמות', def.kind === 'paint' ? `${q.n} ${q.unit} · ${q.area.toFixed(0)} מ״ר` : def.id === 'backsplash' ? `${q.area.toFixed(1)} מ״ר` : q.n > 1 ? `${q.n} ${q.unit}` : null],
+    ['כמות', def.kind === 'paint' ? `${q.text} · ${q.area.toFixed(0)} מ״ר` : def.id === 'backsplash' ? q.text : q.n > 1 ? q.text : null],
     ['חנות', def.fixed ? 'קיים בבית' : cur.store], ['הערה', cur.notes_he],
   ].filter(([, v]) => v);
-  const asked = SHARED && SHARED.i === def.id;
+  const asked = SHARED && SHARED.i === def.id, sent = state.approved[def.id] === cur.id ? 'ok' : state.asked[def.id] === cur.id ? 'sent' : '';
+  if (preview.pid) preview.pid = null;
   el.hidden = false; el.setAttribute('aria-label', `${def.label}: ${title(cur)}`);
   redraw(el, () => { el.innerHTML = `
     <div class="sheet-in">
       <button class="grab" data-act="detent" aria-label="${document.body.dataset.psheet === 'full' ? 'הקטינו את דף הפריט' : 'הגדילו את דף הפריט'}"><i></i></button>
-      <div class="sh-top"><h2>${esc(def.label)}</h2><span>${codeOf(def)}</span><button class="x" data-act="close" aria-label="סגירה">${icon('close', 14)}</button></div>
+      <div class="sh-top"><p>${esc(def.label)}</p><span>${codeOf(def)}</span><button class="x" data-act="close" aria-label="סגירה">${icon('close', 14)}</button></div>
+      ${budgetStrip()}
       ${asked ? `<div class="sh-ask"><p>נשלח אליכם לאישור</p><div><button class="btn primary" data-act="reply-yes">נראה לי</button><button class="btn ghost" data-act="reply-note">יש לי הערה</button><button class="link" data-act="leave-shared">לעיצוב שלי</button></div></div>` : ''}
       <div class="sh-hero">${thumb(def, cur, 'xl')}
-        <div class="sh-title"><h3>${bdi(title(cur))}</h3>
+        <div class="sh-title"><h2>${bdi(title(cur))}</h2>
           <div class="sh-price">${def.fixed ? '<b>נשאר</b>' : cur.price == null ? '<b class="tel">מחיר בטלפון</b><small>לא נכלל בסכום</small>' : `<b>${money(cost(def, cur))}</b>${q.n !== 1 ? `<small>${money(cur.price)} ל${def.id === 'backsplash' ? 'מ״ר' : def.kind === 'paint' ? 'פח' : 'יח׳'}</small>` : ''}`}
             ${def.fixed || !cur.url ? '' : `<a class="link" href="${esc(cur.url)}" target="_blank" rel="noopener">${cur.slot === 'paint' ? 'לעמוד הגוון באתר טמבור' : 'לעמוד המוצר ב־' + bdi(cur.store)}${icon('out', 12)}</a>`}</div></div>
       </div>
-      ${bad.length ? `<div class="notes">${bad.map(r => note(r)).join('')}</div>` : ''}
+      ${bad.length ? `<div class="notes">${bad.map(r => note(r)).join('')}</div>${noFix ? '<p class="fine">אף חלופה בקטלוג לא פותרת את ההערה הזו. אפשר לקבל אותה, או לפנות לפריט בהתאמה אישית מתכנית השיפוץ.</p>' : ''}` : ''}
       ${def.fixed ? '<p class="fine">הפריט הזה כבר אצלכם. הוא נכנס להדמיה כדי שהפרופורציות יהיו נכונות, ולא נספר בתקציב.</p>' : `
       <div class="sec sh-alt-h"><h3 tabindex="-1" data-fallback>חלופות אמיתיות (${alts.length})</h3>
         <span class="chips mini" role="group" aria-label="סינון חלופות">${filters.map(([k, l]) => `<button class="fchip ${state.sheetFilter === k ? 'on' : ''}" data-sfilter="${k}" ${pressed(state.sheetFilter === k)}>${l}</button>`).join('')}</span></div>
@@ -477,7 +508,9 @@ function renderSheet() {
       <div class="sh-rest">
         <table class="spec">${spec.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${bdi(v)}</td></tr>`).join('')}</table>
         ${fine.length ? `<details class="ok-rules"><summary><i class="lvl">${icon('ok', 14)}</i>${count(fine.length, 'חוק עיצוב אחד תקין', 'חוקי עיצוב תקינים')}<u>פירוט</u></summary><div class="notes">${fine.map(r => note(r)).join('')}</div></details>` : ''}
-        ${def.fixed ? '' : `<div class="sh-actions"><button class="btn ghost" data-act="request">${icon('send')}שלחו לאישור</button></div>
+        ${def.fixed ? '' : `<div class="sh-actions"><button class="btn ghost" data-act="request">${icon('send')}${sent === 'ok' ? 'אושר. שלחו שוב' : sent ? 'נשלח לאישור. שלחו שוב' : 'שלחו לאישור'}</button>
+          ${def.kind ? '' : `<button class="btn ghost" data-act="lock" ${pressed(!!state.locked[def.id])}>${state.locked[def.id] ? 'שחררו את הנעילה' : 'נעלו מול התאמה לתקציב'}</button>`}</div>
+        <p class="fine">הקישור פותח את הפריט בתוך הדירה אצל מי שמקבל אותו.${def.kind ? '' : ' פריט נעול לא יוחלף בהתאמה לתקציב.'}</p>
         <p class="fine verified">${cur.verified ? `המחיר נקרא מעמוד המוצר ב־${esc(state.seenLabel)}.` : 'המחיר לא אומת מול עמוד המוצר.'} ${cur.color_estimated ? 'הגוון בהדמיה מוערך לפי שם הצבע.' : ''} הצורה בהדמיה היא ייצוג של המוצר במידות שלו.</p>`}
       </div>
     </div>`; });
@@ -489,11 +522,11 @@ function renderSheet() {
 // tell the stage which part of the screen is covered, so the room stays centred in what is left
 function applyInsets(animate = true) {
   const open = !!state.selected;
-  if (!phone()) return stage.setInsets(open ? $('#sheet').offsetWidth + 16 : 0, $('#panel').offsetWidth + 16, animate, 0);
+  if (!phone()) return stage.setInsets(open && stage.mode !== 'walk' ? $('#sheet').offsetWidth + 16 : 0, $('#panel').offsetWidth + 16, animate, 0);
   let covered;
   if (open) { const sh = $('#sheet'); covered = (document.body.dataset.psheet === 'full' ? sh.offsetHeight : parseFloat(sh.style.getPropertyValue('--peek-h')) || 330) + 10; }
   else {
-    const d = document.body.dataset.sheet || 'half', dockH = innerHeight - $('#dock').getBoundingClientRect().top, navH = 60;
+    const d = document.body.dataset.sheet || 'half', dockH = innerHeight - $('#dock').getBoundingClientRect().top, navH = $('#nav').offsetHeight;
     covered = dockH + navH + (d === 'peek' ? 0 : d === 'full' ? innerHeight : innerHeight * 0.38);
   }
   // the room sits a little low in the free space on a phone, which leaves head-room for the floor lettering
@@ -504,11 +537,12 @@ let byKeyboard = false;
 function select(id, { focus = true } = {}) {
   const had = state.selected, wasInSheet = $('#sheet').contains(document.activeElement);
   state.selected = id; stage.select(id); state.sheetFilter = 'all';
-  if (id && id !== had) document.body.dataset.psheet = 'peek';
+  if (id && id !== had) { document.body.dataset.psheet = 'peek'; $('#sheet').scrollTop = 0; }
+  endPreview();
   if (id && focus) stage.focus(id);
   renderSheet(); $$('#panel .row').forEach(r => r.classList.toggle('on', r.dataset.pick === id));
   document.body.classList.toggle('has-sheet', !!id);
-  applyInsets();
+  syncInert(); applyInsets();
   if (id && byKeyboard) $('#sheet').focus({ preventScroll: true });
   if (!id && had && wasInSheet) ($(`#panel [data-pick="${had}"]`) || $('#panel')).focus({ preventScroll: true });
 }
@@ -519,7 +553,7 @@ function modal(html, cls = '') {
   const m = $('#modal'), card = $('#modalCard');
   if (m.hidden) modalFrom = document.activeElement;
   card.className = 'modal-card ' + cls; card.innerHTML = `<button class="x" data-close aria-label="סגירה">${icon('close', 14)}</button>${html}`;
-  m.hidden = false; syncInert(); fillThumbs(m); card.querySelector('.x').focus({ preventScroll: true });
+  m.hidden = false; syncInert(); fillThumbs(m); (card.querySelector('[data-autofocus]') || card.querySelector('.x')).focus({ preventScroll: true });
   card.setAttribute('aria-label', card.querySelector('h2')?.innerText.replace(/\s+/g, ' ').trim() || '');
 }
 function closeModal() { $('#modal').hidden = true; syncInert(); if (modalFrom?.isConnected) modalFrom.focus({ preventScroll: true }); modalFrom = null; }
@@ -527,7 +561,7 @@ function toast(text, opt = {}) {
   if (typeof opt === 'number') opt = { ms: opt };
   const box = $('#toasts'), t = document.createElement('div'), s = document.createElement('span'); t.className = 'toast'; s.textContent = text; t.append(s);
   let ms = opt.ms || 3600;
-  if (opt.undo) { const b = document.createElement('button'); b.textContent = 'בטלו'; b.addEventListener('click', () => { t.remove(); undo(); }); t.append(b); ms = Math.max(ms, 6500); }
+  if (opt.undo || opt.redo) { const b = document.createElement('button'); b.textContent = opt.undo ? 'בטלו' : 'החזירו'; b.addEventListener('click', () => { t.remove(); (opt.undo ? undo : redo)(); }); t.append(b); ms = Math.max(ms, 6500); }
   while (box.children.length > 1) box.firstElementChild.remove();
   box.append(t); requestAnimationFrame(() => t.classList.add('in')); setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 300); }, ms);
 }
@@ -563,7 +597,10 @@ function shoppingText() {
   }
   lines.push(`סה״כ: ${money(total())}`); return plain(lines.join('\n'));
 }
-const copyBox = text => modal(`<h2 class="ptitle">העתיקו מכאן</h2><label class="vh" for="copyBox">הטקסט להעתקה</label><textarea class="copybox" id="copyBox" readonly>${esc(text)}</textarea>`, 'wide');
+function copyBox(text) {
+  modal(`<h2 class="ptitle">העתיקו מכאן</h2><p class="lead">הדפדפן לא אפשר להעתיק אוטומטית. הטקסט מסומן: העתיקו אותו ידנית.</p><label class="vh" for="copyBox">הטקסט להעתקה</label><textarea class="copybox" id="copyBox" readonly data-autofocus>${esc(text)}</textarea>`, 'wide');
+  $('#copyBox').select();
+}
 async function copy(text, okMsg) { try { await navigator.clipboard.writeText(text); toast(okMsg); return true; } catch { copyBox(text); return false; } }
 // hands a message to the phone's own share sheet where there is one, otherwise to the clipboard; true only if it really went out
 async function sendOut(text, url, okMsg) {
@@ -580,11 +617,12 @@ function shareLink(id) {
 async function requestApproval() {
   const d = byId[state.selected], p = prodOf(d.id);
   const ok = await sendOut(`מה דעתך? ${d.label}: ${title(p)}, ${plain(priceText(d, p))}`, shareLink(d.id), 'הקישור הועתק. מי שיפתח אותו יראה את הפריט בתוך הדירה.');
-  if (ok) { pushFeed({ kind: 'request', id: d.id, delta: 0 }); save(); if (state.tab === 'budget') renderPanel(); }
+  if (ok) { state.asked[d.id] = p.id; delete state.approved[d.id]; pushFeed({ kind: 'request', id: d.id, delta: 0 }); save(); refresh(); }
 }
 function replyShared(yes) {
   const d = byId[state.selected], p = prodOf(d.id);
-  sendOut(yes ? `נראה לי: ${d.label}, ${title(p)}.` : `יש לי הערה על ${d.label} (${title(p)}): `, null, 'התשובה הועתקה. הדביקו אותה בהודעה חוזרת.');
+  // a yes travels back as a link too: opened by whoever asked, it marks the item approved in their own design
+  sendOut(yes ? `נראה לי: ${d.label}, ${title(p)}.` : `יש לי הערה על ${d.label} (${title(p)}): `, yes ? `${location.origin}${location.pathname}#ok=${b64.en({ i: d.id, p: p.id })}` : null, 'התשובה הועתקה. הדביקו אותה בהודעה חוזרת.');
 }
 
 // ── guided tour ──────────────────────────────────────────────────────────────
@@ -602,8 +640,8 @@ function tourStep() {
 }
 function tourHint() {
   const { i, paused } = state.tour, h = $('#hint'); clearTimeout(hintT);
-  redraw(h, () => { h.innerHTML = `<span class="h-text" aria-live="polite">${esc(TOUR[i].text)}</span>
-    <span class="h-ctl"><button data-tour="prev" aria-label="התחנה הקודמת" ${i ? '' : 'disabled'}>${icon('prev')}</button><button data-tour="pause" aria-label="${paused ? 'המשיכו בסיור' : 'עצרו כאן'}">${icon(paused ? 'play' : 'pause')}</button><button data-tour="next" aria-label="${i + 1 < TOUR.length ? 'התחנה הבאה' : 'סיום הסיור'}">${icon('next')}</button><i>${i + 1}/${TOUR.length}</i></span>`; });
+  redraw(h, () => { h.innerHTML = `<span class="h-text">${esc(TOUR[i].text)}</span>
+    <span class="h-ctl"><button data-tour="prev" aria-label="התחנה הקודמת" ${i ? '' : 'disabled'}>${icon('prev')}</button><button data-tour="pause" aria-label="${paused ? 'המשיכו בסיור' : 'עצרו כאן'}">${icon(paused ? 'play' : 'pause')}</button><button data-tour="next" aria-label="${i + 1 < TOUR.length ? 'התחנה הבאה' : 'סיום הסיור'}">${icon('next')}</button><i>${i + 1}/${TOUR.length}</i><button data-tour="stop" aria-label="סיום הסיור">${icon('close')}</button></span>`; });
   h.className = 'hint pop'; h.hidden = false;
 }
 function stopTour() { if (!state.touring) return; state.touring = false; clearTimeout(tourT); document.body.classList.remove('touring'); $('#hint').hidden = true; if (phone()) setDetent('half'); renderPanel(); }
@@ -614,8 +652,7 @@ function hint(text, ms = 5200) { if (state.touring) return; const h = $('#hint')
 function renderDock() { $('#rooms').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button class="rchip" data-view="${k}" aria-pressed="false">${esc(v.name)}</button>`).join(''); }
 function setTime(t) {
   stage.setTime(t); document.body.dataset.time = t;
-  $$('#timeSeg button').forEach(b => { const on = b.dataset.time === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  const b = $('#timeBtn'); b.innerHTML = icon(t, 20); b.dataset.time = t; b.setAttribute('aria-label', `שעה ביום: ${TIMES[t]}. לחצו להחלפה`);
+  const b = $('#timeBtn'); b.innerHTML = `${icon(t, 18)}<span>${TIMES[t]}</span>`; b.dataset.time = t; b.setAttribute('aria-label', `שעה ביום: ${TIMES[t]}. לחצו לשעה הבאה`);
 }
 let walkedOnce = false;
 function markMode(mode, view) {
@@ -627,7 +664,7 @@ function markMode(mode, view) {
   const name = mode === 'walk' ? view : mode === 'plan' ? 'plan' : 'dollhouse';
   if (!SHARED && name && location.hash.slice(1) !== name) { try { window.history.replaceState(null, '', '#' + name); } catch {} }
   document.title = `reno — דירה 73 · ${mode === 'walk' ? (VIEWS[view]?.name || 'הליכה') : mode === 'plan' ? 'תכנית' : 'מבט־על'}`;
-  if (changed && phone()) applyInsets();
+  if (changed) applyInsets();
   if (mode === 'walk' && !walkedOnce && !state.touring) { walkedOnce = true; hint(matchMedia('(pointer: coarse)').matches ? 'געו ברצפה כדי ללכת לשם · גררו כדי להביט סביב' : 'לחצו על הרצפה כדי ללכת לשם · גררו כדי להביט סביב'); }
 }
 
@@ -637,28 +674,43 @@ function bind() {
   addEventListener('pointerdown', () => { byKeyboard = false; }, true);
 
   $('#nav').addEventListener('click', e => {
+    if (navDragged) { navDragged = false; return; }
+    if (e.target.closest('#deckGrab')) return setDetent(document.body.dataset.sheet === 'half' ? 'full' : 'half');
     const b = e.target.closest('button[data-tab]'); if (!b) return;
     if (!phone()) return setTab(b.dataset.tab);
     const open = document.body.dataset.sheet !== 'peek';
     if (open && b.dataset.tab === state.tab) return setDetent('peek');   // the open tab, tapped again, folds the sheet away
     setTab(b.dataset.tab); if (!open) setDetent('half');
   });
-  grabber($('#deckGrab'), () => setDetent(document.body.dataset.sheet === 'half' ? 'full' : 'half'), stepDetent);
+  // on a phone the bar can be dragged from anywhere on it: up for more of the sheet, down for less
+  let navY = null, navDragged = false;
+  $('#nav').addEventListener('pointerdown', e => { navY = phone() ? e.clientY : null; });
+  addEventListener('pointerup', e => { if (navY == null) return; const dy = e.clientY - navY; navY = null; if (Math.abs(dy) > 24) { navDragged = true; setTimeout(() => { navDragged = false; }, 350); stepDetent(dy < 0); } });
   addEventListener('resize', () => { movePill(); syncInert(); applyInsets(false); });
   // on a phone the dock grows a second row when walking; everything above it is placed from its real height
   new ResizeObserver(() => { const s = document.documentElement.style; if (phone()) s.setProperty('--dock', $('#dock').offsetHeight + 10 + 'px'); else s.removeProperty('--dock'); if (stage) applyInsets(false); }).observe($('#dock'));
   $('#homeBtn').addEventListener('click', () => { stopTour(); stage.setMode('orbit'); });
   $('#rulesChip').addEventListener('click', rulesModal);
   $('#undoBtn').addEventListener('click', undo);
+  // arrow keys step through a row of tabs or chips; in a right-to-left row the left arrow is "next"
+  document.addEventListener('keydown', e => {
+    if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+    const group = e.target.closest?.('.tabs, .seg, .rooms, .chips, .alts'); if (!group || !e.target.matches('button')) return;
+    const vertical = group.classList.contains('alts') && !phone();
+    if (vertical !== /Up|Down/.test(e.key)) return;
+    const items = $$('button:not([disabled])', group), i = items.indexOf(e.target), fwd = e.key === 'ArrowLeft' || e.key === 'ArrowDown';
+    const next = items[(i + (fwd ? 1 : -1) + items.length) % items.length]; if (!next) return;
+    e.preventDefault(); next.focus(); if (group.classList.contains('tabs')) next.click();
+  });
   $('#menu').addEventListener('click', e => { const b = e.target.closest('[data-menu]'); if (!b) return; $('#menu').hidePopover?.(); if (b.dataset.menu === 'brief') briefModal(); else openIntro(true); });
   $('#totalFab').addEventListener('click', () => { setTab('budget'); if (phone() && document.body.dataset.sheet === 'peek') setDetent('half'); });
   $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; stopTour(); stage.setMode(b.dataset.mode); });
   $('#rooms').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; stopTour(); stage.flyTo(b.dataset.view); });
-  $('#timeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTime(b.dataset.time); });
   $('#timeBtn').addEventListener('click', e => { const k = Object.keys(TIMES); setTime(k[(k.indexOf(e.currentTarget.dataset.time) + 1) % k.length]); });
   $('#beforeCard').addEventListener('click', e => compareModal(e.currentTarget.dataset.view));
   $('#hint').addEventListener('click', e => {
     const b = e.target.closest('[data-tour]'); if (!b || !state.touring) return; const t = state.tour;
+    if (b.dataset.tour === 'stop') return stopTour();
     if (b.dataset.tour === 'pause') { t.paused = !t.paused; return tourStep(); }
     if (b.dataset.tour === 'prev') t.i = Math.max(0, t.i - 1); else if (t.i + 1 >= TOUR.length) return stopTour(); else t.i++;
     tourStep();
@@ -671,24 +723,27 @@ function bind() {
   });
 
   $('#panel').addEventListener('click', e => {
-    const t = e.target.closest('[data-concept],[data-act],[data-pick],[data-zone],[data-ref],[data-goto-zone],[data-status],[data-bulk],[data-render]'); if (!t) return;
+    const t = e.target.closest('[data-concept],[data-act],[data-pick],[data-zone],[data-ref],[data-goto-zone],[data-bulk],[data-render],[data-revert]'); if (!t) return;
     if (t.dataset.concept) { stopTour(); if (t.dataset.concept !== state.concept) applyConcept(t.dataset.concept); }
     else if (t.dataset.pick) select(t.dataset.pick);
     else if (t.dataset.zone) { state.zone = t.dataset.zone; renderPanel(); }
     else if (t.dataset.gotoZone) { state.zone = t.dataset.gotoZone; setTab('items'); }
     else if (t.dataset.ref) { stopTour(); stage.flyTo(t.dataset.ref); }
     else if (t.dataset.render != null) renders.openIndex(+t.dataset.render);
-    else if (t.dataset.status) { const id = t.dataset.status; state.status[id] = ((state.status[id] || 0) + 1) % 4; save(); renderPanel(); }
+    else if (t.dataset.revert) choose(t.dataset.revert, t.dataset.to);
     else if (t.dataset.bulk) {
       const ids = INSTANCES.filter(d => !d.fixed && prodOf(d.id)?.store === t.dataset.bulk && (state.status[d.id] || 0) < 2).map(d => d.id); if (!ids.length) return;
-      snap(`הזמנות ${t.dataset.bulk}`, null); ids.forEach(id => (state.status[id] = 2)); save(); renderPanel();
+      snap(`הזמנות ${t.dataset.bulk}`); ids.forEach(id => (state.status[id] = 2)); save(); renderPanel();
       toast(`${count(ids.length, 'פריט אחד סומן', 'פריטים סומנו')} כהוזמן.`, { undo: true });
     }
     else if (t.dataset.act === 'tour') (state.touring ? stopTour() : startTour());
     else if (t.dataset.act === 'fit') fitBudget();
     else if (t.dataset.act === 'rules') rulesModal();
     else if (t.dataset.act === 'copy') copy(shoppingText(), 'רשימת הקניות הועתקה, עם קישור לכל מוצר.');
+    else if (t.dataset.act === 'print') printSpec();
   });
+  // a store's orders stay open across redraws once opened
+  $('#panel').addEventListener('toggle', e => { const s = e.target.dataset?.storeG; if (s == null) return; e.target.open ? state.openStores.add(s) : state.openStores.delete(s); }, true);
   $('#panel').addEventListener('input', e => {
     if (e.target.id === 'budget') { state.budget = +e.target.value; $('#budgetOut').textContent = money(state.budget); e.target.setAttribute('aria-valuetext', plain(money(state.budget))); renderTotals(); }
     if (e.target.dataset.labor) { const v = e.target.value.replace(/[^\d]/g, ''); if (v !== e.target.value) e.target.value = v; state.labor[e.target.dataset.labor] = v; const g = $('#grand'); if (g) g.textContent = money(total() + laborTotal()); save(); }
@@ -696,10 +751,13 @@ function bind() {
   $('#panel').addEventListener('change', e => {
     if (e.target.id === 'budget') { save(); renderPanel(); }
     if (e.target.dataset.store) { const s = e.target.dataset.store; e.target.checked ? state.stores.add(s) : state.stores.delete(s); save(); refresh(); }
+    if (e.target.dataset.status) { const id = e.target.dataset.status; snap(`סטטוס ${byId[id].label}`); state.status[id] = +e.target.value; save(); renderPanel(); }
   });
   $('#sheet').addEventListener('click', e => {
-    const t = e.target.closest('[data-choose],[data-act],[data-sfilter]'); if (!t) return;
-    if (t.dataset.choose) choose(state.selected, t.dataset.choose);
+    const t = e.target.closest('[data-choose],[data-act],[data-sfilter],[data-accept]'); if (!t) return;
+    if (t.dataset.choose) { if (performance.now() - chosenAt < 500) return; chosenAt = performance.now(); preview.pid = null; choose(state.selected, t.dataset.choose); }   // the list shifts after a swap: a second click right away is not a choice
+    else if (t.dataset.accept) { const id = t.dataset.accept; snap(state.accepted[id] ? 'ביטול קבלת הערה' : 'קבלת הערה'); state.accepted[id] ? delete state.accepted[id] : (state.accepted[id] = true); refresh(); save(); }
+    else if (t.dataset.act === 'lock') { const id = state.selected; state.locked[id] ? delete state.locked[id] : (state.locked[id] = true); save(); refresh(); }
     else if (t.dataset.sfilter) { state.sheetFilter = t.dataset.sfilter; renderSheet(); }
     else if (t.dataset.act === 'close') select(null);
     else if (t.dataset.act === 'detent') { if (t.dataset.dragged) return void delete t.dataset.dragged; togglePeek(); }
@@ -708,16 +766,21 @@ function bind() {
     else if (t.dataset.act === 'reply-note') replyShared(false);
     else if (t.dataset.act === 'leave-shared') location.href = location.pathname + location.search;
   });
+  // an alternative under the pointer, or under the keyboard, stands in the room until you move on; a click keeps it
+  $('#sheet').addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const a = e.target.closest('.alt'); if (a) startPreview(a.dataset.choose); });
+  $('#sheet').addEventListener('pointerout', e => { if (e.pointerType !== 'mouse') return; const a = e.target.closest('.alt'); if (a && !a.contains(e.relatedTarget)) endPreview(); });
+  $('#sheet').addEventListener('focusin', e => { const a = e.target.closest('.alt'); if (a && byKeyboard) startPreview(a.dataset.choose); });
+  $('#sheet').addEventListener('focusout', e => { if (e.target.closest('.alt')) endPreview(); });
   // the sheet's handle is redrawn with the sheet, so its drag is read on the sheet itself
   let gy = null;
-  $('#sheet').addEventListener('pointerdown', e => { gy = e.target.closest('.grab') ? e.clientY : null; });
+  $('#sheet').addEventListener('pointerdown', e => { gy = phone() && e.target.closest('.grab, .sh-top') && !e.target.closest('.x') ? e.clientY : null; });
   $('#sheet').addEventListener('pointerup', e => { if (gy == null) return; const dy = e.clientY - gy; gy = null; if (Math.abs(dy) > 24) { const g = $('#sheet .grab'); if (g) g.dataset.dragged = '1'; togglePeek(dy < 0); } });
 
   addEventListener('keydown', e => {
     if ($('#intro')) return;
     if (e.key === 'Escape') { if (!$('#modal').hidden) closeModal(); else if (state.selected) select(null); else stopTour(); }
     if (!$('#modal').hidden || e.isComposing || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
-    if ((e.metaKey || e.ctrlKey) && e.code === 'KeyZ') { e.preventDefault(); return undo(); }
+    if ((e.metaKey || e.ctrlKey) && e.code === 'KeyZ') { e.preventDefault(); return e.shiftKey ? redo() : undo(); }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Digit1') stage.setMode('orbit'); if (e.code === 'Digit2') stage.setMode('walk'); if (e.code === 'Digit3') stage.setMode('plan');
   });
@@ -727,11 +790,12 @@ function bind() {
   const tag = $('#hoverTag');
   stage.on('hover', (id, x, y) => {
     if (!id || !byId[id]) { tag.hidden = true; $('#gl').style.cursor = stage.mode === 'walk' ? 'crosshair' : 'grab'; return; }
+    if (id === state.selected) { tag.hidden = true; $('#gl').style.cursor = 'default'; return; }   // the selected item already carries its own tag
     const d = byId[id], p = prodOf(id);
     tag.innerHTML = `<b>${esc(d.label)}</b><span>${bdi(title(p))}</span><em>${priceText(d, p)}</em>`;
     tag.hidden = false; tag.style.transform = `translate(${Math.min(innerWidth - 260, x + 16)}px, ${y + 18}px)`; $('#gl').style.cursor = 'default';
   });
-  stage.on('pick', id => { stopTour(); if (id && byId[id]) { if (state.tab === 'tour' && !phone()) setTab('items'); select(id, { focus: false }); const row = $(`#panel .row[data-pick="${id}"]`); row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } else if (state.selected) select(null); });
+  stage.on('pick', id => { stopTour(); if (id && byId[id]) { if (state.tab === 'tour' && !phone()) setTab('items'); select(id, { focus: false }); clearOfSheet(id); const row = $(`#panel .row[data-pick="${id}"]`); row?.scrollIntoView({ block: 'nearest', behavior: stage.reduceMotion ? 'auto' : 'smooth' }); } else if (state.selected) select(null); });
   // dimension labels and the price tag ride on points in the room
   const dimsEl = $('#dims'); let dimList = [];
   stage.on('dims', list => {
@@ -755,10 +819,10 @@ function bind() {
     }
     if (hit !== dimsFolded) dimsEl.classList.toggle('folded', dimsFolded = hit);
   });
-  // type that sits straight on the room follows it: light over a dark picture, ink over a light one.
-  // The two thresholds are either side of the point where both colours contrast equally, so it does not flicker at the edge.
+  // type that sits straight on the room follows it: whichever of ink and warm white is readable over more of what is behind it,
+  // with a margin either way so it does not flicker at the edge.
   const onRoom = [{ el: $('#brand'), dark: false }, { el: $('#roomTag'), dark: false }]; let lumAt = 0;
-  const readRoom = () => { for (const w of onRoom) { if (w.el.hidden) continue; const r = w.el.getBoundingClientRect(); if (!r.width) continue; const l = stage.luminance(r); if (l == null) continue; const dark = w.dark ? l < 0.24 : l < 0.16; if (dark !== w.dark) w.el.classList.toggle('on-dark', (w.dark = dark)); } };
+  const readRoom = () => { for (const w of onRoom) { if (w.el.hidden) continue; const r = w.el.getBoundingClientRect(); if (!r.width) continue; const l = stage.luminance(r); if (l == null) continue; const dark = l.inkFails > l.lightFails + (w.dark ? -0.08 : 0.08); if (dark !== w.dark) w.el.classList.toggle('on-dark', (w.dark = dark)); } };
   stage.on('frame', () => { const now = performance.now(); if (now - lumAt < 280) return; lumAt = now; readRoom(); });
 
   stage.on('mode', mode => markMode(mode, stage.lastView));
@@ -772,6 +836,31 @@ function bind() {
     el.innerHTML = `<b>${esc(inKitchen ? 'מטבח' : r.name)}</b><span>${inKitchen ? 'פתוח לסלון' : r.area.toFixed(1) + ' מ״ר'}${r.designed ? '' : ' · טרם עוצב, בשלב הבא'}</span>`;
     el.hidden = false; readRoom(); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(roomT); roomT = setTimeout(() => (el.hidden = true), 2600);
   });
+}
+let chosenAt = 0;
+const preview = { pid: null, t: 0 };
+function startPreview(pid) {
+  clearTimeout(preview.t); const def = byId[state.selected], p = byPid[pid]; if (!def || !p || def.kind) return;
+  preview.t = setTimeout(() => { if (preview.pid === pid) return; preview.pid = pid; show(def, p, { animate: false }); }, 160);
+}
+function endPreview() {
+  clearTimeout(preview.t); if (!preview.pid) return;
+  preview.t = setTimeout(() => { const def = byId[state.selected]; preview.pid = null; if (def) show(def, prodOf(def.id), { animate: false }); }, 80);
+}
+// when you pick something in the room while walking, the sheet opens beside it; if the item would sit under the sheet, the view turns to it
+function clearOfSheet(id) {
+  if (phone() || stage.mode !== 'walk') return; const b = stage.box(id); if (!b) return;
+  const q = stage.project(b.getCenter(b.min.clone())), edge = $('#sheet').offsetWidth + 40;
+  if (q.x < edge || q.x > innerWidth - $('#panel').offsetWidth - 40) stage.focus(id);
+}
+// a spec sheet on paper: every item with its code, as a studio would hand it over
+function printSpec() {
+  let el = $('#print'); if (!el) { el = document.createElement('div'); el.id = 'print'; el.className = 'print'; document.body.append(el); }
+  const row = d => { const p = prodOf(d.id), q = qty(d, p); return p ? `<tr><td><bdi dir="ltr">${codeOf(d)}</bdi></td><td>${esc(d.label)}</td><td>${bdi(title(p))}<small>${bdi(p.store || '')}${p.code && p.code !== 'None' ? ' · ' + bdi(p.code) : ''}</small></td><td>${dims(p) ? bdi(dims(p)) : ''}</td><td>${d.fixed ? 'קיים' : q.text}</td><td>${d.fixed ? '' : priceText(d, p)}</td></tr>` : ''; };
+  el.innerHTML = `<header><b>reno</b><span>דירה 73 · דף מפרט · ${esc(state.seenLabel)}</span></header>
+    ${ZONES.map(z => `<h2>${ROOM_LABEL[z]}</h2><table><thead><tr><th>קוד</th><th>פריט</th><th>מוצר</th><th>מידות</th><th>כמות</th><th>מחיר</th></tr></thead><tbody>${ALL.filter(d => zoneOf(d) === z).map(row).join('')}</tbody></table>`).join('')}
+    <footer><span>סה״כ מוצרים וחומרים${unpricedNote() ? ', בלי ' + unpricedNote() : ''}</span><b>${money(total())}</b></footer>`;
+  window.print();
 }
 function togglePeek(up) {
   const full = document.body.dataset.psheet === 'full', next = up == null ? !full : up;
@@ -791,11 +880,11 @@ function routeHash() {
   if (h === 'dollhouse' && stage.mode !== 'orbit') { stage.setMode('orbit'); return true; }
   return h === 'plan' || h === 'dollhouse';
 }
-function openIntro(force) {
+function openIntro() {
   document.body.classList.add('has-intro');
-  runIntro({ force, state, money, onBudget: v => { state.budget = v; renderTotals(); save(); }, onStores: set => { state.stores = set; save(); refresh(); },
+  runIntro({ state, money, onBudget: v => { state.budget = v; renderTotals(); save(); }, onStores: set => { state.stores = set; save(); refresh(); },
     onOpen: syncInert,
-    onDone: () => { document.body.classList.remove('has-intro'); document.body.classList.add('ready'); setTimeout(syncInert, 950); stage.setMode('orbit'); setTimeout(() => toast('לחצו על כל רהיט, קיר או אריח כדי להחליף אותו במוצר אמיתי אחר.', 5200), 1500); } });
+    onDone: () => { document.body.classList.remove('has-intro'); document.body.classList.add('ready'); setTimeout(() => { syncInert(); if (document.activeElement === document.body) $('#panel').focus({ preventScroll: true }); }, 950); stage.setMode('orbit'); setTimeout(() => toast('לחצו על כל רהיט, קיר או אריח כדי להחליף אותו במוצר אמיתי אחר.', 5200), 1500); } });
   syncInert();
 }
 
@@ -805,7 +894,7 @@ async function boot() {
   await loadCatalog();
   const [y, m, d] = (state.seen || '2026-12-18').split('-'); state.seenLabel = `${+d}.${+m}.${y}`;
   stage = new Stage($('#gl')).init(); thumbs = new ThumbStudio();
-  window.reno = { stage, state, choose, applyConcept, select, undo };
+  window.reno = { stage, state, choose, applyConcept, select, undo, redo };
   stage.define(INSTANCES);
   const had = restore();
   if (SHARED && CONCEPTS.some(c => c.id === SHARED.c)) {
@@ -818,14 +907,19 @@ async function boot() {
   stage.setFloorWord(CONCEPTS.find(c => c.id === state.concept)?.name || CONCEPTS[0].name);
   window.claude?.hot?.snapshot?.(() => save());
   document.body.dataset.tab = state.tab; document.body.dataset.sheet = 'half'; document.body.dataset.psheet = 'peek';
-  rules = evaluate(selProducts());   // known before the first click, not only after the first frame
+  rules = judge();   // known before the first click, not only after the first frame
   bind(); renderDock(); renderUndo(); renderRulesChip();
   renders = initRender({ stage, state, prodOf, modal, toast, onLoad: () => { if (state.tab === 'tour') renderPanel(); } }); setTime('sunset'); refresh();
   requestAnimationFrame(movePill); document.fonts?.ready.then(movePill);
   syncInert(); applyInsets(false);
   const routed = routeHash(); if (!routed || stage.mode === 'orbit') markMode('orbit');
   let seen = NOSAVE && !FRESH; try { seen = seen || (!FRESH && sessionStorage.getItem('reno.intro') === '1'); } catch {}
-  if (routed || seen) { $('#intro').remove(); document.body.classList.add('ready'); syncInert(); } else openIntro(false);
+  const deep = routed && !/^#?(dollhouse)?$/.test(location.hash);
+  if (deep || seen) { $('#intro').remove(); document.body.classList.add('ready'); syncInert(); } else openIntro(false);
   if (SHARED?.i && byId[SHARED.i]) setTimeout(() => { setTab('items'); select(SHARED.i); }, 600);
+  if (APPROVAL && byId[APPROVAL.i] && state.sel[APPROVAL.i] === APPROVAL.p) {
+    state.approved[APPROVAL.i] = APPROVAL.p; if ((state.status[APPROVAL.i] || 0) < 1) state.status[APPROVAL.i] = 1; save(); refresh();
+    setTimeout(() => toast(`${byId[APPROVAL.i].label}: אושר.`, 6000), 1200);
+  }
 }
 boot().catch(err => { console.error(err); window.__bootFail?.(); });

@@ -5,7 +5,7 @@ const PI = Math.PI;
 const cm = (p, k, fallback) => ((p?.dims_cm?.[k] ?? fallback) / 100);
 
 export const SOFA_BACK_X = 4.5, SOFA_SOUTH_Z = 4.2, TV_Z = 2.95;
-export const TABLE = { x: 2.55, z: -0.85 };
+export const TABLE = { x: 2.55, z: -0.73 };
 
 export const sofaDepth = p => Math.min(1.15, Math.max(0.8, cm(p, 'd', 95)));
 

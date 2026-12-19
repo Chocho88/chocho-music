@@ -56,7 +56,7 @@ export function evaluate(sel) {
     const w = cm(tbl, 'w', 200), d = cm(tbl, 'd', 95);
     const behind = (TABLE.z - d / 2) - (-1.94);
     out.push({ id: 'dining-clear', title: 'מרווח מאחורי כיסאות האוכל', level: grade(behind, 0.75, 0.55), involves: ['dining_table'],
-      text: behind >= 0.75 ? `${fmt(behind)} עד הקיר — אפשר לשבת ולעבור.` : `${fmt(Math.max(0, behind))} עד הקיר: מספיק לישיבה, לא למעבר מאחור. שולחן צר יותר (עד 85 ס״מ) או ספסל פותרים את זה.` });
+      text: behind >= 0.75 ? `${fmt(behind)} עד הקיר — אפשר לשבת ולעבור.` : `${fmt(Math.max(0, behind))} עד הקיר: מספיק לישיבה, לא למעבר מאחור. שולחן בעומק עד ${Math.floor((TABLE.z + 1.94 - 0.75) * 200)} ס״מ, או ספסל בצד הקיר, פותרים את זה.` });
     const east = TABLE.x + w / 2 + 0.45, door = 5.4 - 1.15;
     out.push({ id: 'entry', title: 'דלת הכניסה', level: grade(door - east, 0.0, -0.25), involves: ['dining_table', 'accent_chair'],
       text: door - east >= 0 ? 'הדלת נפתחת עד הסוף בלי לפגוש כיסא.' : `ראש השולחן נכנס לרדיוס הדלת ב־${fmt(east - door)}.` });

@@ -43,7 +43,8 @@ export class Stage {
     this.mode = 'orbit';
     this.time = 'sunset';
     this.keys = new Set();
-    this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)'); this.reduceMotion = calm.matches;
+    calm.addEventListener?.('change', e => { this.reduceMotion = e.matches; });
     this.walk = { yaw: 0, pitch: 0, target: null };
     this.hoverId = null; this.selectedId = null;
     this.quality = 2;
@@ -287,7 +288,6 @@ export class Stage {
     const m = this.word = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, color: '#6d1414' }));
     m.rotation.x = -Math.PI / 2; m.position.y = -0.24; m.visible = false; g.add(m);
     this.floorCfg = { near: 7.0, stretch: 2.5, maxD: 7.4, fill: 0.94 };
-    this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   _aimFloor(plan = this.mode === 'plan', animate = true) {
     const t = this.orbitHome.target, o = this.orbitHome.pos.clone().sub(t);
@@ -520,7 +520,7 @@ export class Stage {
     addEventListener('keydown', e => {
       if (!free() || e.metaKey || e.ctrlKey) return;
       if (/^Arrow/.test(e.code) && document.activeElement !== c && this.mode !== 'walk') return;
-      if (document.activeElement === c && /^(Arrow|Equal|Minus|NumpadAdd|NumpadSubtract)/.test(e.code)) e.preventDefault();
+      if (document.activeElement === c && /^(Arrow|Equal|Minus|NumpadAdd|NumpadSubtract)/.test(e.code)) { e.preventDefault(); if (!e.repeat && this.mode !== 'walk' && !this.flying && this.controls.enabled) this._orbitKeys(new Set([e.code]), 0.07); }
       this.keys.add(e.code);
     });
     addEventListener('keyup', e => this.keys.delete(e.code));
@@ -582,19 +582,7 @@ export class Stage {
       cam.rotation.set(0, 0, 0); cam.rotation.order = 'YXZ'; cam.rotation.y = this.walk.yaw; cam.rotation.x = this.walk.pitch;
       this._emitRoom(p);
     } else if (!this.flying && this.controls.enabled) {
-      // keyboard view of the dollhouse and the plan: arrows turn and tilt, plus and minus move in and out
-      const k = this.keys;
-      if (k.size && document.activeElement === this.canvas) {
-        const t = this.controls.target, off = this.camera.position.clone().sub(t), sp = new THREE.Spherical().setFromVector3(off);
-        if (this.mode === 'orbit') {
-          if (k.has('ArrowLeft')) sp.theta -= dt * 1.3; if (k.has('ArrowRight')) sp.theta += dt * 1.3;
-          if (k.has('ArrowUp')) sp.phi -= dt * 0.9; if (k.has('ArrowDown')) sp.phi += dt * 0.9;
-          sp.phi = Math.max(0.12, Math.min(this.controls.maxPolarAngle, sp.phi));
-        }
-        if (k.has('Equal') || k.has('NumpadAdd')) sp.radius *= 1 - dt * 1.1; if (k.has('Minus') || k.has('NumpadSubtract')) sp.radius *= 1 + dt * 1.1;
-        sp.radius = Math.max(this.controls.minDistance, Math.min(this.controls.maxDistance, sp.radius));
-        this.camera.position.copy(t).add(off.setFromSpherical(sp));
-      }
+      if (this.keys.size && document.activeElement === this.canvas) this._orbitKeys(this.keys, dt);
       this.controls.update();
     }
     this.composer.render();
@@ -625,6 +613,19 @@ export class Stage {
     }, 'image/jpeg', 0.93));
   }
 
+  // keyboard view of the dollhouse and the plan: arrows turn and tilt, plus and minus move in and out
+  _orbitKeys(k, dt) {
+    const t = this.controls.target, off = this.camera.position.clone().sub(t), sp = new THREE.Spherical().setFromVector3(off);
+    if (this.mode === 'orbit') {
+      if (k.has('ArrowLeft')) sp.theta -= dt * 1.3; if (k.has('ArrowRight')) sp.theta += dt * 1.3;
+      if (k.has('ArrowUp')) sp.phi -= dt * 0.9; if (k.has('ArrowDown')) sp.phi += dt * 0.9;
+      sp.phi = Math.max(0.12, Math.min(this.controls.maxPolarAngle, sp.phi));
+    }
+    if (k.has('Equal') || k.has('NumpadAdd')) sp.radius *= 1 - dt * 1.1; if (k.has('Minus') || k.has('NumpadSubtract')) sp.radius *= 1 + dt * 1.1;
+    sp.radius = Math.max(this.controls.minDistance, Math.min(this.controls.maxDistance, sp.radius));
+    this.camera.position.copy(t).add(off.setFromSpherical(sp));
+  }
+
   // how bright the picture is behind a screen rectangle (relative luminance, 0–1), so type laid straight on the room can pick its colour
   luminance(rect) {
     const c = this.canvas, cr = c.getBoundingClientRect(), s = c.width / (cr.width || 1), gl = this.renderer.getContext();
@@ -634,9 +635,10 @@ export class Stage {
     const px = this._lumPx?.length === w * h * 4 ? this._lumPx : (this._lumPx = new Uint8Array(w * h * 4));
     this.renderer.setRenderTarget(null); gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
     const lin = v => Math.pow(v / 255, 2.2), step = Math.max(1, Math.floor(Math.sqrt((w * h) / 400)));
-    let sum = 0, n = 0;
-    for (let j = 0; j < h; j += step) for (let i = 0; i < w; i += step) { const k = (j * w + i) * 4; sum += 0.2126 * lin(px[k]) + 0.7152 * lin(px[k + 1]) + 0.0722 * lin(px[k + 2]); n++; }
-    return n ? sum / n : null;
+    // besides the mean: the share of the area where dark ink, and where warm white, would fall under 3:1
+    let sum = 0, n = 0, ink = 0, light = 0;
+    for (let j = 0; j < h; j += step) for (let i = 0; i < w; i += step) { const k = (j * w + i) * 4, L = 0.2126 * lin(px[k]) + 0.7152 * lin(px[k + 1]) + 0.0722 * lin(px[k + 2]); sum += L; n++; if (L < 0.136) ink++; else if (L > 0.277) light++; }
+    return n ? { mean: sum / n, inkFails: ink / n, lightFails: light / n } : null;
   }
 
   // screen position of a world point (for floating labels)

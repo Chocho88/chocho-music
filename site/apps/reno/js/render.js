@@ -59,9 +59,9 @@ export function initRender({ stage, state, prodOf, modal, toast, onLoad }) {
       const a = await fetch('api/snapshot?name=' + name, { method: 'POST', body: blob });
       const b = await fetch('api/job?name=' + name, { method: 'POST', body: JSON.stringify(job) });
       if (!a.ok || !b.ok) throw new Error('inbox refused');
-      toast('הזווית נשמרה בתור הרינדור. כתבו ל־Claude ״רנדר את התור״ והתמונה תופיע כאן.', 6000);
+      toast('הזווית נשמרה בתור הרינדור. התמונה תופיע כאן כשתהיה מוכנה.', 6000);
       clearInterval(pollT); pollT = setInterval(load, 15000);
-    } catch { toast('לא הצלחתי לשמור את הזווית. נסו שוב מהסטודיו המקומי.'); }
+    } catch { toast('הזווית לא נשמרה. בדקו את החיבור ונסו שוב.'); }
   }
 
   function open(r0) {
@@ -81,13 +81,13 @@ export function initRender({ stage, state, prodOf, modal, toast, onLoad }) {
           <img src="${esc(r.base)}" alt="ההדמיה התלת־ממדית">
           <img class="top" src="${esc(r.src)}" alt="הרינדור הפוטוריאליסטי">
           <i class="wipe-line"></i>
-          <input type="range" min="0" max="100" value="50" aria-label="השוואה בין ההדמיה לרינדור">
+          <input type="range" min="0" max="100" value="50" aria-label="השוואה בין ההדמיה לרינדור" aria-valuetext="50% רינדור">
         </div>
         <p class="fine">${stale ? `<u class="warn">${stale === 1 ? 'פריט אחד השתנה' : stale + ' פריטים השתנו'} בהדמיה מאז שהרינדור הזה הופק.</u> ` : 'הרינדור תואם את הבחירות הנוכחיות. '}גררו כדי להשוות. הרינדור הוא פרשנות של מודל תמונה לצילום מההדמיה: המיקומים והצבעים נשמרים, הפרטים הקטנים עשויים להשתנות.</p>`
         : '<h2 class="ptitle">הזווית הזו<br>עוד לא רונדרה</h2><p class="lead">צילום נקי של מה שאתם רואים עכשיו נשלח למודל תמונה, שמחזיר אותו כצילום: אותם רהיטים, אותו מקום, חומרים ואור אמיתיים.</p>'}
       <div class="sh-actions one">${ask}</div>
-      ${others.length ? `<h3 class="sec gal-h"><span>כל הרינדורים</span><span>${manifest.renders.length}</span></h3><div class="gal">${manifest.renders.map((x, i) => `<button data-render-open="${i}" class="${x === r ? 'on' : ''}" aria-pressed="${x === r}"><img loading="lazy" decoding="async" src="${esc(x.thumb || x.src)}" alt=""><span>${esc(VIEWS[x.view]?.name || 'זווית חופשית')}${x.conceptName ? ' · ' + esc(x.conceptName) : ''}</span></button>`).join('')}</div>` : ''}`, 'full render');
-    const w = document.querySelector('#modalCard .wipe'); if (w) w.querySelector('input').oninput = e => w.style.setProperty('--x', e.target.value);
+      ${others.length ? `<h3 class="sec gal-h"><span>כל הרינדורים</span><span>${manifest.renders.length}</span></h3><div class="gal">${manifest.renders.map((x, i) => `<button data-render-open="${i}" class="${x === r ? 'on' : ''}" aria-pressed="${x === r}" ${x === r && r0 ? 'data-autofocus' : ''}><img loading="lazy" decoding="async" src="${esc(x.thumb || x.src)}" alt=""><span>${esc(VIEWS[x.view]?.name || 'זווית חופשית')}${x.conceptName ? ' · ' + esc(x.conceptName) : ''}</span></button>`).join('')}</div>` : ''}`, 'full render');
+    const w = document.querySelector('#modalCard .wipe'); if (w) w.querySelector('input').oninput = e => { w.style.setProperty('--x', e.target.value); e.target.setAttribute('aria-valuetext', `${100 - e.target.value}% רינדור`); };
   }
 
   document.getElementById('modal').addEventListener('click', e => {
@@ -99,5 +99,5 @@ export function initRender({ stage, state, prodOf, modal, toast, onLoad }) {
   stage.on('mode', paint); stage.on('view', paint);
   load(); probe();
   const forConcept = c => manifest.renders.map((r, i) => ({ r, i })).filter(x => x.r.concept === c);
-  return { open, paint, forView, changed, forConcept, openIndex: i => open(manifest.renders[i]), get count() { return manifest.renders.length; } };
+  return { open, paint, forView, forConcept, openIndex: i => open(manifest.renders[i]) };
 }
