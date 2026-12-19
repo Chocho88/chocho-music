@@ -4,85 +4,116 @@
 <meta charset="utf-8">
 <title>reno — דירה 73</title>
 <meta name="claude:search" content="reno is an interior design studio in the browser: a 3D model of an apartment built from its floor plan, which you walk through room by room. Click any sofa, lamp, wall or tile to swap it live for another real product from a store, and watch the budget, design rules and renovation plan update. Cream and oxblood editorial interface in Hebrew, with a dollhouse view, a walk mode and a time-of-day switch. Also called a room planner, home design configurator or virtual interior designer.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f6f1e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236d1414'/%3E%3Cpath d='M11 23V11M11 16.5c0-3.4 2.6-5.6 6.4-5.6H20' fill='none' stroke='%23f6f1e6' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/noto-sans-hebrew-hebrew-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }</script>
 </head>
 <body>
 
-<div id="stage"><canvas id="gl" aria-label="הדמיית הדירה בתלת־ממד"></canvas></div>
+<a class="skip" href="#panel">דלגו לתוכן</a>
+<h1 class="vh">reno — דירה 73</h1>
+
+<main id="stage">
+  <canvas id="gl" tabindex="0" role="application" aria-label="הדירה בתלת־ממד" aria-describedby="glHelp"></canvas>
+  <p class="vh" id="glHelp">חצים מסובבים את המבט, פלוס ומינוס מקרבים ומרחיקים. כל הפריטים זמינים גם ברשימת המוצרים.</p>
+  <div class="boot" id="boot" role="status">
+    <p class="boot-load">טוענים את הדירה</p>
+    <p class="boot-fail">הדירה לא נטענה. בדקו את החיבור ונסו שוב.<button class="btn primary" id="bootRetry">נסו שוב</button></p>
+  </div>
+</main>
 <div class="vignette" aria-hidden="true"></div>
 
 <header class="top">
-  <div class="brand">
-    <button class="wordmark" id="homeBtn" title="חזרה למבט־על">reno</button>
+  <div class="brand" id="brand">
+    <button class="wordmark" id="homeBtn" aria-label="reno, חזרה למבט־על">reno</button>
     <div class="proj"><b>דירה 73</b><span>קומה 14 · 4 חדרים · כ־85 מ״ר + מרפסת</span></div>
   </div>
-  <nav class="pillnav" id="nav" aria-label="ראשי">
-    <span class="pill-bg" aria-hidden="true"></span>
-    <button data-tab="tour" class="on">סיור</button>
-    <button data-tab="items">מוצרים</button>
-    <button data-tab="budget">תקציב</button>
-    <button data-tab="reno">שיפוץ</button>
-  </nav>
   <div class="top-actions">
-    <button class="chip rules-chip" id="rulesChip" aria-haspopup="dialog"><i class="dot"></i><span>חוקי עיצוב</span></button>
-    <button class="chip" id="briefBtn">הבריף</button>
-    <button class="circle" id="introBtn" title="התהליך מההתחלה" aria-label="התהליך מההתחלה">
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M5 12h14M5 17h9"/></svg>
-    </button>
+    <button class="chip undo-chip" id="undoBtn" hidden><span data-icon="undo"></span><span class="t">בטלו</span></button>
+    <button class="chip rules-chip" id="rulesChip" aria-haspopup="dialog"><i class="lvl" aria-hidden="true"></i><span class="t">חוקי עיצוב</span></button>
+    <button class="circle" id="menuBtn" popovertarget="menu" aria-label="תפריט"><span data-icon="menu"></span></button>
   </div>
 </header>
 
-<aside class="panel" id="panel" aria-live="polite"></aside>
-<section class="sheet" id="sheet" hidden></section>
+<div class="menu" id="menu" popover>
+  <button data-menu="brief">הבריף</button>
+  <button data-menu="intro">התהליך מההתחלה</button>
+  <dl class="keys">
+    <dt>הליכה</dt><dd>לחיצה על הרצפה, או W A S D</dd>
+    <dt>מבט</dt><dd>גרירה · Q / E לסיבוב</dd>
+    <dt>החלפה</dt><dd>לחיצה על רהיט, קיר או אריח</dd>
+    <dt>תצוגה</dt><dd>1 בית בובות · 2 הליכה · 3 תכנית</dd>
+    <dt>ביטול</dt><dd><bdi>Ctrl / ⌘ + Z</bdi></dd>
+  </dl>
+</div>
 
-<button class="total-fab" id="totalFab" title="לתקציב">
-  <span class="lbl">סה״כ הדמיה</span>
-  <b id="totalNum">₪0</b>
-  <span class="of" id="totalOf"></span>
-  <span class="bar"><i id="totalBar"></i></span>
-</button>
+<div class="deck" id="deck">
+  <nav class="pillnav" id="nav" aria-label="ראשי">
+    <button class="grab" id="deckGrab" aria-label="הגדילו את הפאנל"><i></i></button>
+    <span class="pill-bg" aria-hidden="true"></span>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="tour" aria-controls="panel" aria-selected="true" class="on">סיור</button>
+      <button role="tab" data-tab="items" aria-controls="panel" aria-selected="false">מוצרים</button>
+      <button role="tab" data-tab="budget" aria-controls="panel" aria-selected="false">תקציב</button>
+      <button role="tab" data-tab="reno" aria-controls="panel" aria-selected="false">שיפוץ</button>
+    </div>
+  </nav>
+  <section class="panel" id="panel" role="tabpanel" tabindex="-1" aria-label="סיור"></section>
+  <button class="total-fab" id="totalFab" aria-label="לתקציב">
+    <span class="lbl">סה״כ הדמיה</span>
+    <b id="totalNum">₪0</b>
+    <span class="of" id="totalOf"></span>
+    <span class="bar"><i id="totalBar"></i></span>
+  </button>
+</div>
 
-<footer class="dock" id="dock">
-  <div class="seg" id="modeSeg" role="tablist" aria-label="מצב תצוגה">
-    <button data-mode="orbit" class="on">בית בובות</button>
-    <button data-mode="walk">הליכה</button>
-    <button data-mode="plan">תכנית</button>
+<section class="sheet" id="sheet" tabindex="-1" aria-label="פריט" hidden></section>
+
+<div class="dock" id="dock" role="toolbar" aria-label="תצוגה">
+  <div class="seg" id="modeSeg" role="group" aria-label="מצב תצוגה">
+    <button data-mode="orbit" class="on" aria-pressed="true">בית בובות</button>
+    <button data-mode="walk" aria-pressed="false">הליכה</button>
+    <button data-mode="plan" aria-pressed="false">תכנית</button>
   </div>
-  <div class="rooms" id="rooms"></div>
-  <div class="seg time" id="timeSeg" aria-label="שעה ביום">
-    <button data-time="morning" title="בוקר">בוקר</button>
-    <button data-time="noon" title="צהריים">צהריים</button>
-    <button data-time="sunset" class="on" title="שקיעה">שקיעה</button>
-    <button data-time="night" title="לילה">לילה</button>
+  <div class="rooms" id="rooms" role="group" aria-label="נקודות מבט"></div>
+  <div class="seg time" id="timeSeg" role="group" aria-label="שעה ביום">
+    <button data-time="morning" aria-pressed="false">בוקר</button>
+    <button data-time="noon" aria-pressed="false">צהריים</button>
+    <button data-time="sunset" class="on" aria-pressed="true">שקיעה</button>
+    <button data-time="night" aria-pressed="false">לילה</button>
   </div>
-</footer>
+  <button class="time-btn" id="timeBtn"></button>
+</div>
 
-<button class="render-btn" id="renderBtn" hidden>
-  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4l1.8 5.2 5.2 1.8-5.2 1.8-1.8 5.2-1.8-5.2L3.5 11l5.2-1.8z"/><path d="M19 16v4.5M16.75 18.25h4.5"/></svg><span>רינדור פוטוריאליסטי</span>
-</button>
-<button class="before-card" id="beforeCard" hidden>
-  <img alt="התמונה המקורית של החלל" id="beforeImg">
-  <span>לפני · הצילום שלכם</span>
-</button>
+<div class="floaters" id="floaters">
+  <button class="before-card" id="beforeCard" hidden>
+    <img alt="" id="beforeImg">
+    <span>לפני · הצילום שלכם</span>
+  </button>
+  <button class="render-btn" id="renderBtn" hidden><span data-icon="shot"></span><span class="t">רינדור פוטוריאליסטי</span></button>
+</div>
 
 <div class="dims" id="dims" aria-hidden="true"></div>
 <div class="hovertag" id="hoverTag" hidden></div>
 <div class="roomtag" id="roomTag" hidden></div>
 <div class="hint" id="hint" hidden></div>
-<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
 <div class="modal" id="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
 
-<div class="intro" id="intro">
-  <div class="intro-word" aria-hidden="true">reno</div>
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-label="פתיחת פרויקט">
   <div class="intro-inner" id="introInner"></div>
 </div>
 
-<script type="module" src="js/app.js"></script>
+<script>
+  // the page says so when the app's code fails to arrive, instead of staying blank
+  window.__bootFail = function () { document.body.classList.add('boot-failed'); };
+  document.getElementById('bootRetry').addEventListener('click', function () { location.reload(); });
+</script>
+<script type="module" src="js/app.js" onerror="__bootFail()"></script>
 </body>
 </html>

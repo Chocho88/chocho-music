@@ -29,7 +29,9 @@ const TIMES = {
   sunset:  { sun: [-4.2, 2.7, 9], sunColor: '#ffab66', sunI: 3.0, hemiSky: '#f2d2b4', hemiGround: '#a88a72', hemiI: 0.3, env: 0.2, lamps: 0.7, sky: ['#6f86b8', '#ffc591'], exposure: 1.0 },
   night:   { sun: [-5, 8, 6], sunColor: '#8fa6d8', sunI: 0.16, hemiSky: '#39456b', hemiGround: '#2a2420', hemiI: 0.16, env: 0.08, lamps: 1, sky: ['#0d1430', '#2c3358'], exposure: 1.08 },
 };
-const STUDIO_BG = '#efe9dd';
+// The studio backdrop is meant to reach the screen as #efe9dd, the page's own cream. The whole frame passes through filmic tone mapping,
+// so the colour fed in is the one that comes out as that cream (measured on screen), not the cream itself.
+const studioBg = () => new THREE.Color().setRGB(1.5868, 1.2434, 0.8027);
 
 export class Stage {
   constructor(canvas) {
@@ -41,6 +43,7 @@ export class Stage {
     this.mode = 'orbit';
     this.time = 'sunset';
     this.keys = new Set();
+    this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.walk = { yaw: 0, pitch: 0, target: null };
     this.hoverId = null; this.selectedId = null;
     this.quality = 2;
@@ -61,7 +64,7 @@ export class Stage {
     const mg = mirrorGlass(); mg.envMap = scene.environment; mg.envMapIntensity = 2.4; mg.roughness = 0.08; mg.needsUpdate = true;
 
     // sky dome with a two-colour vertical gradient that we can tween
-    this.skyU = { top: { value: new THREE.Color(STUDIO_BG) }, bottom: { value: new THREE.Color(STUDIO_BG) } };
+    this.skyU = { top: { value: studioBg() }, bottom: { value: studioBg() } };
     const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 16), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, uniforms: this.skyU, toneMapped: false,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -204,7 +207,7 @@ export class Stage {
   }
 
   // ── tweens ─────────────────────────────────────────────────────────────────
-  tween(ms, step, done, delay = 0) { const tw = { ms, step, done, t0: performance.now() + delay }; this.tweens.push(tw); return tw; }
+  tween(ms, step, done, delay = 0) { if (this.reduceMotion) { ms = 1; delay = 0; } const tw = { ms, step, done, t0: performance.now() + delay }; this.tweens.push(tw); return tw; }
   _runTweens(now) {
     for (let i = this.tweens.length - 1; i >= 0; i--) {
       const tw = this.tweens[i]; if (now < tw.t0) continue;
@@ -250,8 +253,8 @@ export class Stage {
   _applyModeLook(animate = true) {
     const T = TIMES[this.time];
     const walk = this.mode === 'walk';
-    const top = new THREE.Color(walk ? T.sky[0] : this.time === 'night' ? '#241a18' : STUDIO_BG);
-    const bottom = new THREE.Color(walk ? T.sky[1] : this.time === 'night' ? '#3a2a25' : STUDIO_BG);
+    const top = walk || this.time === 'night' ? new THREE.Color(walk ? T.sky[0] : '#241a18') : studioBg();
+    const bottom = walk || this.time === 'night' ? new THREE.Color(walk ? T.sky[1] : '#3a2a25') : studioBg();
     const f = { top: this.skyU.top.value.clone(), bottom: this.skyU.bottom.value.clone() };
     const step = t => { this.skyU.top.value.lerpColors(f.top, top, t); this.skyU.bottom.value.lerpColors(f.bottom, bottom, t); };
     if (animate) this.tween(900, step); else step(1);
@@ -512,7 +515,14 @@ export class Stage {
       p.x += f.x * s; p.z += f.z * s; resolveCollision(p, this.apt.colliders); this.walk.target = null; this._free();
     }, { passive: false });
     const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
-    addEventListener('keydown', e => { if (!typing() && !e.metaKey && !e.ctrlKey) this.keys.add(e.code); });
+    // the keys drive the room only while nothing in front of it is open, and the arrows only when the room itself has the keyboard
+    const free = () => !typing() && !document.querySelector('#intro, #modal:not([hidden])');
+    addEventListener('keydown', e => {
+      if (!free() || e.metaKey || e.ctrlKey) return;
+      if (/^Arrow/.test(e.code) && document.activeElement !== c && this.mode !== 'walk') return;
+      if (document.activeElement === c && /^(Arrow|Equal|Minus|NumpadAdd|NumpadSubtract)/.test(e.code)) e.preventDefault();
+      this.keys.add(e.code);
+    });
     addEventListener('keyup', e => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
     new ResizeObserver(() => this.resize()).observe(c.parentElement);
@@ -571,7 +581,22 @@ export class Stage {
       p.y += (1.58 - p.y) * Math.min(1, dt * 4);
       cam.rotation.set(0, 0, 0); cam.rotation.order = 'YXZ'; cam.rotation.y = this.walk.yaw; cam.rotation.x = this.walk.pitch;
       this._emitRoom(p);
-    } else if (!this.flying && this.controls.enabled) this.controls.update();
+    } else if (!this.flying && this.controls.enabled) {
+      // keyboard view of the dollhouse and the plan: arrows turn and tilt, plus and minus move in and out
+      const k = this.keys;
+      if (k.size && document.activeElement === this.canvas) {
+        const t = this.controls.target, off = this.camera.position.clone().sub(t), sp = new THREE.Spherical().setFromVector3(off);
+        if (this.mode === 'orbit') {
+          if (k.has('ArrowLeft')) sp.theta -= dt * 1.3; if (k.has('ArrowRight')) sp.theta += dt * 1.3;
+          if (k.has('ArrowUp')) sp.phi -= dt * 0.9; if (k.has('ArrowDown')) sp.phi += dt * 0.9;
+          sp.phi = Math.max(0.12, Math.min(this.controls.maxPolarAngle, sp.phi));
+        }
+        if (k.has('Equal') || k.has('NumpadAdd')) sp.radius *= 1 - dt * 1.1; if (k.has('Minus') || k.has('NumpadSubtract')) sp.radius *= 1 + dt * 1.1;
+        sp.radius = Math.max(this.controls.minDistance, Math.min(this.controls.maxDistance, sp.radius));
+        this.camera.position.copy(t).add(off.setFromSpherical(sp));
+      }
+      this.controls.update();
+    }
     this.composer.render();
     const ft = now - (this._last || now); this._last = now;
     if (ft > 0 && ft < 180 && !document.hidden) {

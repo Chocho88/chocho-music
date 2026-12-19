@@ -10,7 +10,6 @@
    "h": 3,
    "time": "sunset",
    "made": "2026-12-19",
-   "model": "מודל: Nano Banana 3 דרך Astria.",
    "sel": {
     "sofa": "kare-gianni-pipe-brown-290-left",
     "armchair": "kare-armchair-sandwich-cream",
@@ -42,7 +41,8 @@
     "backsplash": "tile-hex-wine-17x20",
     "handle": "handle-ikea-eneryda-brass-cup",
     "tv": "own-tv-65"
-   }
+   },
+   "thumb": "renders/t/retro-living.jpg"
   },
   {
    "view": "kitchen",
@@ -54,7 +54,6 @@
    "h": 4,
    "time": "sunset",
    "made": "2026-12-19",
-   "model": "מודל: Nano Banana 3 דרך Astria.",
    "sel": {
     "sofa": "kare-gianni-pipe-brown-290-left",
     "armchair": "kare-armchair-sandwich-cream",
@@ -86,7 +85,8 @@
     "backsplash": "tile-hex-wine-17x20",
     "handle": "handle-ikea-eneryda-brass-cup",
     "tv": "own-tv-65"
-   }
+   },
+   "thumb": "renders/t/retro-kitchen.jpg"
   },
   {
    "view": "dining",
@@ -98,7 +98,6 @@
    "h": 4,
    "time": "sunset",
    "made": "2026-12-19",
-   "model": "מודל: Nano Banana 3 דרך Astria.",
    "sel": {
     "sofa": "kare-gianni-pipe-brown-290-left",
     "armchair": "kare-armchair-sandwich-cream",
@@ -130,7 +129,8 @@
     "backsplash": "tile-hex-wine-17x20",
     "handle": "handle-ikea-eneryda-brass-cup",
     "tv": "own-tv-65"
-   }
+   },
+   "thumb": "renders/t/retro-dining.jpg"
   },
   {
    "view": "living",
@@ -142,7 +142,6 @@
    "h": 3,
    "time": "morning",
    "made": "2026-12-19",
-   "model": "מודל: Nano Banana 3 דרך Astria.",
    "sel": {
     "sofa": "ikea-soderhamn-corner-4seat-open-end-light-beige",
     "armchair": "ikea-ekenaset-armchair-oak-light-beige",
@@ -174,7 +173,8 @@
     "backsplash": "tile-brick-gloss-white-7x30",
     "handle": "handle-ikea-nydala-bronze",
     "tv": "own-tv-65"
-   }
+   },
+   "thumb": "renders/t/calm-living.jpg"
   },
   {
    "view": "kitchen",
@@ -186,7 +186,6 @@
    "h": 4,
    "time": "morning",
    "made": "2026-12-19",
-   "model": "מודל: Nano Banana 3 דרך Astria.",
    "sel": {
     "sofa": "ikea-soderhamn-corner-4seat-open-end-light-beige",
     "armchair": "ikea-ekenaset-armchair-oak-light-beige",
@@ -218,7 +217,8 @@
     "backsplash": "tile-brick-gloss-white-7x30",
     "handle": "handle-ikea-nydala-bronze",
     "tv": "own-tv-65"
-   }
+   },
+   "thumb": "renders/t/calm-kitchen.jpg"
   },
   {
    "view": "dining",
@@ -230,7 +230,6 @@
    "h": 4,
    "time": "morning",
    "made": "2026-12-19",
-   "model": "מודל: Nano Banana 3 דרך Astria.",
    "sel": {
     "sofa": "ikea-soderhamn-corner-4seat-open-end-light-beige",
     "armchair": "ikea-ekenaset-armchair-oak-light-beige",
@@ -262,7 +261,8 @@
     "backsplash": "tile-brick-gloss-white-7x30",
     "handle": "handle-ikea-nydala-bronze",
     "tv": "own-tv-65"
-   }
+   },
+   "thumb": "renders/t/calm-dining.jpg"
   },
   {
    "view": "living",
@@ -274,7 +274,6 @@
    "h": 3,
    "time": "night",
    "made": "2026-12-19",
-   "model": "מודל: Nano Banana 3 דרך Astria.",
    "sel": {
     "sofa": "ikea-ekholma-corner-4seat-open-end-dark-grey",
     "armchair": "ikea-havberg-swivel-golden-brown-leather",
@@ -306,7 +305,8 @@
     "backsplash": "tile-terrazzo-confetti-22x22",
     "handle": "handle-ikea-stjarnhov-chrome",
     "tv": "own-tv-65"
-   }
+   },
+   "thumb": "renders/t/night-living.jpg"
   },
   {
    "view": "kitchen",
@@ -318,7 +318,6 @@
    "h": 4,
    "time": "night",
    "made": "2026-12-19",
-   "model": "מודל: Nano Banana 3 דרך Astria.",
    "sel": {
     "sofa": "ikea-ekholma-corner-4seat-open-end-dark-grey",
     "armchair": "ikea-havberg-swivel-golden-brown-leather",
@@ -350,7 +349,8 @@
     "backsplash": "tile-terrazzo-confetti-22x22",
     "handle": "handle-ikea-stjarnhov-chrome",
     "tv": "own-tv-65"
-   }
+   },
+   "thumb": "renders/t/night-kitchen.jpg"
   },
   {
    "view": "dining",
@@ -362,7 +362,6 @@
    "h": 4,
    "time": "night",
    "made": "2026-12-19",
-   "model": "מודל: Nano Banana 3 דרך Astria.",
    "sel": {
     "sofa": "ikea-ekholma-corner-4seat-open-end-dark-grey",
     "armchair": "ikea-havberg-swivel-golden-brown-leather",
@@ -394,7 +393,8 @@
     "backsplash": "tile-terrazzo-confetti-22x22",
     "handle": "handle-ikea-stjarnhov-chrome",
     "tv": "own-tv-65"
-   }
+   },
+   "thumb": "renders/t/night-dining.jpg"
   }
  ]
 }

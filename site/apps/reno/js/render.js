@@ -13,13 +13,13 @@ const NOUN = {
   paint: 'wall paint', kitchen_front: 'kitchen cabinet fronts', backsplash_tile: 'kitchen wall tiles', handle: 'cabinet handles', tv: 'wall-mounted TV',
 };
 
-export function initRender({ stage, state, prodOf, modal, toast }) {
+export function initRender({ stage, state, prodOf, modal, toast, onLoad }) {
   let manifest = { renders: [] }, canQueue = false, pollT = 0;
   const btn = document.getElementById('renderBtn');
 
   const load = async () => {
     try { const r = await fetch('renders/manifest.json', { cache: 'no-store' }); if (r.ok) manifest = await r.json(); } catch {}
-    paint();
+    paint(); onLoad?.();
   };
   // only the local studio has a snapshot inbox; a hosted page cannot send images anywhere
   const probe = async () => { try { const r = await fetch('api/ping', { cache: 'no-store' }); canQueue = r.ok; } catch { canQueue = false; } };
@@ -31,9 +31,9 @@ export function initRender({ stage, state, prodOf, modal, toast }) {
   function paint() {
     if (!btn) return;
     const v = currentView(), r = v && forView(v);
-    btn.hidden = stage.mode !== 'walk';
+    btn.hidden = !manifest.renders.length && !(canQueue && stage.mode === 'walk');
     btn.classList.toggle('has', !!r);
-    btn.querySelector('span').textContent = r ? 'רינדור פוטוריאליסטי' : 'רנדרו את הזווית הזו';
+    btn.querySelector('.t').textContent = r || stage.mode !== 'walk' || !canQueue ? 'רינדור פוטוריאליסטי' : 'רנדרו את הזווית הזו';
   }
 
   function brief(viewKey) {
@@ -66,15 +66,16 @@ export function initRender({ stage, state, prodOf, modal, toast }) {
 
   function open(r0) {
     const v = currentView();
-    const r = r0 || (v && forView(v));
+    const here = manifest.renders.filter(x => x.concept === state.concept);
+    const r = r0 || (v ? forView(v) : here[0] || manifest.renders[0]);
     const others = manifest.renders.filter(x => x !== r);
     const stale = r ? changed(r) : 0;
-    const ask = canQueue
-      ? `<button class="btn primary" data-render-queue>${r ? 'רינדור מעודכן לזווית הנוכחית' : 'שלחו את הזווית הזו לרינדור'}</button>`
-      : '<p class="fine">רינדור של זווית חדשה מופק כרגע מהסטודיו המקומי, דרך Claude. בעמוד הזה מוצגים הרינדורים שכבר הופקו.</p>';
+    const ask = !canQueue ? '<p class="fine">רינדור של זווית חדשה מופק כרגע מהסטודיו המקומי. כאן מוצגים הרינדורים שכבר הופקו.</p>' : !v ? '<p class="fine">כדי לרנדר זווית חדשה, עברו למצב הליכה ובחרו נקודת מבט.</p>'
+      : `<button class="btn primary" data-render-queue>${r ? 'רינדור מעודכן לזווית הנוכחית' : 'שלחו את הזווית הזו לרינדור'}</button>`;
     modal(`
       ${r ? `
-        <h2 class="sec"><span>רינדור פוטוריאליסטי</span><span>${esc(VIEWS[r.view]?.name || 'זווית חופשית')}${r.conceptName ? ' · ' + esc(r.conceptName) : ''}</span></h2>
+        <h2 class="ptitle">${esc(VIEWS[r.view]?.name || 'זווית חופשית')}</h2>
+        <p class="lead">רינדור פוטוריאליסטי${r.conceptName ? ' · ' + esc(r.conceptName) : ''}</p>
         <div class="wipe-cap" style="--ar:${((r.w || 4) / (r.h || 3)).toFixed(4)}"><span>הדמיה תלת־ממדית</span><span>רינדור פוטוריאליסטי</span></div>
         <div class="wipe" style="--x:50;--ar:${((r.w || 4) / (r.h || 3)).toFixed(4)}">
           <img src="${esc(r.base)}" alt="ההדמיה התלת־ממדית">
@@ -82,20 +83,21 @@ export function initRender({ stage, state, prodOf, modal, toast }) {
           <i class="wipe-line"></i>
           <input type="range" min="0" max="100" value="50" aria-label="השוואה בין ההדמיה לרינדור">
         </div>
-        <p class="fine">${stale ? `<u class="warn">${stale === 1 ? 'פריט אחד השתנה' : stale + ' פריטים השתנו'} בהדמיה מאז שהרינדור הזה הופק.</u> ` : 'הרינדור תואם את הבחירות הנוכחיות. '}גררו כדי להשוות. הרינדור הוא פרשנות של מודל תמונה לצילום מההדמיה: המיקומים והצבעים נשמרים, הפרטים הקטנים עשויים להשתנות. ${esc(r.model || '')}</p>`
+        <p class="fine">${stale ? `<u class="warn">${stale === 1 ? 'פריט אחד השתנה' : stale + ' פריטים השתנו'} בהדמיה מאז שהרינדור הזה הופק.</u> ` : 'הרינדור תואם את הבחירות הנוכחיות. '}גררו כדי להשוות. הרינדור הוא פרשנות של מודל תמונה לצילום מההדמיה: המיקומים והצבעים נשמרים, הפרטים הקטנים עשויים להשתנות.</p>`
         : '<h2 class="ptitle">הזווית הזו<br>עוד לא רונדרה</h2><p class="lead">צילום נקי של מה שאתם רואים עכשיו נשלח למודל תמונה, שמחזיר אותו כצילום: אותם רהיטים, אותו מקום, חומרים ואור אמיתיים.</p>'}
       <div class="sh-actions one">${ask}</div>
-      ${others.length ? `<h3 class="sec gal-h"><span>כל הרינדורים</span><span>${manifest.renders.length}</span></h3><div class="gal">${manifest.renders.map((x, i) => `<button data-render-open="${i}" class="${x === r ? 'on' : ''}"><img src="${esc(x.src)}" alt=""><span>${esc(VIEWS[x.view]?.name || 'זווית חופשית')}${x.conceptName ? ' · ' + esc(x.conceptName) : ''}</span></button>`).join('')}</div>` : ''}`, 'full render');
+      ${others.length ? `<h3 class="sec gal-h"><span>כל הרינדורים</span><span>${manifest.renders.length}</span></h3><div class="gal">${manifest.renders.map((x, i) => `<button data-render-open="${i}" class="${x === r ? 'on' : ''}" aria-pressed="${x === r}"><img loading="lazy" decoding="async" src="${esc(x.thumb || x.src)}" alt=""><span>${esc(VIEWS[x.view]?.name || 'זווית חופשית')}${x.conceptName ? ' · ' + esc(x.conceptName) : ''}</span></button>`).join('')}</div>` : ''}`, 'full render');
     const w = document.querySelector('#modalCard .wipe'); if (w) w.querySelector('input').oninput = e => w.style.setProperty('--x', e.target.value);
   }
 
   document.getElementById('modal').addEventListener('click', e => {
     const o = e.target.closest('[data-render-open]'), q = e.target.closest('[data-render-queue]');
     if (o) open(manifest.renders[+o.dataset.renderOpen]);
-    if (q) { document.getElementById('modal').hidden = true; queue(); }
+    if (q) { document.querySelector('#modalCard [data-close]')?.click(); queue(); }
   });
   btn?.addEventListener('click', () => open());
   stage.on('mode', paint); stage.on('view', paint);
   load(); probe();
-  return { open, paint, forView, changed, get count() { return manifest.renders.length; } };
+  const forConcept = c => manifest.renders.map((r, i) => ({ r, i })).filter(x => x.r.concept === c);
+  return { open, paint, forView, changed, forConcept, openIndex: i => open(manifest.renders[i]), get count() { return manifest.renders.length; } };
 }
