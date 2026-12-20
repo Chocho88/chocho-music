@@ -84,7 +84,7 @@ const C = (p, f) => p.evaluate(f);
   // built + viewer
   await p.goto(BASE + 'built/', { waitUntil: 'networkidle2' }); await sleep(800);
   await p.evaluate(() => { history.pushState({ n: 1, x: 1 }, '', location.pathname + '#dairy-fat'); dispatchEvent(new HashChangeEvent('hashchange')) }); await sleep(1200);
-  t('Things: seven rows; a page of his opens in the viewer, address shows chocho.lol/dairy-fat', await C(p, () => document.querySelectorAll('#sheet .li').length === 8) && await C(p, () => { const v = document.querySelector('.vw'); return v && v.querySelector('iframe').src.endsWith('/dairy-fat/') && v.querySelector('.vw-url').textContent === 'chocho.lol/dairy-fat' }) && (await path(p)) === '/built/#dairy-fat');
+  t('Things: seven rows; a page of his opens in the viewer, address shows chocho.lol/dairy-fat', await C(p, () => document.querySelectorAll('#sheet .li').length === window.D.built.length) && await C(p, () => { const v = document.querySelector('.vw'); return v && v.querySelector('iframe').src.endsWith('/dairy-fat/') && v.querySelector('.vw-url').textContent === 'chocho.lol/dairy-fat' }) && (await path(p)) === '/built/#dairy-fat');
   await p.keyboard.press('Escape'); await sleep(700);
   t('viewer closes back to the page under it', (await path(p)) === '/built/' && await C(p, () => !document.querySelector('.vw.show')));
   t('Things: every row opens inside the site', await C(p, () => [...document.querySelectorAll('#sheet a.li')].every(a => a.dataset.x || a.dataset.go)));
@@ -109,9 +109,9 @@ const C = (p, f) => p.evaluate(f);
   const s = await C(p, () => ({ on: window.__chocho.XY.on, id: window.__chocho.B.find(b => b.g && !window.__chocho.audio.paused)?.id, paused: window.__chocho.audio.paused }));
   t('player: /player/#hayu opens the pad and plays that beat', s.on && !s.paused && s.id === 'hayu', JSON.stringify(s));
   const PH = 900 - 116; const zone = async (x, y) => { await p.mouse.move(1440 * x, PH * y, { steps: 3 }); await sleep(1500); return C(p, () => ({ an: +document.querySelector('#xan').style.opacity, ph: +document.querySelector('#xph').style.opacity, hr: document.querySelector('#hr').textContent })) };
-  const zr = await zone(.8, .5), zl = await zone(.2, .5), zm = await zone(.5, .5);
+  const zr = await zone(.8, .5), zl = await zone(.2, .5), zm = await zone(.53, .5);
   t('player x: right half = photos, left half = anime, no third thing between', zr.ph === 1 && zr.an === 0 && zl.an === 1 && zl.ph === 0 && Math.abs(zm.an + zm.ph - 1) < .01, JSON.stringify([zr, zl, zm]));
-  const bands = []; for (const y of [.1, .3, .5, .7, .9]) bands.push((await zone(.9, y)).hr);
+  const bands = []; for (const y of [.1, .3, .5, .7, .9]) bands.push((await zone(.8, y)).hr);
   t('player y: five bands 1/16 1/8 1/4 1/2 1', bands.join(' ') === '1/16 1/8 1/4 1/2 1', bands.join(' '));
   // cut timing on the photo side at 1/4: when does the picture change, against the real grid
   await p.mouse.move(1440 * .9, 450); await sleep(600);

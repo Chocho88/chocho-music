@@ -473,8 +473,10 @@ const SHAPES = {
   } },
   // rolls back and forth, and now and then does a flip
   skate: { w: 74, at: (t, b, e, d) => {
-    const x = 5 + 4 * Math.sin(t * 1.4), j = d.jump ? Math.min(1, (t - d.jump) / .75) : every(t + 1.2, 4.6, .75), q = j * j * (3 - 2 * j), g = t * 7 + x * .3, up = -15 * 4 * j * (1 - j) - 2 * b;
-    return turn([arc(11, 10, 11, 12, PI * .86, PI * .5, 8).concat(seg([11, 22], [55, 22]), arc(55, 10, 11, 12, PI * .5, PI * .14, 8)), arc(17, 28.6, 3.8, 3.8, g, g + 5.5, 14), arc(49, 28.6, 3.8, 3.8, g, g + 5.5, 14)], 33, 22, 2 * PI * q + .03 * Math.sin(t * 2.8), x, up + 3)
+    const x = 5 + 4 * Math.sin(t * 1.4), kf = d.flip ? Math.min(1, (t - d.flip) / .9) : 0, j = kf || (d.jump ? Math.min(1, (t - d.jump) / .75) : every(t + 1.2, 4.6, .75)), q = kf ? 0 : j * j * (3 - 2 * j), g = t * 7 + x * .3, up = -(kf ? 22 : 15) * 4 * j * (1 - j) - 2 * b;
+    if (kf >= 1) d.flip = 0;
+    const roll = kf ? Math.cos(2 * PI * (kf * kf * (3 - 2 * kf))) : 1, rl = L => L.map(l => l.map(([p, q2]) => [p, 22 + (q2 - 22) * roll]));      // a kickflip: seen from the side, the board turns over its long axis
+    return turn(rl([arc(11, 10, 11, 12, PI * .86, PI * .5, 8).concat(seg([11, 22], [55, 22]), arc(55, 10, 11, 12, PI * .5, PI * .14, 8)), arc(17, 28.6, 3.8, 3.8, g, g + 5.5, 14), arc(49, 28.6, 3.8, 3.8, g, g + 5.5, 14)]), 33, 22, 2 * PI * q + .03 * Math.sin(t * 2.8), x, up + 3)
   } },
   // headphones, the cups kick on the beat
   phones: { w: 46, at: (t, b, e) => {
@@ -500,18 +502,48 @@ const SHAPES = {
 };
 const pathOf = (s, t, b, e, d) => s.at(t, b, e, d).map(l => l.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + (s.own ? y : y + (.3 + .9 * b + .4 * e) * Math.sin(t * 5 - x * .34)).toFixed(1)).join('')).join('');
 // the word each one stands after: [shape, English, Hebrew]. About first, then the Artlist page
+// his word (2026-12-20): "a bit much". These three stay; the others are drawn when the hand is on their paragraph, or on a phone when it reaches the middle of the screen
+const STAY = new Set(['line', 'button', 'skate', 'heli']);
 const DW = [['line', 'chocho', "צ'וצ'ו"], ['city', 'york', 'בניו יורק'], ['button', 'button', 'כפתור'], ['skate', 'skateboarding', 'סקייטבורד'], ['phones', 'studios', 'באולפנים'], ['morph', 'tech', 'הטכנולוגיה'], ['gears', 'tools', 'פנימיים'], ['note', 'fun', 'להנאתי']];
 const DA = [['heli', 'helicopters', 'מסוקים'], ['skate', 'sessions', 'סקייטרים'], ['city', 'nights', 'בעיר']];
 const bare = w => w.toLowerCase().replace(/[.,:;!?]+$/, '');
 let DD = [];
 const ddSee = 'IntersectionObserver' in window ? new IntersectionObserver(es => { for (const x of es) { const d = DD.find(q => q.el === x.target); if (d) { d.on = x.isIntersecting; if (d.on && !d.t0) { d.t0 = performance.now(); d.el.classList.add('in') } } } }, { root: sheet, rootMargin: '0px 0px -6% 0px' }) : null;
 function ddNew(kind) {
-  const s = SHAPES[kind], el = h(`<${s.press ? 'button' : 'span'} class="dd${s.up ? ' up' : ''}" style="width:${(s.w / 40 * 1.5).toFixed(2)}em"${s.press ? ` data-al="Play" aria-label="${al('Play')}"` : ' aria-hidden="true"'}><svg viewBox="0 0 ${s.w} 40" aria-hidden="true"><path pathLength="1"/></svg></${s.press ? 'button' : 'span'}>`);
+  const s = SHAPES[kind], el = h(`<${s.press ? 'button' : 'span'} class="dd${s.up ? ' up' : ''}${STAY.has(kind) ? '' : ' hov'}${s.press ? '' : ' toy'}" style="width:${(s.w / 40 * 1.5).toFixed(2)}em"${s.press ? ` data-al="Play" aria-label="${al('Play')}"` : ' aria-hidden="true"'}><svg viewBox="0 0 ${s.w} 40" aria-hidden="true"><path pathLength="1"/></svg></${s.press ? 'button' : 'span'}>`);
   const d = { el, s, p: $('path', el), on: !ddSee, t0: 0, e: 0, st: {}, box: null }; d.p.setAttribute('d', pathOf(s, .1, 0, 0, d.st)); DD.push(d);
   if (s.press) { el.addEventListener('pointerdown', () => { d.st.down = 1 }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(n, () => { setTimeout(() => { d.st.down = 0 }, 110) }); el.addEventListener('click', toggle) }
-  if (ddSee) ddSee.observe(el); else el.classList.add('in'); return el
+  else el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (s === SHAPES.skate) { if (!d.st.flip) d.st.flip = performance.now() / 1000 } else ddFly(d) });     // the board does a kickflip; the others leave the text and float
+  if (ddSee) ddSee.observe(el); else el.classList.add('in'); if (ddMid && !STAY.has(kind)) ddMid.observe(el); return el
 }
-const ddOff = () => { DD = []; if (ddSee) ddSee.disconnect() };
+const ddMid = 'IntersectionObserver' in window && matchMedia('(hover:none)').matches ? new IntersectionObserver(es => { for (const x of es) x.target.classList.toggle('mid', x.isIntersecting) }, { root: sheet, rootMargin: '-36% 0px -36% 0px' }) : null;
+const ddOff = () => { for (const d of DD) if (d.fly) d.fly.el.remove(); DD = []; if (ddSee) ddSee.disconnect(); if (ddMid) ddMid.disconnect() };
+// a drawing that was clicked lifts out of its word, grows, and drifts around the page on the beat. A touch on it sends it home
+function ddFly(d) {
+  if (d.fly || calm) return; const r = $('svg', d.el).getBoundingClientRect(), s = d.s, rtl = !d.s.up && document.documentElement.dir === 'rtl';
+  const el = h(`<span class="dd-fly" aria-hidden="true"><svg viewBox="0 0 ${s.w} 40"${rtl ? ' style="transform:scaleX(-1)"' : ''}><path/></svg></span>`); document.body.appendChild(el);
+  const a0 = Math.random() * 2 * PI;
+  d.fly = { el, p: $('path', el), x: r.left, y: r.top, w: r.width, h: r.height, k: 1, vx: Math.cos(a0) * 1.6, vy: -1.8 - Math.random(), rot: 0, seed: Math.random() * 99, back: 0 };
+  d.el.classList.add('gone'); el.addEventListener('click', () => { if (d.fly && !d.fly.back) d.fly.back = performance.now() });
+}
+function flyStep(d, t) {
+  const f = d.fly, W = innerWidth, H = innerHeight;
+  if (f.back) {      // home: back into the word, wherever the page has scrolled it
+    const r = $('svg', d.el).getBoundingClientRect(), e = Math.min(1, (t - f.back) / 650), m = e * e * (3 - 2 * e);
+    f.x += (r.left - f.x) * (.12 + .5 * m); f.y += (r.top - f.y) * (.12 + .5 * m); f.k += (1 - f.k) * .2; f.rot *= .8;
+    if (e >= 1) { f.el.remove(); d.fly = null; d.el.classList.remove('gone'); return }
+  } else {
+    const w = t / 1000 + f.seed;
+    f.vx += Math.cos(w * .7) * .045 + Math.sin(w * 1.9) * .02; f.vy += Math.sin(w * .55) * .045 - beatPulse * .08;
+    const sp = Math.hypot(f.vx, f.vy), mx2 = 2.2 + beatPulse * 2; if (sp > mx2) { f.vx *= mx2 / sp; f.vy *= mx2 / sp }
+    f.x += f.vx; f.y += f.vy; f.k += (2.3 - f.k) * .03; f.rot = Math.max(-14, Math.min(14, f.vx * 4));
+    const bw = f.w * f.k, bh = f.h * f.k;
+    if (f.x < 8) { f.x = 8; f.vx = Math.abs(f.vx) } if (f.x > W - bw - 8) { f.x = W - bw - 8; f.vx = -Math.abs(f.vx) }
+    if (f.y < 8) { f.y = 8; f.vy = Math.abs(f.vy) } if (f.y > H - bh - 8) { f.y = H - bh - 8; f.vy = -Math.abs(f.vy) }
+  }
+  f.el.style.width = (f.w * f.k).toFixed(1) + 'px'; f.el.style.height = (f.h * f.k).toFixed(1) + 'px';
+  f.el.style.transform = `translate(${f.x.toFixed(1)}px,${f.y.toFixed(1)}px) rotate(${f.rot.toFixed(1)}deg)`
+}
 // the Artlist page is plain text: the word and its drawing are tied together so they never part at the end of a line
 function ddText(root) {
   const left = DA.slice(), walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), T = []; while (walk.nextNode()) T.push(walk.currentNode);
@@ -522,8 +554,9 @@ function ddText(root) {
 }
 function ddFrame(t) {
   for (const d of DD) {
-    if (!d.on) continue; const hot = d.box && d.box.matches(':hover'); if (hot && !d.hot && d.s === SHAPES.skate) d.st.jump = t / 1000; d.hot = hot; if (d.st.jump && t / 1000 - d.st.jump > .75) d.st.jump = 0;
-    d.e += ((hot ? 1 : 0) - d.e) * .12; d.p.setAttribute('d', pathOf(d.s, t / 1000, beatPulse, d.e, d.st));
+    if (!d.on && !d.fly) continue; const hot = d.box && d.box.matches(':hover'); if (hot && !d.hot && d.s === SHAPES.skate) d.st.jump = t / 1000; d.hot = hot; if (d.st.jump && t / 1000 - d.st.jump > .75) d.st.jump = 0;
+    d.e += ((hot ? 1 : 0) - d.e) * .12; const path = pathOf(d.s, t / 1000, beatPulse, d.e, d.st); d.p.setAttribute('d', path);
+    if (d.fly) { d.fly.p.setAttribute('d', path); flyStep(d, t) }
     if (d.s.press) { const k = audio.paused ? 'Play' : 'Pause'; if (d.el.dataset.al !== k) name(d.el, k); d.el.classList.toggle('on', !audio.paused) }
   }
 }
@@ -899,6 +932,24 @@ addEventListener('load', () => setTimeout(doorSoon, 400));
    Anime: the beat's own deck of clips in BeatLife's linked order; random only at 1/16. */
 const xy = $('#xy'), XY = { on: false, x: .75, y: .5, band: 2, t0: 0, phKey: null, phShown: '', anKey: null, an: null, anF: -1 };
 const RATES = [.25, .5, 1, 2, 4], RLBL = ['1/16', '1/8', '1/4', '1/2', '1'], LEAD = .014;
+/* two hidden spots (his ask, 2026-12-20):
+   the top right corner of the picture: the photos fly by at 1/32 (his own folder in D.egg once he sends it; until then the beat's own photos, in their order)
+   the seam in the middle: a photo, and on the next beat the anime clip that looks most like it (flow.py "tw"), and so on */
+const EGG = D.egg || [];
+const inCorner = () => !calm && XY.x > .88 && XY.y < .16, onSeam = G => !calm && G && G.ph && G.ph.tw && !XY.set && Math.abs(XY.x - .5) < .025;
+function xyEgg(G, pos) {
+  const ph = phOf(G), L = EGG.length ? EGG : ph.ids.slice(0, ph.n || ph.ids.length), k = Math.floor(pos * 8), id = L[((k % L.length) + L.length) % L.length];
+  for (let j = 1; j <= 8; j++) pic(pThumb(L[(k + j) % L.length][0]), 't');
+  const im = pic(pThumb(id[0]), 't'); if (!ok(im)) return; const tag = 'e' + id[0]; if (tag !== XY.phShown) { XY.phShown = tag; drawPrint(TP, im, id[1], id[2]) }
+}
+function xySeam(G, pos, bpm) {
+  const ph = G.ph, q = ph.q, b = Math.floor(pos), qi = clampI(b - (b % 2 ? 1 : 0), q.length), ix = q[qi], tw = ph.tw[ix];
+  if (b % 2 === 0) { xyPhotos(G, qi, 1); if (tw) pic(aSheet(tw[0]), 'a'); return 'ph' }
+  if (!tw) return 'ph'; const sh = pic(aSheet(tw[0]), 'a'); if (!ok(sh)) return 'ph';
+  const n = tw[1]; let f = Math.max(0, Math.floor((pos - b) * 60 / bpm * 10)); if (n > 1) { const per = 2 * (n - 1), k = f % per; f = k < n ? k : per - k } else f = 0;
+  const tag = 'tw' + tw[0] + ':' + f; if (tag !== XY.anF) { XY.anF = tag; XY.anKey = null; drawClip(TA, sh, tw[2], f) }
+  return 'an'
+}
 const xan = $('#xan'), xph = $('#xph'), actx = xan.getContext('2d'), pctx = xph.getContext('2d'), mcv = document.createElement('canvas'), mdisc = $('#miniCv'), mdx = mdisc.getContext('2d');   // mcv: the picture of the small player, drawn off screen
 const TA = { c: xan, x: actx }, TP = { c: xph, x: pctx }, TM = { c: mcv, x: mcv.getContext('2d'), mini: true };
 function xySize() {
@@ -955,6 +1006,7 @@ function phPick(G, pos, rate) {
   if (rate >= 1) { const k = Math.floor((qi - G.q0) / rate) * rate + G.q0; return { key: 'p' + k, ix: q[clampI(k, N)] } }
   const per = Math.round(1 / rate), sub = Math.max(0, Math.min(per - 1, Math.floor((pos - Math.floor(pos)) * per)));
   if (!sub || M < 3) return { key: 'p' + qi + ':0', ix: q[qi] };
+  const S = ph.s && ph.s[q[qi]]; if (S && S.length) return { key: 'p' + qi + ':' + sub, ix: S[(sub - 1) % S.length] };      // the photos nearest to this one (flow.py), so a fast cut is a little burst around one picture
   let ix = (q[qi] + sub * Math.max(1, Math.floor(M / per)) + qi * 3) % M; if (ix === q[qi]) ix = (ix + 1) % M;
   return { key: 'p' + qi + ':' + sub, ix }
 }
@@ -1162,6 +1214,14 @@ function xyFrame(t) {
   const band = Math.min(4, Math.max(0, Math.floor(XY.y * 5))), rate = RATES[band]; XY.band = band;
   const b = cur >= 0 ? B[cur] : null, G = b && b.g, playing = b && !audio.paused;
   const bpm = G ? G.bpm : 100, pos = playing && G ? beatPos(audio.currentTime + LEAD, G.g) : (t - XY.t0) / 1000 * bpm / 60 % 8;
+  if (G && G.ph && (inCorner() || onSeam(G))) {
+    const corner = inCorner(), side = corner ? (xyEgg(G, pos), 'ph') : xySeam(G, pos, bpm);
+    xan.style.opacity = side === 'an' ? 1 : 0; xph.style.opacity = side === 'ph' ? 1 : 0; dialFrame();
+    const X_ = XY.x * innerWidth, Y_ = XY.y * XY.h, hr = $('#hr'), lb = corner ? '1/32' : '♥';
+    $('#hx').style.transform = `translateY(${Y_.toFixed(0)}px)`; $('#hy').style.transform = `translateX(${X_.toFixed(0)}px)`; if (hr.textContent !== lb) hr.textContent = lb; hr.style.transform = `translateX(${Math.max(22, Math.min(X_, innerWidth - 22)).toFixed(0)}px)`;
+    XY.egg = 1; return
+  }
+  if (XY.egg) { XY.egg = 0; XY.phShown = ''; XY.phKey = XY.anKey = null; XY.anF = -1 }      // back from a hidden spot: draw what belongs here again
   const ph = sstep(.44, .56, XY.x), an = 1 - ph, hasAn = !!(G && G.an), hasPh = !!(G && G.ph);
   xan.style.opacity = hasAn && XY.an ? (hasPh ? an : 1).toFixed(3) : 0; xph.style.opacity = hasPh && XY.phShown ? (hasAn ? ph : 1).toFixed(3) : 0;
   if (hasAn && (an > 0 || !hasPh)) xyAnime(G, pos, rate, bpm);

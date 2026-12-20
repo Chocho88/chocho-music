@@ -4,6 +4,7 @@ Run it with BeatLife's own Python (it has OpenCV and Pillow):
 
   ../beatlife/.venv/bin/python tools/beatlife/export.py            # from the site repo root
   ../beatlife/.venv/bin/python tools/beatlife/export.py --prune    # also delete media no beat uses any more
+  ../beatlife/.venv/bin/python tools/beatlife/flow.py              # then: order every beat's photos and clips so neighbours connect
 
 It only READS BeatLife (data/analysis, data/edits, data/anime/sequences, the photo database in read-only mode).
 It writes into <site repo>/clips/ :
