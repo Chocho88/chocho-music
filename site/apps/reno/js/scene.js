@@ -657,7 +657,7 @@ export class Stage {
     // the lettering belongs to the whole-building view: as the camera goes in on an item it fades, so no cut-off letters stay behind the walls
     if (this.word?.visible) {
       const near = this.mode === 'orbit' ? this.camera.position.distanceTo(this.orbitHome.target) / (this._homeDist || (this._homeDist = this._homePos().distanceTo(this.orbitHome.target))) : 1;
-      const to = Math.max(0, Math.min(1, (near - 0.66) / 0.2)), m = this.word.material;
+      const to = this.selectedId ? 0 : Math.max(0, Math.min(1, (near - 0.66) / 0.2)), m = this.word.material;   // and it leaves while an item's sheet is up
       if (Math.abs(to - m.opacity) > 0.004) m.opacity = this.reduceMotion ? to : m.opacity + (to - m.opacity) * 0.2;
     }
     this.emit('frame', this.camera);
