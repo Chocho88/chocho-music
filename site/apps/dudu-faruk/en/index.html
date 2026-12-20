@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Representations of masculinity in Dudu Faruk’s music videos</title>
+<meta name="claude:search" content="An English long-form reading page of a university paper on representations of masculinity in three music videos by the rapper character Dudu Faruk, with the full text, a video at the top and frames from the clips. Minimal white layout, left to right, with a contents list and a reading progress line. Like an essay or article page.">
+<style>@font-face{font-family:"Bricolage Grotesque";src:url("../../fonts/BricolageGrotesque-var.woff2") format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Noto Sans Hebrew";src:url("../../fonts/NotoSansHebrew-var.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}</style>
+<style>:root{--bg:#ffffff;--ink:#1d1c19;--muted:#68645d;--line:#eceae5;--hover:#f5f4f0;--accent:#1c7a50;--frame:#ffffff;--ring:rgba(29,28,25,.12);--glass:rgba(255,255,255,.95);--font:"Bricolage Grotesque","Noto Sans Hebrew",system-ui,-apple-system,"Segoe UI",sans-serif;--ease:cubic-bezier(.2,.8,.2,1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--ink:#f6f5f0;--muted:#807d76;--line:#1d1d1c;--hover:#141413;--accent:#1f8a57;--frame:#f6f4ee;--ring:rgba(255,255,255,.17);--glass:rgba(0,0,0,.94);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000000;--ink:#f6f5f0;--muted:#807d76;--line:#1d1d1c;--hover:#141413;--accent:#1f8a57;--frame:#f6f4ee;--ring:rgba(255,255,255,.17);--glass:rgba(0,0,0,.94);color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0}
+html{overflow-x:clip;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:clip;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+::selection{background:var(--accent);color:var(--bg)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+svg{display:block}
+bdi{unicode-bidi:isolate}
+.nw{white-space:nowrap}
+.gut{padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px))}
+
+/* round icon buttons, as on the site */
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:background .2s,transform .2s var(--ease);-webkit-tap-highlight-color:transparent}
+.round:hover{background:var(--hover)}
+.round:active{transform:scale(.9)}
+[dir="rtl"] .back svg{transform:scaleX(-1)}
+.back{margin-inline-start:-10px}
+
+/* reading progress */
+.progress{position:fixed;top:0;inset-inline:0;height:2px;z-index:40;pointer-events:none}
+.progress i{display:block;height:100%;background:var(--accent);transform:scaleX(var(--p,0));transform-origin:100% 50%}
+[dir="ltr"] .progress i{transform-origin:0 50%}
+
+/* bar */
+.bar{position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top,0px);transition:background .3s,box-shadow .3s}
+.bar-in{max-width:1180px;margin-inline:auto;display:flex;align-items:center;justify-content:space-between;min-height:56px}
+.bar.on{background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--line)}
+.tocbtn{margin-inline-end:-10px}
+
+/* article */
+.wrap{max-width:1180px;margin-inline:auto;padding-bottom:150px}
+.head,.text{max-width:68ch}
+.head{animation:secIn .7s var(--ease) backwards}
+h1{font-size:clamp(31px,7.4vw,56px);line-height:1.14;letter-spacing:-.012em;font-weight:700;margin:14px 0 14px;text-wrap:balance}
+.meta>span{white-space:nowrap}
+.meta{display:flex;flex-wrap:wrap;column-gap:0;row-gap:2px;margin:0 0 6px;color:var(--muted);font-size:15px;line-height:1.45}
+.sep{padding-inline:.45em;color:var(--muted)}
+@keyframes secIn{from{opacity:0;transform:translateY(16px)}}
+
+/* video slot: framed like the site's demos, round black play button */
+.vid{margin:26px 0 6px}
+html.js .vid{display:none}
+html.js .vid.ok{display:block;animation:secIn .6s var(--ease) backwards}
+.vframe{position:relative;box-sizing:content-box;aspect-ratio:16/9;border:4px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring);background:#000;overflow:hidden}
+.vframe video{display:block;width:100%;height:100%;object-fit:cover;background:#000}
+.play{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;display:grid;place-items:center;background:#000;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.28);transition:transform .25s var(--ease),opacity .25s}
+.play svg{margin-left:3px}
+.play:hover{transform:scale(1.06)}
+.play:active{transform:scale(.92)}
+.vid.on .play{opacity:0;pointer-events:none;transform:scale(.6)}
+
+/* the text */
+.text{font-size:clamp(17px,1.5vw,19px);line-height:1.8;font-weight:400;margin-top:34px}
+.text p{margin:0 0 1.15em;text-wrap:pretty}
+.text h2{font-size:clamp(23px,2.8vw,31px);line-height:1.25;letter-spacing:-.01em;font-weight:700;margin:2.1em 0 .6em;text-wrap:balance}
+.text h3{font-size:clamp(19px,2vw,23px);line-height:1.35;font-weight:700;margin:1.8em 0 .5em;text-wrap:balance}
+.text h4{font-size:1em;line-height:1.5;font-weight:700;margin:1.6em 0 .35em}
+.text h2:first-child{margin-top:.6em}
+.text h2,.text h3,.text h4{scroll-margin-top:72px}
+.text strong{font-weight:700}
+.text blockquote{margin:1.5em 0;padding-inline-start:1.1em;border-inline-start:2px solid var(--ink)}
+.text blockquote p{margin-bottom:.8em}
+.text blockquote p:last-child{margin-bottom:0}
+.text ul{margin:0 0 1.2em;padding-inline-start:1.2em}
+.text li{margin-bottom:.45em}
+.text .credits{color:var(--muted);font-size:.9em;line-height:1.6;margin:-.15em 0 1em}
+.text a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;overflow-wrap:anywhere;transition:color .2s,text-decoration-color .2s}
+.text a:hover{color:var(--ink);text-decoration-color:var(--ink)}
+
+/* clip frames: a thin white border, no shadow */
+.frames{display:grid;gap:8px;margin:1.6em 0 2em}
+.frames.two,.frames.four{grid-template-columns:1fr 1fr}
+.frames img{display:block;width:100%;height:auto;border:3px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring);background:var(--hover)}
+@media (min-width:700px){.frames img{border-width:4px}.frames{gap:10px}}
+
+/* bibliography in smaller type */
+.biblio{font-size:.86em;line-height:1.65;margin-top:3em;padding-top:.4em;border-top:1px solid var(--line)}
+.biblio h2{font-size:1.45em}
+.biblio h3.bibh{font-size:1.05em;margin:1.6em 0 .6em}
+.bib{list-style:none;padding:0;margin:0 0 1em}
+.bib li{margin:0 0 .9em;padding-inline-start:1.4em;text-indent:-1.4em}
+.bib li[dir="ltr"]{text-align:left}
+
+/* contents */
+.toc ol{list-style:none;margin:0;padding:0}
+.toc a{display:block;padding:6px 0;color:var(--muted);font-size:15px;line-height:1.35;transition:color .2s}
+.toc a:hover{color:var(--ink)}
+.toc a.on{color:var(--accent)}
+.toc .t3 a{padding-inline-start:14px;font-size:14px}
+@media (max-width:1179px){
+  .toc{position:fixed;inset:calc(56px + env(safe-area-inset-top,0px)) 0 0 0;z-index:29;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:10px max(22px,env(safe-area-inset-right,0px)) 60px max(22px,env(safe-area-inset-left,0px));opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:opacity .25s,transform .35s var(--ease),visibility 0s .35s}
+  .toc.open{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .25s,transform .35s var(--ease)}
+  .toc a{font-size:17px;padding:9px 0}
+  .toc .t3 a{font-size:15px;padding:7px 0 7px;padding-inline-start:16px}
+  body.tocopen{overflow:hidden}
+  .bar.open{background:var(--bg);box-shadow:0 1px 0 var(--line)}
+}
+@media (min-width:1180px){
+  .article .wrap{display:grid;grid-template-columns:minmax(0,68ch) minmax(0,1fr);column-gap:72px;align-items:start}
+  .head{grid-column:1}
+  .text{grid-column:1}
+  .article .toc{grid-column:2;grid-row:1 / span 2;position:sticky;top:80px;max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;max-width:300px;justify-self:end;width:100%;padding-top:20px}
+  .tocbtn{display:none}
+}
+
+/* section index */
+.index h1{font-size:clamp(44px,9vw,84px);line-height:1.05;letter-spacing:-.01em;margin:18px 0 30px}
+.ibar{display:flex;align-items:center;min-height:56px;padding-top:env(safe-area-inset-top,0px)}
+.index .wrap{max-width:860px}
+.papers{list-style:none;margin:0;padding:0}
+.papers li{animation:secIn .7s var(--ease) backwards}
+.papers li:nth-child(2){animation-delay:60ms}.papers li:nth-child(3){animation-delay:120ms}
+.paper{display:block;padding:20px 0 22px;border-top:1px solid var(--line);transition:opacity .35s;-webkit-tap-highlight-color:transparent}
+.papers li:last-child .paper{border-bottom:1px solid var(--line)}
+@media (hover:hover){.papers:has(.paper:hover) .paper:not(:hover){opacity:.32}}
+.pt{display:block;font-size:clamp(21px,2.6vw,30px);line-height:1.25;letter-spacing:-.01em;font-weight:600;text-wrap:balance}
+.pm{display:flex;flex-wrap:wrap;margin-top:7px;color:var(--muted);font-size:14px}
+.pd{display:block;margin-top:8px;color:var(--muted);font-size:16px;line-height:1.55;max-width:60ch;text-wrap:pretty}
+.bib strong{font-weight:inherit}
+</style>
+</head>
+<body class="article">
+<div class="progress" aria-hidden="true"><i></i></div>
+<header class="bar gut"><div class="bar-in">
+  <a class="round back" href="../../" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <button class="round tocbtn" type="button" aria-label="Contents" aria-expanded="false" aria-controls="toc"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+</div></header>
+<div class="wrap gut">
+  <div class="head">
+    <h1>Representations of masculinity in Dudu Faruk’s music videos</h1>
+    <p class="meta"><span>Assignment 13</span><span><span class=sep>·</span>Communication as Culture</span><span><span class=sep>·</span>2020</span></p>
+    <figure class="vid" data-vid>
+  <div class="vframe">
+    <video src="video.mp4" poster="poster.jpg" preload="metadata" playsinline></video>
+    <button class="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
+  </div>
+</figure>
+  </div>
+  <nav class="toc" id="toc" aria-label="Contents"><ol><li class="t2"><a href="#s1">Literature review</a></li><li class="t2"><a href="#s2">Research question and method</a></li><li class="t2"><a href="#s3">Analysis</a></li><li class="t3"><a href="#s4">First video: Eliran Sabag (“Why So Strong”)</a></li><li class="t3"><a href="#s5">Video 2: King David (“Arak Arak Arak”)</a></li><li class="t3"><a href="#s6">Video 3: Stéphane Legar</a></li><li class="t2"><a href="#s7">Discussion</a></li><li class="t3"><a href="#s8">1. The successful man / the rock star / the one who proved himself</a></li><li class="t3"><a href="#s9">2. Hyper-masculinity and the violent man</a></li><li class="t2"><a href="#s10">Bibliography</a></li></ol></nav>
+  <article class="text">
+<h2 id="s1">Literature review</h2>
+<p>In this pre-seminar paper, my aim is to examine and investigate representations of masculinity in popular culture as they are expressed in the music videos of Dudu Faruk. To that end, in this part of the paper I will present articles dealing with gender and with male stereotypes, and try to decode which images are created out of those stereotypes. I will then present an article describing the music style “TRAP” and how it holds great potential for liberation. Later in the paper I will analyze three music videos by Dudu Faruk and compare the findings with the different approaches from the literature review.</p>
+<p>Dudu Faruk is a fictional character played by Uri Kumai, a well-off young Tel Avivian with a sharp critical sense. Faruk is the extreme embodiment of the image of the Israeli <em>ars</em> (Israeli slang for the crude, flashy, macho street guy). He is extreme because he expresses himself in a direct, crude, violent and objectifying way toward women, but also toward men, as we will see later. Dudu Faruk is a rapper. He is not the first rapper in Israel, nor the first musician to pose as a character in order to sustain his music, but he is undoubtedly the first to bring a most ugly expression of Israeliness to center stage.</p>
+<p>The musical style identified with Faruk is TRAP MUSIC, a subgenre of American hip hop that developed in the southern United States, mainly in the strip club scene of Atlanta, Georgia, in the late 1990s. At first this music was called Dirty South music. The style broke into the mainstream mainly in the last decade, and it is especially present in the sound that has characterized Western pop music in recent years.</p>
+<p>As J. Kaluža describes in his article, the lifestyle of strip clubs and shady drug deals was a refuge from the everyday hardships of African American citizens, who found a way to get rich easily through pimping and drug dealing. Trap music accompanied this lifestyle: the lyrics described dangerous situations of deals in dark alleys, and the songs contained samples of gunshots and monotonous synthesized melodies that created a tense atmosphere throughout, an atmosphere of danger, like the one felt by someone waiting at the end of the alley for his friend to come back with the money from a drug deal. “The recording studios, where the sound of trap music was first created, were usually a by-product of the surplus money from illegal activities, while local nightclubs, strip clubs and street corners were usually the places where trap music was consumed.” (J. Kaluža p.26)</p>
+<p>The trap is also an image of the entrapment in which the lower class finds itself when it must choose between surrendering to endless poverty and obeying the law, or taking the law into its own hands and getting rich from crime, as Roberts (2017) details in his article:</p>
+<blockquote><p>“Trap music presents a multiple reality: a reality of living in a trap on the one hand, and a reality of extreme success (“Nothing to Something”) on the other.</p><p>The style expresses and presents a story of moving from one end of a social reality to the other. It is the reality of a street “thug” life on the one hand, and a certain kind of “American dream” reality on the other. What we find here is not a realistic depiction of the lives of the rich; what is expressed is the fantasy of the rich life from the point of view of the poor.”</p></blockquote>
+<p>The beats (rhythms) consisted of repetitive loops of electronic cymbals and drums. The most prominent feature of the trap sound is the 808, a drum machine by the Japanese company ROLAND, which originally developed a drum machine that guitar players could use to practice playing along with rhythms. The sounds in the machine were not recorded from live drums but created through synthesis (combining sound waves to create sounds), and this machine-like quality is a dominant feature of trap to this day. East Coast and West Coast hip hop mostly used samples from old songs or recorded live instruments; trap created another, new dimension that serves the postmodern musical reality perfectly. It is easy to program a standard trap beat, and you don’t need to know how to sing professionally because there is AUTOTUNE, which corrects off-key singing. So the whole idea of delivering a message inside music becomes very effective in this genre, because of how easy it is to reproduce its templates and plant new messages inside them.</p>
+<p>Today trap is everywhere in music. After many years in which it was considered hip hop’s stepchild, artists such as Kendrick Lamar, Drake and even Eminem adopted elements from it, or even grew into it and were influenced by it. And indeed, today trap sits at the top of American pop playlists (Cardi B, 21 Savage, Lil Nas X, Post Malone) and has developed a very wide range of subgenres influenced by it, but its fundamental elements remain the machine-like quality, the rawness (RAW), and also the multiplicity of voices speaking in it. Rappers allowed themselves to “mumble” the words and to sing with a deliberate lack of charisma that is identified with the style (MUMBLE RAP).</p>
+<p>If until now the masculine images in hip hop were relatively similar and represented the strong, macho man, trap opened its door to a new and more inclusive masculinity, as it also became linked to the more sensitive EMO music (Lil Peep),</p>
+<p>or in the music videos for the songs of Lil Dicky, the white rapper and comedian. The dam of images that rap can represent burst thanks to the ease with which the genre broke into the mainstream, and the ease with which elements of it can be “reproduced”.</p>
+<p>Amit Kama (2014) explains the general perception that those who hold power in society are men, as a product of the social construction of reality, through the concept of “hegemony”: rule by those in power that is based on core values about which there is broad consensus and which are considered part of the natural order of society. He also describes the role of the media in the process of creating social consent, as the media produce that consent through the way social groups are presented in media content itself.</p>
+<p>In her article “Who’s a Man?” (2017), Dafna Hirsch examined theories of masculinity from a critical perspective, and found that the ideal of the “hegemonic man” does not unequivocally explain the gap between male status and social status. She presents a challenging model according to which “protest masculinity” is a marginal masculinity that gathers themes from hegemonic masculinity and transforms them in order to re-present contexts of poverty and backwardness. She also reviews the organizing principles underlying the modern Western repertoire of masculinity: physical strength, heterosexual sexuality, courage, the ability to use violence, control and self-control, endurance, autonomy, activeness, rationality and productivity. She argues that the gaps between each of these principles can be interpreted differently and are culture-dependent. For example, “in Israel the dimensions of masculinity identified with the army, and with combat in particular, enjoy high prestige compared with other dimensions”.</p>
+<p>Earlier claims can be found in the article by Vestergaard and Schrøder (1985), which studied gender representations in advertising and found that advertisements aimed at men use a multitude of female figures, with the women represented as submissive and weak. They concluded that the multitude of submissive women can be interpreted as a male longing for forgotten times, when men’s sovereignty went unchallenged and a “real man” could take whatever he felt like from the world. That real man was often described as a sexual, wild animal, able to withstand any kind of danger.</p>
+<p>In his article “Encoding, Decoding” (1993), Hall explains the process of producing meanings from media texts and the way they are consumed. He explains that every message and sign in a text has gone through some kind of construction, and so every message is connected at some level to the value it signifies, sometimes at a level that feels almost natural, because of a naturalization of the messages that hides the methods by which the message was constructed.</p>
+<p>As befits Israel, which tends to adopt trends late from its big sister the US, Israel was missing just one guy to take up the gauntlet and shout the trap shout. And so up stood Uri Kumai, and shouted the shout of the Israeli oppressed. But from which side is he shouting? From the hegemonic side that grew up in North Tel Aviv and was afraid to go near the south of the city so as not to fall victim to one of the Dudu Faruks it might find there? Or is he shouting from the Faruk side, the deprived one, that just wants to live like a king’s son without answering to anyone, drink arak (an anise liquor) and laugh in the hegemony’s face?</p>
+<h2 id="s2">Research question and method</h2>
+<p>Viral phenomena in popular culture are an inexhaustible pool for academic research on how various stereotypes are represented and reproduced. Examining the representation of stereotypes in popular culture content can explain the way certain messages are encoded in that content. In this study I will address the question <strong>“What are the representations of masculinity in the music videos for Dudu Faruk’s songs?”</strong> with the aim of identifying a renewed and more extreme stereotype of masculinity.</p>
+<p>The research method will be qualitative content analysis using the tools of Fiske (Fiske, 1987), which he presents in his article “<strong>Some television, some topics and some terminology</strong>”. Fiske proposes four levels of codes that are set and governed by rules and conventions shared by the members of a society and culture, and through which meaning can be conveyed according to the sender’s intention:</p>
+<ul><li><strong>Social codes</strong>: these create and convey social meanings. In this context I will examine the meanings of the social codes around masculinity.</li><li><strong>Technical codes</strong>: these relate to the language of television. In this context I will examine the meanings of the technical codes around masculinity.</li><li><strong>Conventions of representation</strong>: the way a certain meaning is conveyed.</li><li><strong>Ideological codes</strong>: these focus on the values and traits conveyed in the text around various topics. In this study the focus will be on the representation of masculinity, with the aim of identifying codes that convey society’s rules and conventions about the traditional role of the man and his traits.</li></ul>
+<p>For the study I will analyze three of Faruk’s music videos, which contain a variety of different masculine representations.</p>
+<p>In the first video I will examine the song “Eliran Sabag” (“Why So Strong”), in which the speaker is actually Uri Kumai, the actor who plays the character of Dudu Faruk. “Eliran Sabag” is an allegory of the character of Dudu Faruk for Kumai.</p>
+<p>The second video I will analyze is for the song “King David” (“Arak Arak Arak”), a song that is a kind of calling card for Faruk’s character.</p>
+<p>And the third video I will analyze is for the song “Stéphane Legar”, in which, for the first time, Faruk praises another man, Stéphane Legar.</p>
+<h2 id="s3">Analysis</h2>
+<h3 id="s4">First video: Eliran Sabag (“Why So Strong”)</h3>
+<p><strong>Social codes: </strong>At the start of the video, the shaven-headed Dudu looks dangerous despite his slight build. On the phone, in English with a shaky accent, he describes his friend Eliran Sabag and warns that he is “very violent”. The particular lighting and the color of the wall make the space feel like an interrogation room or a holding cell.</p>
+<figure class="frames one"><img src="../img/spaceplanet.jpg" alt="Dudu Faruk talking on the phone against a dark wall" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p>Dudu then goes on to describe Sabag’s character, as if continuing the phone call that opened the video: “He wakes up in the morning, doesn’t remember what happened yesterday / the whole house is full of pills, not basketballs, not Acamol” (<span lang="he" dir="rtl">הוא קם בבוקר לא זוכר מה היה אתמול / כל הבית כדורים לא של כדורסל לא של אקמול</span>) [in Hebrew one word means both “balls” and “pills”; Acamol is a common painkiller]. Here there is a hint of a hedonistic, boundless rock star life that includes drug use and apathy toward the world. The image of the male rock star who spends every day with a different girl and sleeps late, doesn’t deal with emotions and “disappears” whoever “rubs him the wrong way”, reinforces the forceful stereotype that Faruk created for himself. Between mafioso and rock star, between Israeli ars and someone who knows the glamorous life up close.</p>
+<p>The way Sabag is presented as a big man next to the slight Dudu, the menacing black clothing and the primitive / silly actions (frying a fish on a car hood) make us look at him with fear, and at Dudu as a trustworthy, clever guy who understands what is wrong with Eliran’s behavior.</p>
+<figure class="frames one"><img src="../img/fish_car.jpg" alt="A fish frying on a car hood" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p><strong>Technical codes:</strong> Faruk is shot from a low angle that enlarges his figure, while the lighting casts shadows behind him that are bigger than he is, which helps build his character as more exalted. He also has facial expressions and sings the song, in contrast to Sabag himself, who also looks big and menacing but whose face is blurred, like someone who committed a crime and now appears on the news. Later we also see a large shadow next to Dudu that looks like the figure of Eliran Sabag digging a grave.</p>
+<figure class="frames two"><img src="../img/lowangle_cap.jpg" alt="Faruk shot from a low angle" width="1200" height="675" loading="lazy" decoding="async"><img src="../img/faruk_sabag.jpg" alt="Faruk next to Eliran Sabag, whose face is blurred" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p>When Faruk sings “I crush pills just so this madman will calm down” (<span lang="he" dir="rtl">אני מפרק כדורים רק בשביל שיירגע המשוגע הזה</span>), the edit cuts to a shot of Dudu looking in the mirror. This is perhaps a reminder that Kumai would like to make the violent character that Faruk represents disappear from within himself.</p>
+<figure class="frames one"><img src="../img/mirror1.jpg" alt="Dudu looking in the mirror" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p><strong>Conventions of representation:</strong> At the end of the video, Faruk is seen covering Eliran Sabag with sand inside the grave that Sabag dug throughout the video. Even though “Eliran Sabag” is supposedly dead, he is still present in Dudu’s character in the form of a tattoo that appears on Dudu’s hand after the burial. This creates the impression that although Kumai himself is a good boy who distinguishes between Sabag’s actions and proper behavior, there is inside him a little of the masculine forcefulness that Eliran Sabag represents, and so, symbolically</p>
+<figure class="frames one"><img src="../img/tattoo_wrist.jpg" alt="The tattoo on Dudu’s hand" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p><strong>Ideological codes:</strong> Masculinity takes on different expressions over the course of the video, mostly on the scale between the image of the rock star and the image of a criminal with a past of deprivation. Eliran Sabag expresses machismo in his body language, and also a primitiveness that shows he does not fit the local culture. He fries a fish on the car hood, and an omelet on a manhole cover. Dudu Faruk is presented here as more enlightened, as someone who understands the consequences of Eliran Sabag’s actions and understands that responsibility must be taken. So at the end of the video he buries him in the grave that Sabag himself dug to hide the body of the woman who rubbed him the wrong way, and in this way Dudu Faruk actually represents the hegemonic, the enlightened ruler who leaves no room for Eliran Sabag’s violence.</p>
+<h3 id="s5">Video 2: King David (“Arak Arak Arak”)</h3>
+<p><strong>Social codes:</strong> At the start of the video Dudu comes out of a run-down housing project building. He is wearing a black Nike tracksuit, a white cap and soccer cleats, with a bottle of arak in his hand. He kicks at the road and violently chases away the pigeons. The tracksuit and the forward-leaning walk point to a dominant and violent masculinity.</p>
+<p>The characterization of Dudu’s stereotype also includes an adoration of arak, which, as is well known, is a working-class drink that represents the weaker strata of society because of its low price compared with other alcoholic drinks; it also creates an association with Mizrahi identity (Jews of Middle Eastern and North African origin). The lyrics endlessly describe Dudu’s greatness compared with another person he is set against (“I dress in Armani and you in Zara / I’m like King David and you’re Mubarak / Dudu pays with checks, you with coupons”) (<span lang="he" dir="rtl">אני מתלבש ארמני ואתה בזארה / אני כמו דוד המלך ואתה מובארק / דודו משלם בצ'קים אתה בקופונים</span>). This comparison presents Dudu as a man of status, who wears designer brands and looks good in every situation (“When I ask for milk I look amazing”) (<span lang="he" dir="rtl">כשאני מבקש חלב אני נראה מדהים</span>). He wipes his face, which got dirty from a cash sandwich, with a 200 shekel bill, and wears chains and police tape as a paraphrase of the local ars’s idea of refinement, but exaggerated.</p>
+<figure class="frames one"><img src="../img/cash_sandwich1.jpg" alt="Dudu with a cash sandwich" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p>Throughout the song Dudu explains how he managed to seduce the neighbor’s daughter, who could not resist him, and how today he pays money so that she will be hot enough for him, like someone who owns a lot of assets and makes sure to maintain them.</p>
+<p><strong>Technical codes:</strong> Dudu is shot against a background of housing project buildings or of a market, sitting on one of the closed stalls. These images of space create a connotation of poverty and daily hardship. On the other hand, Dudu has an iPhone X, which creates a contradiction and adds to the humor in decoding the video. Dudu is shot from a low angle in most of the shots, which creates an effect that magnifies him relative to the space and makes him look like the “king of the neighborhood”, at the very least.</p>
+<figure class="frames two"><img src="../img/phone_shikun1.jpg" alt="Dudu with an iPhone against housing project buildings" width="1200" height="675" loading="lazy" decoding="async"><img src="../img/market_arak2.jpg" alt="Dudu shot from a low angle in the market" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p><strong>Conventions of representation:</strong> In the song Dudu describes how he went to ask the neighbor for milk and she fell in love with him, and today she is like property to him. At the same time he addresses an “Ashkenazi (an Israeli Jew of European descent) who says salaam aleikum” and explains to him how many times inferior to him he is, and how he will never be able to reach his level.</p>
+<p><strong>Ideological codes:</strong> Masculinity is expressed in the video through conquering women and through high status. Throughout the chorus Faruk likens himself to messages that broadcast masculinity and power (tsunami / Golani, an Israeli army infantry brigade), as well as messages that broadcast high status (pays with checks / I look amazing / wears Armani), and also messages that point to low status, such as the arak, the exaggerated chains that seem to “handcuff” Dudu but are really the chain he wears as a status symbol, and the neighborhood on camera.</p>
+<figure class="frames one"><img src="../img/chains_tsunami.jpg" alt="Dudu with chains" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<h3 id="s6">Video 3: Stéphane Legar</h3>
+<p>It is important to note that this song was released under the title “Dudu Faruk 2”, a name that hints at a new Dudu, an improved version. Perhaps this Dudu will be gentler, and perhaps he is actually a clone of Dudu Faruk 1.</p>
+<p><strong>Social codes:</strong> At the start of the video, Dudu, with his bleached hair, places a black kippah on his head, which hints at a slight softening of his character. In the next shot the blond Dudu is seen taking a drag from an extra-long smoking pipe, dressed in a sheikh’s galabiya, against a background of desert elements. From there to a third shot in which Dudu looks like a pop star from the 1990s, with the Azrieli towers behind him, a road sign with a tripled finger and a finjan (a traditional coffee pot), elements that represent “Tel Aviv-ness”. From here the new Dudu is shown presenting the subject of the song in a variety of costumes and associations from the world of nonsense, and also with phallic images (such as a banana, a bottle opener and sausages) that connect to the subject of the song: what Stéphane Legar is hiding. Until now Dudu mainly objectified women, and never expressed satisfaction with those women. The address to Stéphane here is special in that, for the first time, Dudu sounds generous about another man’s masculinity, and to a certain extent Dudu is even threatened by him.</p>
+<figure class="frames two"><img src="../img/desert.jpg" alt="Dudu against a desert background" width="1200" height="588" loading="lazy" decoding="async"><img src="../img/pop90.jpg" alt="Dudu with the Azrieli towers, a road sign and a finjan behind him" width="1200" height="588" loading="lazy" decoding="async"></figure>
+<p>The music production for the song was handled by none other than Yarden (Jordi) Peleg, one of the most prominent pop producers in Israel in recent years, known mainly for his work with the duo Static &amp; Ben El Tavori. The connection between a producer from the top of Israeli pop, who, because of his great influence on the music world in Israel, is expected to produce quality content that is also suitable for children, and the problematic image that Dudu Faruk presents, creates great social interest. Up to this point Faruk had worked with smaller producers in the industry, most of them young people who “have nothing to lose” by representing blunt content. Jordi, on the other hand, has a lot to lose, and the very collaboration of an artist of his scale with a subversive project like Dudu Faruk is interesting in itself.</p>
+<p><strong>Technical codes:</strong></p>
+<p>The video is edited in a way that creates a variety of contexts for the character of Dudu Faruk 2. Dudu is shot against a green screen, which makes it possible to place the character on virtual backgrounds / spaces woven with images and visual effects. The innovation expressed in the video’s editing and visual style contributes to the representation of the new character of Dudu Faruk 2, who is perhaps a bit more sophisticated, less violent, and identified with elements of pop culture more than with the culture of Mizrahi music / depression / TRAP / YouTube videos.</p>
+<p>Until this video came out, the videos that characterized Dudu Faruk used simpler and cheaper editing and filming techniques, with Dudu filmed in a backward urban space and behaving in strange ways, a space that connected to his folksy character and contributed to characterizing him as an “ars from the neighborhoods”. Here Dudu Faruk is cut off from the neighborhood, from extras and from improvised scenes; everything looks and sounds like an international standard. The product is finished at a much higher level, it is evident that different professional work went into it, and so the intention was to change the light in which Dudu Faruk 2 is presented, compared with the negative image the first one created.</p>
+<p><strong>Conventions of representation</strong>: As mentioned, Dudu is presented on changing backgrounds with visual motifs. The images mostly create phallic associations, such as a road sign, an electricity pole, the Azrieli towers, trees, sausages, fruit, and on and on. The kippah that appears from the very first moment of the video is also a motif meant to sharpen the central theme of the song.</p>
+<figure class="frames one"><img src="../img/opener.jpg" alt="Dudu next to a bottle opener" width="1200" height="588" loading="lazy" decoding="async"></figure>
+<p>Other representations in the video stand for nature, jungle and exotic elements with which Faruk’s image is associated for the first time, such as pyramids, a leopard-print texture, mongooses and other allusions to animals, and Asian temple buildings. He is also dressed in a judo uniform, and as a Frenchman in Paris. This imagery places Dudu in all kinds of situations and places around the world in which Dudu supposedly “rules”. This is actually part of Dudu Faruk’s process of conquest, from someone who started out with short videos on Instagram to someone who works with the biggest pop producers in the country, and the video expresses this process by showing Dudu in a variety of situations all over the world, singing his song.</p>
+<figure class="frames four"><img src="../img/leopard.jpg" alt="Dudu on a leopard-print texture" width="1200" height="588" loading="lazy" decoding="async"><img src="../img/meerkat_green.jpg" alt="Dudu next to a mongoose" width="1200" height="588" loading="lazy" decoding="async"><img src="../img/judo.jpg" alt="Dudu in a judo uniform" width="1200" height="588" loading="lazy" decoding="async"><img src="../img/paris.jpg" alt="Dudu as a Frenchman in Paris" width="1200" height="588" loading="lazy" decoding="async"></figure>
+<p><strong>Ideological codes:</strong> Masculinity is expressed in the video in the way Dudu Faruk addresses Stéphane. He is indeed threatened by him (“Next to him, I’ve got a Tic Tac”) (<span lang="he" dir="rtl">אני לידו יש לי תיקתק</span>), but curious to see the weapon his rival is hiding from him. The glorification of Stéphane Legar in the song does not contradict the greatness and masculinity of Dudu, who presents the situation as one in which he is considered normal, one of the people, while Stéphane is considered rare in his uniqueness and so is not counted among the other masculine representations. An arrangement is created in which Dudu Faruk represents masculinity and folksiness, and Stéphane is the god who created man and woman.</p>
+<p>In this way Faruk actually serves us a song of praise to Stéphane Legar, and in doing so he is also more connected to his folk side, which sings songs of praise to a particular figure; he also objectifies, for the first time, a real man in a pop song, and creates a new image, flexible, eclectic and more self-aware.</p>
+<h2 id="s7">Discussion</h2>
+<p>From the analysis of the videos presented in the previous chapter, it can be said that the representation of masculinity in Dudu Faruk’s content is made up of two findings:</p>
+<h3 id="s8">1. The successful man / the rock star / the one who proved himself</h3>
+<p>The man who did the impossible, who managed to reach greatness despite the difficulties of his starting point, and managed to reach the central discourse of the culture because of what he does. This model can be compared to the stereotype of rock stars that stuck to the rock bands of the <span class="nw">60s-70s</span>. Megalomania mixed with phenomenal artistic talent, mental instability and a hedonistic lifestyle that includes drug use, relationships with the opposite sex that break the norm, and dirty affairs in the tabloids. The rock star image went through a transformation in recent years, as hip hop took the place of rock music at the top of the charts. The evolution of the rock star was shaped in parallel to the image of the musicians who led the music industry. It was LED ZEPPELIN in the 70s who grew their hair, played guitar and wore torn jeans, and in doing so expressed their subversiveness toward the establishment. After them, black rappers reached rock star status, characterized by baseball caps, extra-wide clothes and tattoos representing street gangs, and in this way they expressed their subversiveness from within the status of rock star. Dudu Faruk actually uses this model and places inside it the ars from the housing project, with a Nike cap that leaves no room for expressing sensitivity, and with a tracksuit and tank top that represent his subversive attitude toward the hegemonic class in Israel. Dudu is the Israeli criminal who made it big, but stayed connected to his art, to the authenticity of the neighborhood, to the macho values of respect, money and power that the rappers had also adopted at an earlier stage of the model.</p>
+<p>This finding matches the article by Kaluža (2018), according to which hip hop culture has always expressed success “from nothing to something” by presenting rap stars as strong stars who carry personal weapons and are in nightclubs surrounded by dozens of undressed girls. The refinement of the more modern TRAP culture also allows less threatening / serious representations to be the speakers in rap. In this way Uri Kumai (the original author) could build an extreme and very violent character, which has a parodic dimension from the outset and does not “reflect reality” in a completely realistic way, and so, provocatively, he managed to get enormous amounts of media attention that matched the audience’s expectation. And so the very preoccupation with Dudu Faruk as a figure from popular culture actually serves the rock star image that Kumai tried to create for Dudu Faruk.</p>
+<h3 id="s9">2. Hyper-masculinity and the violent man</h3>
+<p>Western culture, and American culture in particular, is founded on a forceful, violent and conquering masculinity. Ever since classic American images such as the cowboy fighting the Indians, through multi-millionaires who publicly objectify women and reach the presidency of the White House, and also the image of the 1990s rapper as someone who rules the neighborhood, expresses patriotism toward the gang he belongs to, and describes violently what he would do to anyone who messed with his street gang. Forceful masculinity is the essence of the American male model. From there, of course, the American models seeped all over the world and took on local character designs accordingly. This process is called “glocalization”, that is, taking messages from a certain culture and embedding them in another cultural society by placing characteristics unique to the new culture within the original cultural model. American rappers were portrayed as criminals from the neighborhoods, with their own characteristics in everything related to dress, speech, vehicles and the music they make. What Dudu Faruk’s creators did is actually a glocalization of the image of the tough rapper, in the figure of the Israeli “criminal ars”. Israeli culture has known this representation since its beginnings, and images of that criminal ars can be seen in a variety of Israeli texts throughout Israeli history, but it was always softened in a politically correct, amusing or covert way. The character Dudu Faruk brings is flamboyant, violent, chauvinistic and shocking by almost every measure, and so when he reached the media and blew up, there were those who understood the humor in the work, and there were those who feared that real criminals from the neighborhood had entered the world of popular music and that this must not be given a place. This finding expresses well the argument of Hirsch (2017) about protest masculinity as a masculinity that exaggerates characteristics of hegemonic masculinity and expresses them through means of poverty and backwardness. All the traits that represent the hegemonic man reach the extreme when they are expressed by protest masculinity, through expressions of power and violence, sexuality and control, assertiveness, sex appeal, and getting rich.</p>
+<p>In conclusion, the two findings point to a new image of masculinity that Faruk presents, which combines the success of the “American dream” with the image of the local criminal, creating a hybrid creature that is hard to ignore. Thanks to the character’s extremeness, it manages to break into the mainstream and bring a difficult discourse to the surface in Israeli society. In a certain way Faruk holds up a mirror to Israeli society, a mirror that is very hard for the Israeli hegemony to accept, because it knows all the representations Faruk uses and usually tends to stamp out such figures so that they don’t reach the media consensus. The two findings also reinforce the argument of Kama (2014), who speaks of social construction through the media, while manufacturing social consent.</p>
+<p>The two images presented here reinforce core values of masculinity and even exaggerate them to a level that normative opinion would not accept. The very provocation that Faruk’s character creates in the media leads to a situation in which the audience understands that the character does not behave in a way that matches reality, that its every expression is outside the norm, and that it should be excluded from society.</p>
+<section class="biblio"><h2 id="s10">Bibliography</h2>
+<ul class="bib"><li>Hall, S. (1993). “<span lang="he" dir="rtl">הצפנה, פיענוח</span>” [Encoding, decoding].<br>In: S. During (Ed.), <em>The Cultural Studies Reader</em> (pp. 90-103)</li><li>Vestergaard, T. &amp; Schrøder, K. (1985). “<span lang="he" dir="rtl">אסטרטגיות של פנייה: מין ומעמד</span>” [Strategies of address: sex and class].<br>In: <em>The language of Advertising</em> (chap. 4, pp. 71-110) Oxford: Basil Blackwell</li><li>Kama, A. &amp; Talmon, M. (2014).<br>In: <em><span lang="he" dir="rtl">תקשורת כתרבות</span></em> [Communication as Culture]. Raanana: The Open University of Israel Press.</li><li>Hirsch, Dafna (2017). “<span lang="he" dir="rtl">מי גבר? : תיאוריות של גבריות במבט ביקורתי</span>” [Who’s a man? Theories of masculinity from a critical perspective].<br>In: <em><span lang="he" dir="rtl">תאוריה וביקורת: במה ישראלית</span></em> [Theory and Criticism: An Israeli Forum] (Issue 48, pp. <span class="nw">11-34</span>)</li><li>J. Kaluža (2018) “Reality of Trap: Trap Music and its Emancipatory Potential”<br>In: (Vol.5 (1) pp. 23-41) <em>IAFOR Journal of Media, Communication &amp; Film</em></li></ul></section>
+  </article>
+</div>
+<script>(function(){
+var d=document,root=d.documentElement;root.classList.add('js');
+var bar=d.querySelector('.bar'),prog=d.querySelector('.progress'),toc=d.getElementById('toc'),btn=d.querySelector('.tocbtn');
+var tick=false;
+function onScroll(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;
+  var max=root.scrollHeight-innerHeight,p=max>0?Math.min(1,Math.max(0,scrollY/max)):0;
+  prog.style.setProperty('--p',p.toFixed(4));
+  bar.classList.toggle('on',scrollY>8);});}
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);onScroll();
+
+function setToc(open){toc.classList.toggle('open',open);bar.classList.toggle('open',open);d.body.classList.toggle('tocopen',open);btn.setAttribute('aria-expanded',open?'true':'false');}
+btn.addEventListener('click',function(){setToc(!toc.classList.contains('open'));});
+toc.addEventListener('click',function(e){if(e.target.closest('a'))setToc(false);});
+d.addEventListener('keydown',function(e){if(e.key==='Escape')setToc(false);});
+
+/* the heading being read is marked in the contents */
+var links={};toc.querySelectorAll('a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+var heads=[].slice.call(d.querySelectorAll('.text h2[id],.text h3[id]')).filter(function(h){return links[h.id];});
+var cur=null;
+function mark(){var y=110,best=null;for(var i=0;i<heads.length;i++){if(heads[i].getBoundingClientRect().top<y)best=heads[i];else break;}
+  var a=best?links[best.id]:null;if(a!==cur){if(cur)cur.classList.remove('on');if(a)a.classList.add('on');cur=a;}}
+addEventListener('scroll',function(){requestAnimationFrame(mark);},{passive:true});mark();
+
+/* video slot: shows itself once the file answers, and stays out of the way when there is no file */
+d.querySelectorAll('[data-vid]').forEach(function(fig){
+  var v=fig.querySelector('video'),play=fig.querySelector('.play');
+  function ok(){fig.classList.add('ok');}
+  function gone(){fig.remove();}
+  v.addEventListener('loadedmetadata',ok);v.addEventListener('error',gone);
+  if(v.readyState>=1)ok();if(v.error)gone();
+  function start(){fig.classList.add('on');v.controls=true;var p=v.play();if(p&&p.catch)p.catch(function(){});}
+  play.addEventListener('click',start);
+  v.addEventListener('click',function(){if(!fig.classList.contains('on'))start();});
+});
+})();
+</script>
+<script>if(self!==top){const b=document.querySelector(".back");if(b)b.style.visibility="hidden"}</script>
+</body>
+</html>
