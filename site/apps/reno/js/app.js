@@ -43,7 +43,7 @@ const NOSAVE = FRESH || /[?&]nosave\b/.test(location.search) || !!SHARED;   // a
 const state = {
   tab: 'tour', sel: {}, concept: 'retro', budget: 62000, stores: null, status: {}, labor: {},
   feed: [], selected: null, zone: 'all', sheetFilter: 'all', touring: false, tour: { i: 0, paused: false },
-  accepted: {}, locked: {}, asked: {}, approved: {}, openStores: new Set(), q: '', saved: {}, notes: {}, edits: {}, orders: {}, heard: {}, offer: null, spot: null, replying: false,
+  accepted: {}, locked: {}, asked: {}, approved: {}, openStores: new Set(), q: '', saved: {}, notes: {}, edits: {}, orders: {}, heard: {}, offer: null, spot: null, replying: false, replied: null,
 };
 let catalog = [], bySlot = {}, byPid = {}, stage, thumbs, rules = [], renders = null;
 const history = [], future = [];   // what the design was before each change (newest last), and what an undo took back; both live for the session
@@ -154,12 +154,12 @@ function putBack(h) {
 function undo() {
   const h = history.pop(); if (!h) return;
   future.push({ ...snapshot(h.label), feed: h.feed }); if (h.feed) h.feed.undone = true;
-  putBack(h); toast(`בוטל: ${h.label}`, { redo: true });
+  putBack(h); $('#toasts').replaceChildren(); toast(`בוטל: ${h.label}`, { redo: true });
 }
 function redo() {
   const f = future.pop(); if (!f) return;
   history.push({ ...snapshot(f.label), feed: f.feed }); if (f.feed) f.feed.undone = false;
-  putBack(f); toast(`הוחזר: ${f.label}`, { undo: true });
+  putBack(f); $('#toasts').replaceChildren(); toast(`הוחזר: ${f.label}`, { undo: true });
 }
 function renderUndo() {
   const b = $('#undoBtn'), h = history[history.length - 1];
@@ -177,11 +177,13 @@ function choose(id, pid, { log = true, animate = true } = {}) {
   const def = byId[id], p = byPid[pid], prev = prodOf(id); if (!def || !p || prev?.id === pid) return;
   const before = cost(def, prev), was = state.status[id] || 0, waited = !!prev && state.asked[id] === prev.id && state.approved[id] !== prev.id;
   if (log) snap(`${def.label}: ${title(p)}`, null);
-  state.sel[id] = pid; show(def, p, { animate }); state.spot = null;
+  const open0 = rules.filter(r => r.level !== 'ok' && r.involves.includes(id));
+  state.sel[id] = pid; show(def, p, { animate }); state.spot = null; state.replied = null;
+  const now = log && open0.length ? judge() : [], solved = open0.filter(r => now.find(x => x.id === r.id)?.level === 'ok').length;
   const delta = cost(def, p) - before;
   if (log) {
     history[history.length - 1].feed = pushFeed({ kind: 'swap', id, from: prev?.id, to: pid, delta });
-    toast(`${def.label}: ${title(p)}${delta ? ' · ' + signed(delta) : ''}${was ? `. הפריט הקודם סומן ״${STATUS[was]}״, והסטטוס אופס` : waited ? '. הפריט הקודם חיכה לאישור' : ''}${state.locked[id] ? '. הנעילה נשארת על הפריט' : ''}`, { undo: true, ms: was || waited ? 9000 : 0 });
+    toast(`${def.label}: ${title(p)}${delta ? ' · ' + signed(delta) : ''}${solved ? (solved === 1 ? '. ההערה נפתרה' : '. ההערות נפתרו') : ''}${was ? `. הפריט הקודם סומן ״${STATUS[was]}״, והסטטוס אופס` : waited ? '. הפריט הקודם חיכה לאישור' : ''}${state.locked[id] ? '. הנעילה נשארת על הפריט' : ''}`, { undo: true, ms: was || waited ? 9000 : 0 });
   }
   if (was) state.status[id] = 0;
   refresh(); save();
@@ -288,7 +290,8 @@ function redraw(root, draw) {
 
 let refreshT = 0;
 // the measured gaps of the rules that have a note on an item, for the room to draw beside it
-const ruleLines = (id, list) => (id ? list.filter(r => r.level !== 'ok' && r.line && r.involves.includes(id)).map(r => ({ ...r.line, level: r.level })) : []);
+const keptRule = r => !!r.accepted || (r.level === 'warn' && !!state.accepted[r.id]);
+const ruleLines = (id, list) => (id ? list.filter(r => r.line && r.involves.includes(id) && (r.level !== 'ok' || r.accepted)).map(r => ({ ...r.line, level: keptRule(r) ? 'kept' : r.level })) : []);
 function refresh() { cancelAnimationFrame(refreshT); refreshT = requestAnimationFrame(() => { rules = judge(); stage.setRuleLines(ruleLines(state.selected, rules)); renderTotals(); renderRulesChip(); renderPanel(); if (state.selected) renderSheet(); }); }
 
 let shownTotal = 0, totalAnim = 0;
@@ -310,12 +313,12 @@ function budgetStrip() {
   return `<p class="sh-budget ${over > 0 ? 'over' : ''}"><span>סה״כ ${money(t)}</span><b>${over > 0 ? `${money(over)} מעל התקציב` : `נשארו ${money(-over)}`}</b></p>`;
 }
 function renderRulesChip() {
-  const s = summarize(rules), chip = $('#rulesChip'), level = s.fail ? 'fail' : s.warn ? 'warn' : 'ok';
-  const long = s.fail ? ` · ${count(s.fail, 'אחד נשבר', 'נשברו')}` : s.warn ? ` · ${count(s.warn, 'הערה אחת', 'הערות')}` : '';
+  const s = summarize(rules), chip = $('#rulesChip'), level = s.fail ? 'fail' : s.warn ? 'warn' : 'ok', kept = rules.filter(r => r.accepted).length;
+  const long = s.fail ? ` · ${count(s.fail, 'אחד נשבר', 'נשברו')}` : s.warn ? ` · ${count(s.warn, 'הערה אחת', 'הערות')}` : kept ? ` · ${count(kept, 'הערה אחת שקיבלתם', 'הערות שקיבלתם')}` : '';
   chip.dataset.level = level;
   $('.lvl', chip).innerHTML = icon(level, 14);
-  $('.t', chip).innerHTML = `${s.ok}/${s.total} חוקים<span class="long">${long}</span>`;
-  chip.setAttribute('aria-label', `חוקי עיצוב: ${s.ok} מתוך ${s.total} תקינים${s.warn ? ', ' + count(s.warn, 'הערה אחת', 'הערות') : ''}${s.fail ? ', ' + count(s.fail, 'אחד נשבר', 'נשברו') : ''}`);
+  $('.t', chip).innerHTML = `${s.ok - kept}/${s.total} חוקים<span class="long">${long}</span>`;
+  chip.setAttribute('aria-label', `חוקי עיצוב: ${s.ok - kept} מתוך ${s.total} תקינים${kept ? ', ' + count(kept, 'הערה אחת שקיבלתם', 'הערות שקיבלתם') : ''}${s.warn ? ', ' + count(s.warn, 'הערה אחת', 'הערות') : ''}${s.fail ? ', ' + count(s.fail, 'אחד נשבר', 'נשברו') : ''}`);
 }
 
 function conceptTotal(c) { if (c.id === state.concept) return total(); const e = state.edits[c.id] || {}; return ALL.reduce((s, d) => s + cost(d, d.fixed ? null : byPid[e[d.id]] || pickFor(d, c)), 0); }
@@ -380,16 +383,16 @@ const panels = {
     const paints = SURFACES.filter(d => d.kind === 'paint').map(d => ({ d, p: prodOf(d.id), q: qty(d, prodOf(d.id)) }));
     const tile = prodOf('backsplash'), tq = qty(byId.backsplash, tile);
     const lights = INSTANCES.filter(d => /pendant|lamp/.test(d.slot));
-    const orders = INSTANCES.filter(d => !d.fixed);
+    const orders = ALL.filter(d => !d.fixed && prodOf(d.id));
     const stat = id => state.status[id] || 0;
     const done = orders.filter(d => stat(d.id) === 3).length, moving = orders.filter(d => stat(d.id) > 0).length;
     const groups = {}; for (const d of orders) { const p = prodOf(d.id); if (p) (groups[p.store] ||= []).push(d); }
-    const s = summarize(rules);
+    const s = summarize(rules), keptN = rules.filter(r => r.accepted).length;
     return `
       <h2 class="ptitle">תכנית השיפוץ</h2>
       <p class="lead">נגזרת מהבחירות שלכם ומתעדכנת בכל החלפה. כמויות מחושבות משטחי הקירות בתשריט.</p>
       <ol class="phases">
-        <li class="${s.fail ? 'bad' : ''}"><h3>1 · בדיקת התכנון</h3><p>${s.fail ? `${count(s.fail, 'חוק עיצוב אחד נשבר', 'חוקי עיצוב נשברו')}. כדאי לפתור לפני שמזמינים.` : `${s.ok} מתוך ${s.total} חוקי עיצוב תקינים${s.warn ? `, ${count(s.warn, 'הערה אחת', 'הערות')} לשיקולכם` : ''}.`}</p><button class="link" data-act="rules">לרשימת החוקים</button></li>
+        <li class="${s.fail ? 'bad' : ''}"><h3>1 · בדיקת התכנון</h3><p>${s.fail ? `${count(s.fail, 'חוק עיצוב אחד נשבר', 'חוקי עיצוב נשברו')}. כדאי לפתור לפני שמזמינים.` : `${s.ok - keptN} מתוך ${s.total} חוקי עיצוב תקינים${s.warn ? `, ${count(s.warn, 'הערה אחת', 'הערות')} לשיקולכם` : ''}${keptN ? `, ${count(keptN, 'הערה אחת שקיבלתם', 'הערות שקיבלתם')}` : ''}.`}</p><button class="link" data-act="rules">לרשימת החוקים</button></li>
         <li><h3>2 · צבע</h3>
           ${paints.map(({ d, p, q }) => p ? `<button class="mrow" data-pick="${d.id}">${thumb(d, p, 'sm')}<span><b>${esc(d.label)}</b><small>${bdi(title(p))} · ${q.area.toFixed(0)} מ״ר, שתי שכבות</small></span><em>${q.text}<br>${money(cost(d, p))}</em></button>` : '').join('')}
         </li>
@@ -403,7 +406,7 @@ const panels = {
             <details class="ord-g" data-store-g="${esc(store)}" ${state.openStores.has(store) ? 'open' : ''}>
               <summary><span>${bdi(store)}</span><span>${count(defs.length, 'פריט אחד', 'פריטים')} · ${money(defs.reduce((a, d) => a + cost(d, prodOf(d.id)), 0))}</span>${icon('next', 14)}</summary>
               ${defs.some(d => stat(d.id) < 2) ? `<button class="link" data-bulk="${esc(store)}" aria-label="${esc(store)}: סמנו הכל כהוזמן">סמנו הכל כהוזמן</button>` : ''}
-              ${defs.map(d => { const p = prodOf(d.id); return `<div class="ord"><button class="ord-name" data-pick="${d.id}">${esc(d.label)}<small><bdi dir="ltr">${codeOf(d)}</bdi> · ${bdi(title(p))}</small></button><a href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(d.label)}: לעמוד המוצר ב־${esc(store)}">לחנות</a><select class="st s${stat(d.id)}" data-status="${d.id}" aria-label="${esc(d.label)}: סטטוס ההזמנה">${STATUS.map((t, i) => `<option value="${i}" ${i === stat(d.id) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`; }).join('')}
+              ${defs.map(d => { const p = prodOf(d.id); return `<div class="ord"><button class="ord-name" data-pick="${d.id}">${esc(d.label)}<small><bdi dir="ltr">${codeOf(d)}</bdi> · ${bdi(title(p))}</small></button>${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(d.label)}: לעמוד המוצר ב־${esc(store)}">לחנות</a>` : '<span></span>'}<select class="st s${stat(d.id)}" data-status="${d.id}" aria-label="${esc(d.label)}: סטטוס ההזמנה">${STATUS.map((t, i) => `<option value="${i}" ${i === stat(d.id) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`; }).join('')}
             </details>`).join('')}
         </li>
         <li><h3>6 · עבודה</h3><p>לא כלולה במחירים. הוסיפו הצעות מחיר כדי לראות תמונה מלאה:</p>
@@ -526,13 +529,13 @@ function dims(p) {
 }
 const LEVEL_WORD = { ok: 'תקין', warn: 'הערה', fail: 'נשבר' };
 // in a sheet a note can be accepted ("we know, and we are fine with it") and un-accepted; in the dialog each row leads to its item
-const note = (r, tag = 'div', attrs = '') => `<${tag} class="note ${r.level}" ${attrs}><i class="lvl">${icon(r.level, 14)}</i><span><b><span class="vh">${LEVEL_WORD[r.level]}: </span>${esc(r.title)}${r.accepted ? ' · הערה שקיבלתם' : ''}</b>${esc(r.text)}${r.why ? `<small class="why"><i>למה</i>${esc(r.why)}</small>` : ''}${tag === 'div' && r.level === 'warn' ? `<button class="link" data-accept="${r.id}">קיבלנו את ההערה</button>` : tag === 'div' && r.accepted ? `<button class="link" data-accept="${r.id}">בטלו את הקבלה</button>` : ''}</span>${tag === 'button' ? `<span class="go">${icon('next', 14)}</span>` : ''}</${tag}>`;
+const note = (r, tag = 'div', attrs = '') => `<${tag} class="note ${r.level}${r.accepted ? ' kept' : ''}" ${attrs}><i class="lvl">${icon(r.accepted ? 'warn' : r.level, 14)}</i><span><b><span class="vh">${r.accepted ? '' : LEVEL_WORD[r.level] + ': '}</span>${esc(r.title)}${r.accepted ? ' · הערה שקיבלתם' : ''}</b>${esc(r.text)}${r.why ? `<small class="why"><i>למה</i>${esc(r.why)}</small>` : ''}${tag === 'div' && r.level === 'warn' ? `<button class="link" data-accept="${r.id}">קיבלנו את ההערה</button>` : tag === 'div' && r.accepted ? `<button class="link" data-accept="${r.id}">בטלו את הקבלה</button>` : ''}</span>${tag === 'button' ? `<span class="go">${icon('next', 14)}</span>` : ''}</${tag}>`;
 
 function renderSheet() {
   const el = $('#sheet'), def = byId[state.selected]; if (!def) { el.hidden = true; return; }
   const cur = prodOf(def.id), sel = selProducts(), q = qty(def, cur);
   const all = bySlot[def.slot] || [];
-  const mine = rules.filter(r => r.involves.includes(def.id)), bad = mine.filter(r => r.level !== 'ok'), fine = mine.filter(r => r.level === 'ok');
+  const mine = rules.filter(r => r.involves.includes(def.id)), bad = mine.filter(r => r.level !== 'ok'), keptNotes = mine.filter(r => r.accepted), fine = mine.filter(r => r.level === 'ok' && !r.accepted);
   // an alternative fixes a note when, with it in the room, that rule comes out right
   const fixes = new Map();
   if (bad.length && !def.fixed) for (const p of all) { if (p.id === cur.id) continue; const after = evaluate({ ...sel, [def.id]: p }); const f = bad.filter(r => after.find(x => x.id === r.id)?.level === 'ok'); if (f.length) fixes.set(p.id, f); }
@@ -561,8 +564,8 @@ function renderSheet() {
       <button class="grab" data-act="detent" aria-label="${document.body.dataset.psheet === 'full' ? 'הקטינו את דף הפריט' : 'הגדילו את דף הפריט'}"><i></i></button>
       <div class="sh-top"><p>${esc(def.label)}${words.length ? `<small>${words.join(' · ')}</small>` : ''}</p><span>${codeOf(def)}</span><div class="sh-nav"><button class="x" data-act="prev-item" aria-label="הפריט הקודם">${icon('prev', 14)}</button><button class="x" data-act="next-item" aria-label="הפריט הבא">${icon('next', 14)}</button><button class="x" data-act="close" aria-label="סגירה">${icon('close', 14)}</button></div></div>
       ${budgetStrip()}
-      ${asked ? `<div class="sh-ask"><p>${moved ? 'בחרתם מוצר אחר. אפשר להציע אותו בחזרה' : 'נשלח אליכם לאישור'}</p>${SHARED.n ? `<p class="fine">הערה מהשולח: ${esc(String(SHARED.n).slice(0, 200))}</p>` : ''}${state.replying ? `<label class="field" for="replyNote"><span>ההערה שלכם</span><input id="replyNote" maxlength="200" autocomplete="off" enterkeyhint="send"></label><div><button class="btn primary" data-act="reply-send">שלחו את ההערה</button><button class="link" data-act="reply-cancel">ביטול</button></div>`
-        : `<div>${moved ? '<button class="btn primary" data-act="reply-offer">הציעו את זה במקום</button>' : '<button class="btn primary" data-act="reply-yes">נראה לי</button>'}<button class="btn ghost" data-act="reply-note">יש לי הערה</button><button class="link" data-act="leave-shared">לעיצוב שלי</button></div>`}</div>` : ''}
+      ${asked ? `<div class="sh-ask"><p>${state.replied || (moved ? 'בחרתם מוצר אחר. אפשר להציע אותו בחזרה' : 'נשלח אליכם לאישור')}</p>${SHARED.n ? `<p class="fine">הערה מהשולח: ${esc(String(SHARED.n).slice(0, 200))}</p>` : ''}${state.replying ? `<label class="field" for="replyNote"><span>ההערה שלכם</span><input id="replyNote" maxlength="200" autocomplete="off" enterkeyhint="send"></label><div><button class="btn primary" data-act="reply-send">שלחו את ההערה</button><button class="link" data-act="reply-cancel">ביטול</button></div>`
+        : `<div>${moved ? '<button class="btn primary" data-act="reply-offer">הציעו את זה במקום</button>' : '<button class="btn primary" data-act="reply-yes">נראה לי</button>'}<button class="btn ghost" data-act="reply-note">יש לי הערה</button><button class="link" data-act="leave-shared">לעיצוב שלי</button></div>${moved || def.fixed ? '' : '<p class="fine">אפשר גם לבחור מוצר אחר מהחלופות ולהציע אותו בחזרה.</p>'}`}</div>` : ''}
       ${state.heard[def.id] ? `<div class="sh-ask"><p>הערה שחזרה אליכם</p><p class="fine">${esc(state.heard[def.id])}</p><div><button class="link" data-act="heard-ok">קראנו, אפשר להסיר</button></div></div>` : ''}
       ${offer ? `<div class="sh-ask"><p>הוצע לכם במקום</p><div class="offer" data-pid="${offer ? esc(offer.id) : ''}">${thumb(def, offer, 'sm')}<span><b>${bdi(title(offer))}</b><small>${bdi(offer.store)} · ${offer.price == null ? 'מחיר בטלפון' : money(cost(def, offer)) + ' · ' + (cost(def, offer) - cost(def, cur) ? signed(cost(def, offer) - cost(def, cur)) : 'אותו מחיר')}</small></span></div><div><button class="btn primary" data-act="take">אמצו</button><button class="btn ghost" data-act="decline">השאירו את שלי</button></div></div>` : ''}
       <div class="sh-hero">${thumb(def, cur, 'xl')}
@@ -571,7 +574,7 @@ function renderSheet() {
 </div></div>
       </div>
       ${def.fixed ? '' : `<div class="sh-links">${cur.url ? `<a class="link" href="${esc(cur.url)}" target="_blank" rel="noopener">${cur.slot === 'paint' ? 'לעמוד הגוון באתר טמבור' : 'לעמוד המוצר ב־' + bdi(cur.store)}${icon('out', 12)}</a>` : ''}<button class="link" data-act="save" ${pressed(!!state.saved[cur.id])}>${state.saved[cur.id] ? 'שמור להשוואה · הסירו' : 'שמרו להשוואה'}</button>${kept.length ? `<button class="link" data-act="compare" aria-haspopup="dialog">השוו זה לצד זה (${kept.length + 1})</button>` : ''}</div>`}
-      ${bad.length ? `<div class="notes">${bad.map(r => note(r)).join('')}</div>${noFix ? '<p class="fine">אף חלופה בקטלוג לא פותרת את ההערה הזו. אפשר לקבל אותה, או לפנות לפריט בהתאמה אישית מתכנית השיפוץ.</p>' : ''}` : ''}
+      ${bad.length || keptNotes.length ? `<div class="notes">${[...bad, ...keptNotes].map(r => note(r)).join('')}</div>${noFix ? '<p class="fine">אף חלופה בקטלוג לא פותרת את ההערה הזו. אפשר לקבל אותה, או לפנות לפריט בהתאמה אישית מתכנית השיפוץ.</p>' : ''}` : ''}
       ${def.fixed ? '<p class="fine">הפריט הזה כבר אצלכם. הוא נכנס להדמיה כדי שהפרופורציות יהיו נכונות, ולא נספר בתקציב.</p>' : `
       <div class="sec sh-alt-h"><h3 tabindex="-1" data-fallback>חלופות אמיתיות (${alts.length})</h3>
         <span class="chips mini" role="group" aria-label="סינון חלופות">${filters.map(([k, l]) => `<button class="fchip ${state.sheetFilter === k ? 'on' : ''}" data-sfilter="${k}" ${pressed(state.sheetFilter === k)}>${l}</button>`).join('')}</span></div>
@@ -617,7 +620,7 @@ function applyInsets(animate = true) {
     covered = dockH + navH + (d === 'peek' ? 0 : d === 'full' ? innerHeight : innerHeight * 0.38);
   }
   // the room sits a little low in the free space on a phone, which leaves head-room for the floor lettering
-  stage.setInsets(0, 0, animate, Math.max(0, Math.min(covered, innerHeight * 0.62) - (open ? 0 : innerHeight * 0.1)));
+  stage.setInsets(0, 0, animate, Math.max(0, Math.min(covered, innerHeight * (open ? 0.7 : 0.62)) - (open ? 0 : innerHeight * 0.1)));
 }
 
 let byKeyboard = false, deckWas = null;
@@ -628,9 +631,9 @@ function select(id, { focus = true } = {}) {
   state.selected = id; stage.select(id); state.sheetFilter = 'all'; $('#hoverTag').hidden = true;
   if (phone() && id && !had) { deckWas = document.body.dataset.sheet; if (deckWas !== 'peek') setDetent('peek'); }
   if (phone() && !id && had && deckWas) { setDetent(deckWas); deckWas = null; }
-  if (id && id !== had) { document.body.dataset.psheet = 'peek'; $('#sheet').scrollTop = 0; }
+  if (id !== had) { document.body.dataset.psheet = 'peek'; $('#sheet').scrollTop = 0; }
   endPreview();
-  if (id && focus) stage.focus(id);
+  if (id && focus) stage.focus(id); else if (!id && had) stage.unfocus();
   renderSheet(); $$('#panel .row').forEach(r => r.classList.toggle('on', r.dataset.pick === id));
   document.body.classList.toggle('has-sheet', !!id);
   syncInert(); applyInsets();
@@ -642,12 +645,12 @@ const itemOrder = () => ZONES.flatMap(z => ALL.filter(d => zoneOf(d) === z));
 function stepItem(by) { const o = itemOrder(), i = o.findIndex(d => d.id === state.selected); if (i < 0) return; select(o[(i + by + o.length) % o.length].id); }
 // saved products of one item side by side: picture, size, price and what each does to the design rules
 function shortlistModal() {
-  const def = byId[state.selected], cur = prodOf(def.id), sel = selProducts(), list = [cur, ...(bySlot[def.slot] || []).filter(p => state.saved[p.id] && p.id !== cur.id)];
+  const def = byId[state.selected], cur = prodOf(def.id), sel = selProducts(), list = [cur, ...(bySlot[def.slot] || []).filter(p => state.saved[p.id] && p.id !== cur.id)], open = rules.filter(r => r.level !== 'ok' && r.involves.includes(def.id));
   modal(`<h2 class="ptitle">${esc(def.label)}, זה לצד זה</h2>
-    <div class="side">${list.map(p => { const here = p.id === cur.id, delta = cost(def, p) - cost(def, cur), br = here ? [] : wouldBreak(sel, def.id, p);
+    <div class="side">${list.map(p => { const here = p.id === cur.id, delta = cost(def, p) - cost(def, cur), br = here ? [] : wouldBreak(sel, def.id, p), after = here || !open.length ? [] : evaluate({ ...sel, [def.id]: p }), fx = open.filter(r => after.find(x => x.id === r.id)?.level === 'ok');
       return `<div>${thumb(def, p, 'xl')}<h3>${bdi(title(p))}</h3><p>${bdi(p.store)}${dims(p) ? '<br>' + bdi(dims(p)) : ''}</p>
         <p class="side-price"><b>${p.price == null ? 'מחיר בטלפון' : money(cost(def, p))}</b>${here ? '' : `<small class="${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}">${delta ? signed(delta) : 'אותו מחיר'}</small>`}</p>
-        <p class="${br.length ? 'brk' : ''}">${br.length ? esc(br[0].title) + ': ייפגע' : here ? 'בחלל עכשיו' : 'חוקי העיצוב נשמרים'}</p>
+        <p class="${br.length || (here && open.length) ? 'brk' : fx.length ? 'fixes' : ''}">${br.length ? esc(br[0].title) + ': ייפגע' : here ? 'בחלל עכשיו' + (open.length ? ` · ${LEVEL_WORD[open[0].level]}: ${esc(open[0].title)}` : '') : fx.length ? 'פותר: ' + esc(fx[0].title) : 'חוקי העיצוב נשמרים'}</p>
         ${here ? '' : `<button class="btn" data-take-saved="${esc(p.id)}" data-close>בחרו</button>`}</div>`; }).join('')}</div>`, list.length > 2 ? 'full' : 'wide');
 }
 
@@ -679,9 +682,10 @@ function toast(text, opt = {}) {
 
 function rulesModal() {
   const s = summarize(rules), order = { fail: 0, warn: 1, ok: 2 };
-  modal(`<h2 class="ptitle">${s.fail ? 'יש מה לתקן' : s.warn ? (s.warn === 1 ? 'עובד, עם הערה אחת' : `עובד, עם ${s.warn} הערות`) : 'הכל במקום'}</h2>
+  const keptN = rules.filter(r => r.accepted).length;
+  modal(`<h2 class="ptitle">${s.fail ? 'יש מה לתקן' : s.warn ? (s.warn === 1 ? 'עובד, עם הערה אחת' : `עובד, עם ${s.warn} הערות`) : keptN ? (keptN === 1 ? 'עובד, עם הערה אחת שקיבלתם' : `עובד, עם ${keptN} הערות שקיבלתם`) : 'הכל במקום'}</h2>
     <p class="lead">הדמיה יפה שאי אפשר לחיות בה לא שווה כלום. כל פריט נמדד מול המידות האמיתיות של הדירה: מעברים, מרחקים ופרופורציות.</p>
-    <div class="notes">${[...rules].sort((a, b) => order[a.level] - order[b.level]).map(r => note(r, 'button', `data-pick="${r.involves[0]}" data-close`)).join('')}</div>
+    <div class="notes">${[...rules].sort((a, b) => order[a.level] - (a.accepted ? 0.5 : 0) - order[b.level] + (b.accepted ? 0.5 : 0)).map(r => note(r, 'button', `data-pick="${r.involves[0]}" data-close`)).join('')}</div>
     <p class="fine">החוקים נבדקים מחדש בכל החלפה. הספים הם כללי אצבע מקובלים בעיצוב פנים. בגרסה המלאה הם יוחלפו במאגר ידע שנבנה יחד עם מעצבת.</p>`, 'wide');
 }
 // help, by task: what people come to do, in the order they meet it
@@ -756,17 +760,17 @@ async function requestApproval() {
 function replyShared(yes) {
   const d = byId[state.selected], p = prodOf(d.id);
   // a yes travels back as a link too: opened by whoever asked, it marks the item approved in their own design
-  sendOut(yes ? `נראה לי: ${d.label}, ${title(p)}.` : `יש לי הערה על ${d.label} (${title(p)}): `, yes ? `${location.origin}${location.pathname}#ok=${b64.en({ i: d.id, p: p.id })}` : null, 'התשובה הועתקה. הדביקו אותה בהודעה חוזרת.');
+  sendOut(yes ? `נראה לי: ${d.label}, ${title(p)}.` : `יש לי הערה על ${d.label} (${title(p)}): `, yes ? `${location.origin}${location.pathname}#ok=${b64.en({ i: d.id, p: p.id })}` : null, 'התשובה הועתקה. הדביקו אותה בהודעה חוזרת.').then(ok => { if (ok && yes) { state.replied = 'עניתם: נראה לי'; renderSheet(); } });
 }
 // another product, sent back: opened by whoever asked, it waits on the item's sheet to be adopted or declined
 function replyNote() {
   const d = byId[state.selected], p = prodOf(d.id), f = $('#replyNote'), text = (f?.value || '').trim(); if (!text) return f?.focus();
-  sendOut(`הערה על ${d.label} (${title(p)}): ${text}`, `${location.origin}${location.pathname}#say=${b64.en({ i: d.id, n: text })}`, 'ההערה הועתקה. הדביקו אותה בהודעה חוזרת.');
+  sendOut(`הערה על ${d.label} (${title(p)}): ${text}`, `${location.origin}${location.pathname}#say=${b64.en({ i: d.id, p: p.id, n: text })}`, 'ההערה הועתקה. הדביקו אותה בהודעה חוזרת.').then(ok => { if (ok) { state.replied = 'עניתם בהערה'; renderSheet(); } });
   state.replying = false; renderSheet();
 }
 function replyOffer() {
   const d = byId[state.selected], p = prodOf(d.id);
-  sendOut(`מה דעתך על זה במקום? ${d.label}: ${title(p)}, ${plain(priceText(d, p))}`, `${location.origin}${location.pathname}#take=${b64.en({ i: d.id, p: p.id })}`, 'ההצעה הועתקה. הדביקו אותה בהודעה חוזרת.');
+  sendOut(`מה דעתך על זה במקום? ${d.label}: ${title(p)}, ${plain(priceText(d, p))}`, `${location.origin}${location.pathname}#take=${b64.en({ i: d.id, p: p.id })}`, 'ההצעה הועתקה. הדביקו אותה בהודעה חוזרת.').then(ok => { if (ok) { state.replied = 'הצעתם מוצר אחר'; renderSheet(); } });
 }
 
 // ── guided tour ──────────────────────────────────────────────────────────────
@@ -893,7 +897,7 @@ function bind() {
     else if (t.dataset.render != null) renders.openIndex(+t.dataset.render);
     else if (t.dataset.revert) choose(t.dataset.revert, t.dataset.to);
     else if (t.dataset.bulk) {
-      const ids = INSTANCES.filter(d => !d.fixed && prodOf(d.id)?.store === t.dataset.bulk && (state.status[d.id] || 0) < 2).map(d => d.id); if (!ids.length) return;
+      const ids = ALL.filter(d => !d.fixed && prodOf(d.id)?.store === t.dataset.bulk && (state.status[d.id] || 0) < 2).map(d => d.id); if (!ids.length) return;
       snap(`הזמנות ${t.dataset.bulk}`); ids.forEach(id => (state.status[id] = 2)); save(); renderPanel();
       toast(`${count(ids.length, 'פריט אחד סומן', 'פריטים סומנו')} כהוזמן.${summarize(rules).fail ? ' שימו לב: חוק עיצוב נשבר, כדאי לפתור לפני שמשלמים.' : ''}`, { undo: true });
     }
@@ -978,7 +982,7 @@ function bind() {
     if (state.selected && (e.code === 'BracketRight' || e.code === 'BracketLeft')) return stepItem(e.code === 'BracketRight' ? 1 : -1);
     if (e.code === 'Digit1') stage.setMode('orbit'); if (e.code === 'Digit2') stage.setMode('walk'); if (e.code === 'Digit3') stage.setMode('plan');
   });
-  addEventListener('hashchange', () => routeHash());
+  addEventListener('hashchange', () => { if (/[#&](s|ok|take|say)=/.test(location.hash)) return location.reload(); routeHash(); });
 
   // stage → UI
   const tag = $('#hoverTag');
@@ -1116,15 +1120,18 @@ async function boot() {
   syncInert(); applyInsets(false);
   const routed = routeHash(); if (!routed || stage.mode === 'orbit') markMode('orbit');
   let seen = NOSAVE && !FRESH; try { seen = seen || (!FRESH && sessionStorage.getItem('reno.intro') === '1'); } catch {}
+  // someone who already has a design here, or who opens an answer that came back, is not a first visit
+  if (!FRESH && (had || APPROVAL || OFFER || SAY || BAD_LINK)) seen = true;
   const deep = routed && !/^#?(dollhouse)?$/.test(location.hash);
   if (deep || seen) { $('#intro').remove(); document.body.classList.add('ready'); syncInert(); } else openIntro(false);
   if (SHARED?.i && byId[SHARED.i]) setTimeout(() => { setTab('items'); select(SHARED.i); }, 600);
   if (APPROVAL && byId[APPROVAL.i] && state.sel[APPROVAL.i] === APPROVAL.p) {
     state.approved[APPROVAL.i] = APPROVAL.p; if ((state.status[APPROVAL.i] || 0) < 1) state.status[APPROVAL.i] = 1; save(); refresh();
-    setTimeout(() => toast(`${byId[APPROVAL.i].label}: אושר.`, 6000), 1200);
-  } else if (APPROVAL && byId[APPROVAL.i]) setTimeout(() => toast(`האישור שקיבלתם הוא על ${byId[APPROVAL.i].label} שכבר הוחלף, ולכן לא סומן. שלחו את הפריט הנוכחי לאישור.`, { stay: true }), 1200);
+    setTimeout(() => { setTab('items'); select(APPROVAL.i); toast(`${byId[APPROVAL.i].label}: אושר.`, { stay: true }); }, 600);
+  } else if (APPROVAL && byId[APPROVAL.i]) setTimeout(() => { setTab('items'); select(APPROVAL.i); toast(`האישור שקיבלתם הוא על ${byId[APPROVAL.i].label} שכבר הוחלף, ולכן לא סומן. שלחו את הפריט הנוכחי לאישור.`, { stay: true }); }, 600);
   else if (BAD_LINK || APPROVAL || (SAY && !(byId[SAY.i] && typeof SAY.n === 'string')) || (OFFER && !(byId[OFFER.i] && byPid[OFFER.p]?.slot === byId[OFFER.i].slot))) setTimeout(() => toast('הקישור לא נפתח: חלק ממנו חסר. בקשו שישלחו אותו שוב.', { stay: true }), 1200);
-  if (SAY && byId[SAY.i] && typeof SAY.n === 'string' && !SHARED) { state.heard[SAY.i] = SAY.n.slice(0, 200); save(); setTimeout(() => { setTab('items'); select(SAY.i); }, 600); }
+  if (SAY && byId[SAY.i] && typeof SAY.n === 'string' && !SHARED) { const on = byPid[SAY.p]; state.heard[SAY.i] = (on && state.sel[SAY.i] !== on.id ? `על ${plain(title(on))}, שכבר הוחלף: ` : '') + SAY.n.slice(0, 200); save(); setTimeout(() => { setTab('items'); select(SAY.i); }, 600); }
   if (OFFER && byId[OFFER.i] && byPid[OFFER.p]?.slot === byId[OFFER.i].slot && !SHARED) { state.offer = { i: OFFER.i, p: OFFER.p }; setTimeout(() => { setTab('items'); select(OFFER.i); }, 600); }
+  if ((APPROVAL || OFFER || SAY) && !SHARED) try { window.history.replaceState(null, '', location.pathname + location.search); } catch {}
 }
 boot().catch(err => { console.error(err); window.__bootFail?.(); });

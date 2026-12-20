@@ -97,7 +97,7 @@ export class Stage {
     this.controls = new OrbitControls(this.camera, this.canvas);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, maxPolarAngle: 1.47, minDistance: 3.5, maxDistance: 82, zoomSpeed: 0.7, rotateSpeed: 0.6 });
     this.controls.target.copy(this.orbitHome.target); this.controls.update();
-    this.controls.addEventListener('start', () => { this._orbited = true; });
+    this.controls.addEventListener('start', () => { this._orbited = true; this._back = this._returning = null; this._focusTok = (this._focusTok || 0) + 1; });
 
     // post
     const size = new THREE.Vector2(); r.getSize(size);
@@ -109,6 +109,9 @@ export class Stage {
       ao.updateGtaoMaterial({ radius: 0.42, distanceExponent: 1.2, thickness: 1.2, scale: 1.25, samples: 12 });
       ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 8 });
       ao.blendIntensity = 0.95;
+      // glass and anything else see-through has no say in the shading: drawn solid there, a window pane seen from outside laid a black slab over the room behind it
+      const solidOnly = ao.overrideVisibility.bind(ao);
+      ao.overrideVisibility = () => { solidOnly(); scene.traverse(o => { if (o.isMesh && o.material?.transparent) o.visible = false; }); };
       comp.addPass(ao);
     } catch (e) { console.warn('GTAO unavailable', e); }
     this.outline = new OutlinePass(new THREE.Vector2(1, 1), scene, this.camera);
@@ -377,8 +380,9 @@ export class Stage {
   // lines for the rules that concern the selected item; `quiet` when the item is about to be redrawn anyway
   setRuleLines(list, quiet = false) { this.ruleLines = list || []; if (!quiet && this.selectedId) this._buildDims(); }
   _ruleMat(level) {
-    const m = this._ruleMats || (this._ruleMats = {}), key = level === 'fail' ? 'fail' : 'warn';
-    if (!m[key]) { m[key] = this.dimMats[1].clone(); m[key].color.set(key === 'fail' ? '#b32d19' : '#8a5608'); m[key].opacity = 1; }
+    const m = this._ruleMats || (this._ruleMats = {}), key = level === 'fail' || level === 'kept' ? level : 'warn';
+    // a note the owners accepted keeps its line, in the quiet tone
+    if (!m[key]) { m[key] = this.dimMats[1].clone(); m[key].color.set({ fail: '#b32d19', warn: '#8a5608', kept: '#765b52' }[key]); m[key].opacity = 1; }
     m[key].resolution.copy(this.dimMats[1].resolution);
     return m[key];
   }
@@ -458,6 +462,7 @@ export class Stage {
   // ── camera modes ───────────────────────────────────────────────────────────
   setMode(mode, view) {
     if (mode === 'walk') return this.flyTo(view || this.lastView || 'living');
+    this._back = this._returning = null; this._focusTok = (this._focusTok || 0) + 1;
     this.mode = mode; this.controls.enabled = false; this._applyModeLook();
     const target = this.orbitHome.target.clone();
     const pos = mode === 'plan' ? new THREE.Vector3(target.x - 0.3, 27, target.z + 1.2) : this._homePos();
@@ -467,7 +472,7 @@ export class Stage {
   }
   flyTo(viewKey) {
     const v = VIEWS[viewKey]; if (!v) return;
-    this.lastView = viewKey;
+    this.lastView = viewKey; this._back = this._returning = null; this._focusTok = (this._focusTok || 0) + 1;
     const was = this.mode; this.mode = 'walk'; this.controls.enabled = false;
     if (was !== 'walk') this._applyModeLook();
     const pos = new THREE.Vector3(...v.pos), look = new THREE.Vector3(...v.look);
@@ -500,12 +505,25 @@ export class Stage {
       this.tween(600, t => { this.walk.yaw = y0 + dy * ease.io(t); this.walk.pitch = p0 + (pitch - p0) * ease.io(t); });
     } else {
       const t0 = this.controls.target.clone(), off = this.camera.position.clone().sub(t0);
+      // where the view was before it went in on an item, so closing the item can give it back
+      if (!this._back) this._back = (this._returning?.mode === this.mode && this._returning) || { pos: this.camera.position.clone(), target: t0.clone(), mode: this.mode };
+      this._returning = null;
+      const tok = this._focusTok = (this._focusTok || 0) + 1;
       const to = c.clone(); to.y = Math.min(c.y, 1.0);
-      const d0 = off.length(), d1 = Math.min(d0, Math.max(7.5, b.getSize(new THREE.Vector3()).length() * 2.6)), dir0 = off.clone().normalize();
+      // the plan keeps a wider margin, so the figures around the item stay clear of the controls at the screen's edge
+      const d0 = off.length(), d1 = Math.min(d0, Math.max(this.mode === 'plan' ? 12 : 7.5, b.getSize(new THREE.Vector3()).length() * (this._tall ? 4.4 : 2.6))), dir0 = off.clone().normalize();
       const flat = Math.hypot(dir0.x, dir0.z) || 1, el = Math.max(Math.asin(dir0.y), 0.96);      // at least 55° above the floor
       const dir1 = new THREE.Vector3(dir0.x / flat * Math.cos(el), Math.sin(el), dir0.z / flat * Math.cos(el));
-      this.tween(800, t => { const e = ease.io(t), dir = dir0.clone().lerp(dir1, e).normalize(); this.controls.target.lerpVectors(t0, to, e); this.camera.position.copy(this.controls.target).addScaledVector(dir, d0 + (d1 - d0) * e); }, () => { if (this.selectedId === id) this._buildDims(); });
+      this.tween(800, t => { if (tok !== this._focusTok) return; const e = ease.io(t), dir = dir0.clone().lerp(dir1, e).normalize(); this.controls.target.lerpVectors(t0, to, e); this.camera.position.copy(this.controls.target).addScaledVector(dir, d0 + (d1 - d0) * e); }, () => { if (this.selectedId === id) this._buildDims(); });
     }
+  }
+  // the item is closed: the view goes back to where it was, unless the camera was moved by hand in the meantime
+  unfocus() {
+    const b = this._back; this._back = null; if (!b || b.mode !== this.mode || this.flying) return;
+    this._returning = b;   // reopened on the way back, the item still returns to the same place
+    const tok = this._focusTok = (this._focusTok || 0) + 1, p0 = this.camera.position.clone(), t0 = this.controls.target.clone();
+    if (this.reduceMotion) { this.controls.target.copy(b.target); this.camera.position.copy(b.pos); return; }
+    this.tween(700, t => { if (tok !== this._focusTok) return; const e = ease.io(t); this.controls.target.lerpVectors(t0, b.target, e); this.camera.position.lerpVectors(p0, b.pos, e); }, () => { if (this._returning === b) this._returning = null; });
   }
   _surfaceBox(id) {
     const b = new THREE.Box3(); let any = false;
