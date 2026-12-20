@@ -18,7 +18,7 @@ i also loved skateboarding and street culture, and that opened me up to all kind
 
 that got me into music production: i made beats, worked in studios, and produced songs and music for all kinds of artists.
 
-from there i ran the sound catalog at artlist, and moved from music into tech.
+from there i ran the sound catalog at Artlist.io, and moved from music into tech.
 
 today i work at an ai startup based in new york. my role mixes product and research, along with building internal tools, operations and project management.
 

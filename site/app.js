@@ -154,7 +154,7 @@ const HEB = /[֐-׿]/, LAT = /[A-Za-zÀ-ɏ0-9]/;
 // words in the About text that open a place on the site (each one once, at its first appearance). `to` is the page, `pf` a photo filter.
 const KW = [
   { id: 'beats', en: 'beats', he: 'ביטים', to: 'player' },
-  { id: 'artlist', en: 'artlist', he: 'ארטליסט', to: 'artlist' },
+  { id: 'artlist', en: 'artlist.io', he: 'ארטליסט', to: 'artlist' },
   { id: 'tools', en: 'tools', he: 'כלים', to: 'built' },
   { id: 'tlv', en: 'tel aviv', he: 'תל אביב', to: 'photos', pf: { p: 'Tel Aviv' } },
   { id: 'ny', en: 'new york', he: 'ניו יורק', to: 'photos', pf: { p: 'New York' } },
@@ -176,6 +176,34 @@ document.addEventListener('click', e => {
   const a = e.target.closest('a.kw'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return; const k = KW.find(x => x.id === a.dataset.kw); if (!k) return;
   e.preventDefault(); if (k.pf) { PF.g = PF.p = PF.c = PF.y = null; Object.assign(PF, k.pf) } go(k.to)
 });
+// Artlist: a small card in Artlist's own look says what it is at a glance. Hover / focus shows it; on touch the first tap shows it, the card's link opens his page.
+const ALP = { el: null, a: null, t: 0, touch: 0 };
+function alpCard() {
+  if (ALP.el) return ALP.el;
+  ALP.el = h(`<div class="alp" role="tooltip" id="alp" hidden><div class="alp-h"><img src="${u('brand/artlist-mark.webp')}" alt="" width="18" height="19"><b>artlist</b></div>
+    <p data-en="Royalty-free music, sound effects and footage for video creators." data-he="מוזיקה, אפקטים וסרטונים ללא תמלוגים, ליוצרי וידאו."></p>
+    <div class="alp-f"><a class="alp-me" href="${u('artlist/')}" data-en="my years there →" data-he="השנים שלי שם ←"></a><a class="alp-x" href="https://artlist.io" target="_blank" rel="noopener">artlist.io ↗</a></div></div>`);
+  document.body.appendChild(ALP.el);
+  ALP.el.addEventListener('pointerenter', () => clearTimeout(ALP.t)); ALP.el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') alpHide(160) });
+  ALP.el.querySelector('.alp-me').addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); alpHide(0); go('artlist') });
+  return ALP.el
+}
+function alpShow(a) {
+  clearTimeout(ALP.t); const c = alpCard(); fill(c); ALP.a = a; a.setAttribute('aria-describedby', 'alp'); c.hidden = false;
+  const r = a.getBoundingClientRect(), w = c.offsetWidth, hh = c.offsetHeight, m = 10;
+  let x = (document.documentElement.dir === 'rtl' ? r.right - w : r.left); x = Math.max(m, Math.min(x, innerWidth - w - m));
+  const below = r.bottom + 10 + hh < innerHeight - m; c.style.left = x + 'px'; c.style.top = (below ? r.bottom + 10 : r.top - 10 - hh) + 'px';
+  c.classList.toggle('up', !below); requestAnimationFrame(() => c.classList.add('on'))
+}
+function alpHide(ms) { clearTimeout(ALP.t); ALP.t = setTimeout(() => { if (!ALP.el) return; ALP.el.classList.remove('on'); ALP.el.hidden = true; if (ALP.a) ALP.a.removeAttribute('aria-describedby'); ALP.a = null }, ms) }
+const alpOf = e => e.target.closest && e.target.closest('a.kw[data-kw="artlist"]');
+document.addEventListener('pointerdown', e => { ALP.touch = e.pointerType !== 'mouse'; if (ALP.el && !ALP.el.hidden && !ALP.el.contains(e.target) && !alpOf(e)) alpHide(0) }, true);
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const a = alpOf(e); if (a) { clearTimeout(ALP.t); ALP.t = setTimeout(() => alpShow(a), 120) } });
+document.addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && alpOf(e) && !(ALP.el && ALP.el.contains(e.relatedTarget))) alpHide(160) });
+document.addEventListener('click', e => { const a = alpOf(e); if (a && ALP.touch && ALP.a !== a) { e.preventDefault(); e.stopImmediatePropagation(); alpShow(a) } else if (a) alpHide(0) }, true);   // first tap on touch: the card, not the page
+document.addEventListener('focusin', e => { const a = alpOf(e); if (a && keys) alpShow(a); else if (ALP.el && !ALP.el.hidden && !ALP.el.contains(e.target)) alpHide(0) });
+addEventListener('keydown', e => { if (e.key === 'Escape' && ALP.el && !ALP.el.hidden) { e.stopImmediatePropagation(); alpHide(0); if (ALP.a) ALP.a.focus() } }, true);
+addEventListener('scroll', () => { if (ALP.el && !ALP.el.hidden) alpHide(0) }, true);
 // a word of two parts ("new york") lights up as one
 document.addEventListener('pointerover', e => { const a = e.target.closest && e.target.closest('a.kw'); for (const x of $$('a.kw.hot')) x.classList.toggle('hot', false); if (a) for (const x of $$('a.kw')) if (x.dataset.kw === a.dataset.kw) x.classList.add('hot') });
 function fill(root) { $$('[data-en]', root).forEach(el => { if (!el.classList.contains('lv')) el.textContent = el.dataset[lang] }) }
