@@ -195,6 +195,11 @@ Open, waiting for him
 - What he did not answer is closed: "מה שלא התייחסתי אליו לא רלוונטי" (baby tools playable, TLV-MON boss, empty filters, dim home words, fast cuts, the even count switch). Do not bring these up again.
 - Test: `tools/qa/wall.mjs` (48). Run one test at a time; it opens heavy windows.
 
+### Academic projects in Things (2026-12-20, his words: "אפשר להוסיף את זה לסקשן ׳דברים׳ באתר, שיופיע תחת Academic Projects. תתרגם בהתאם ותוודא שזה לא שובר את העיצוב")
+- His three Open University papers, each a long read with its explainer video: `site/apps/dudu-faruk/`, `site/apps/ze-ani/`, `site/apps/trauma-pop/` (served at `/<slug>/`, open in the viewer). The source of these pages is the papers thread's folder (`chocho-site/papers/site/` in the project files); here they load the site's own fonts (`../fonts/`), have a poster on the video, and hide their back button inside the viewer.
+- Rows in `content/ai/ai.json` with `"group": "academic"`; `content/ai/groups.json` holds the two headings from his sketch: "Built with AI" / "נבנו בעזרת בינה מלאכותית" over the others, "Academic Projects" / "עבודות אקדמיות" over the papers. `build.js` puts a group's rows last. `groupsOf` in `app.js`: the Things page shows each group as its own wall under its heading (the `.prod` h2 style of Productions); the home stage lays out the first group as before and puts the next heading at the foot of the area, its pictures come up with a scroll (`ST.grp`, `.sg`).
+- Card pictures: `content/ai/img/<slug>.jpg` and `-1..4` (stills from the clips the papers discuss, no subtitles). English titles and lines are Claude's translation of his Hebrew; the papers themselves are Hebrew only.
+
 ## ChoHog v2 "the mechanical garden" (2026-07-18 — LIVE on chocho.lol, shipped with user's "ship it")
 - Full re-skin: thick ink borders, hard offset shadows, press-down buttons, hover lift, PostHog-style red/blue accent chips, bigger Recoleta titles, mono stamp labels
 - Speed: ALL fonts self-hosted (`site/fonts/`, incl. IBM Plex Mono + Noto Sans Hebrew — no Google Fonts requests), instant navigation via `site/app.js` (hover-prefetch + fetch-swap, view transitions), lazy/async images

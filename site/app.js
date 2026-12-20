@@ -46,7 +46,7 @@ const ART = D.articles || {};
 const pageOf = id => SEC[id] && id !== 'player' ? SEC[id] : ART[id] || (id === 'music' ? { en: 'Beats', he: 'ביטים', id: 'music' } : null);
 // a demo with an English take: its pictures follow the language too
 const inEn = r => lang === 'en' && r.img_en ? { ...r, img: r.img_en, imgs: r.imgs_en } : r;
-const pageRows = list => list.map(inEn).map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? D.x[r.x].out || D.x[r.x].src : r.url, ext: r.ext, x: r.x, art: r.art, ar: r.ar, img: r.img, imgs: r.imgs, peek: r.imgs && r.imgs.length ? r.imgs[0] : r.img, peeks: r.imgs && r.imgs.length > 1 ? r.imgs : null }));
+const pageRows = list => list.map(inEn).map(r => ({ en: r.en, he: r.he, den: r.den, dhe: r.dhe, m: r.y, href: r.x ? D.x[r.x].out || D.x[r.x].src : r.url, ext: r.ext, x: r.x, art: r.art, ar: r.ar, g: r.g, img: r.img, imgs: r.imgs, peek: r.imgs && r.imgs.length ? r.imgs[0] : r.img, peeks: r.imgs && r.imgs.length > 1 ? r.imgs : null }));
 // the list of the beats stands first under Music & sound; its pictures are the covers he has
 const covers = B.filter(b => b.c).map(b => u(b.c)), beatsRow = { en: 'Beats', he: 'ביטים', href: u('music/'), art: 'music', beats: covers.length > 3, ar: 1, img: covers[0], imgs: covers, peek: covers[0], peeks: covers };
 const ROWS = {
@@ -54,9 +54,15 @@ const ROWS = {
   built: () => pageRows(D.built), adam: () => pageRows(D.adam),
   projects: full => [beatsRow].concat(pageRows(D.projects), !full && D.produced ? [{ en: 'Productions', he: 'הפקות', href: u('projects/'), art: 'projects' }] : [])
 };
+// Things in groups (content/ai/groups.json): each group is its own wall under its own heading, the others first
+const groupsOf = list => { const keys = []; for (const r of list) if (!keys.includes(r.g || '')) keys.push(r.g || ''); return D.groups && keys.length > 1 ? keys.map(k => ({ k, h: D.groups[k || 'built'] || null, list: list.filter(r => (r.g || '') === k) })) : null };
 function rows(id, full) {
+  const all = ROWS[id](full), gs = full && id === 'built' ? groupsOf(all) : null; if (!gs) return rowsOf(id, full, all, 0);
+  let n0 = 0; return gs.map((g, j) => { const h = g.h ? `<div class="prod grp${j ? '' : ' grp0'}"><h2 class="lv" ${bi(g.h.en, g.h.he || g.h.en)} data-b="560" data-a="200" data-st="30" data-d0="${120 + n0 * 38}"></h2></div>` : ''; const out = h + rowsOf(id, full, g.list, n0); n0 += g.list.length; return out }).join('')
+}
+function rowsOf(id, full, list, n0) {
   const cards = full && id !== 'music';
-  return `<div class="rows${cards ? ' cards' : ''}">` + ROWS[id](full).map((r, i) => {
+  return `<div class="rows${cards ? ' cards' : ''}">` + list.map((r, i) => { i += n0;
     const tag = r.href ? 'a' : 'button';
     const at = r.href ? `href="${esc(r.href)}"${r.ext ? ' target="_blank" rel="noopener"' : ''}${r.x ? ` data-x="${esc(r.x)}"` : ''}${r.art ? ` data-go="${esc(r.art)}"` : ''}` : `data-beat="${r.beat}"`;
     const tx = r.t != null ? `data-t="${esc(r.t)}"` : bi(r.en, r.he);
@@ -65,7 +71,9 @@ function rows(id, full) {
 }
 // a wide window: the rows of Things and of Music & sound become a wall of their pictures. Every card goes to the column that is shortest so far, so the order still reads from the top
 function mason() {
-  const r = $('.rows.cards', sbody); if (!r) return; const L = $$('.li', r); L.forEach(x => { x.style.gridColumn = x.style.gridRow = '' });
+  $$('.rows.cards', sbody).forEach(masonOne) }
+function masonOne(r) {
+  const L = $$('.li', r); L.forEach(x => { x.style.gridColumn = x.style.gridRow = '' });
   const cs = getComputedStyle(r), n = cs.display === 'grid' ? cs.gridTemplateColumns.split(' ').length : 0; if (!n || !r.offsetWidth) return; const hs = Array.from({ length: n }, (_, i) => [0, 64, 24][i] || 0), H = L.map(x => Math.ceil(x.getBoundingClientRect().height));
   L.forEach((x, i) => { let c = 0; for (let k = 1; k < n; k++) if (hs[k] < hs[c] - 1 && (i >= n || k <= i)) c = k; if (i < n) c = i; x.style.gridColumn = c + 1; x.style.gridRow = `${hs[c] + 1} / span ${H[i]}`; hs[c] += H[i] })
 }
@@ -587,7 +595,7 @@ function frame(t) {
      things   - the pictures of the things, each with its name          music & sound - the same, riding a sound wave
      about    - the city opens behind him
    Moving between words never starts over: each tile leaves from where it is right now, on a small curve, a moment after its neighbour. */
-const ST = { cv: $('#stage'), W: 0, H: 0, k: 1, F: null, one: false, mode: '', t0: 0, T: [], ready: false, cards: [], por: 0, px: 0, py: 0, R: 0, hover: -1, sc: 0, st: 0, sv: 0, max: 0, col: 0, top0: 0, top1: 0, fl: [], me: { x: 0, y: 0, h: 0, a: 0 }, city: 0, out: 0, tz: 0, vx: 0, vy: 0, beat: 0, vt: 0, lt: 0 };
+const ST = { cv: $('#stage'), W: 0, H: 0, k: 1, F: null, one: false, mode: '', t0: 0, T: [], ready: false, cards: [], grp: [], por: 0, px: 0, py: 0, R: 0, hover: -1, sc: 0, st: 0, sv: 0, max: 0, col: 0, top0: 0, top1: 0, fl: [], me: { x: 0, y: 0, h: 0, a: 0 }, city: 0, out: 0, tz: 0, vx: 0, vy: 0, beat: 0, vt: 0, lt: 0 };
 const sx = ST.cv.getContext('2d'), SI = new Map();
 const simg = src => { let im = SI.get(src); if (im) { if (SI.size > 190) { SI.delete(src); SI.set(src, im) } return im } im = new Image(); im.decoding = 'async'; im.src = src; SI.set(src, im); if (SI.size > 220) SI.delete(SI.keys().next().value); return im };   // pictures nobody looked at for a while are let go
 const eio = x => x < 0 ? 0 : x > 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, mix = (a, b, e) => a + (b - a) * e;
@@ -605,7 +613,7 @@ const DOOR = { en: "for years i've been taking pictures of every beautiful thing
 function stageHtml(id) {
   if (id === 'player') return `<p class="cap lv" ${bi(DOOR.en, DOOR.he)} data-b="320" data-a="380" data-st="9" data-d0="420"></p>`;
   if (id === 'about') return `<p class="cap lv" ${bi(D.about.en[0], D.about.he[0] || D.about.en[0])} data-b="320" data-a="380" data-st="5" data-d0="260"></p><div class="more">${D.about.en.slice(1).map((t, i) => `<p class="ap lv" data-kws ${bi(t, D.about.he[i + 1] || t)} data-b="320" data-a="380" data-st="2" data-d0="${500 + i * 90}"></p>`).join('')}${D.about.mail ? `<p><a href="mailto:${esc(D.about.mail)}">${esc(D.about.mail)}</a></p>` : ''}<p class="ln">${D.about.links.map(l => `<a href="${esc(l[2])}" target="_blank" rel="noopener" ${bi(l[0], l[1])}></a>`).join('')}</p></div>`;
-  if (id === 'built' || id === 'adam' || id === 'projects') return stageRows(id).map((r, i) => `<a class="sc" href="${esc(r.href)}"${r.ext ? ' target="_blank" rel="noopener"' : ''}${r.x ? ` data-x="${esc(r.x)}"` : ''}${r.art ? ` data-go="${esc(r.art)}"` : ''} data-n="${i}"><span class="lt lv" ${bi(r.en, r.he)} data-d0="${380 + i * 60}" data-st="12"></span></a>`).join('');
+  if (id === 'built' || id === 'adam' || id === 'projects') { const L = stageRows(id), gs = id === 'built' ? groupsOf(L) : null; return L.map((r, i) => `<a class="sc" href="${esc(r.href)}"${r.ext ? ' target="_blank" rel="noopener"' : ''}${r.x ? ` data-x="${esc(r.x)}"` : ''}${r.art ? ` data-go="${esc(r.art)}"` : ''} data-n="${i}"><span class="lt lv" ${bi(r.en, r.he)} data-d0="${380 + i * 60}" data-st="12"></span></a>`).join('') + (gs ? gs.map((g, j) => g.h ? `<p class="sg lv" ${bi(g.h.en, g.h.he || g.h.en)} data-b="560" data-a="200" data-st="20" data-d0="${300 + j * 500}"></p>` : '<p class="sg"></p>').join('') : '') }
   return ''
 }
 // the free area: beside the words on a wide window, under them on a phone
@@ -645,22 +653,35 @@ function stageWall() {
 // the pictures of a page: columns of different heights, centred, each with room for its name
 function lines(tx, w, fs) { sx.font = `330 ${fs}px "Bricolage Grotesque","Noto Sans Hebrew",sans-serif`; const sp = sx.measureText(' ').width; let n = 1, x = 0; for (const wd of tx.split(' ')) { const q = sx.measureText(wd).width * 1.04; if (x && x + sp + q > w) { n++; x = q } else x += (x ? sp : 0) + q } return n }
 function stageCards() {
-  ST.cards = []; ST.max = 0; const id = ST.mode; if (id !== 'built' && id !== 'projects' && id !== 'adam') return; const list = stageRows(id), F = ST.F; if (!list.length) return;
+  ST.cards = []; ST.grp = []; ST.max = 0; const id = ST.mode; if (id !== 'built' && id !== 'projects' && id !== 'adam') return; const list = stageRows(id), F = ST.F; if (!list.length) return;
+  const gs = id === 'built' ? groupsOf(list) : null, gOf = i => gs ? gs.findIndex(g => g.list.includes(list[i])) : 0, A = gs ? gs[0].list.length : list.length;      // in groups: the first group fills the area, the next ones follow under their headings (scroll)
   if (ST.one) {      // a phone: two columns of large pictures, as long as they need to be; the page scrolls through them
-    const sd = 22, gp = 14, n = F.w > 560 ? 3 : 2, w = (F.w - sd * 2 - gp * (n - 1)) / n, fs = Math.max(14, Math.min(17, ST.W * .036)), hs = Array(n).fill(0).map((_, k) => k % 2 ? 26 : 4);
-    list.forEach((r, i) => { let k = 0; for (let q = 1; q < n; q++) if (hs[q] < hs[k] - 1) k = q; const h = w * Math.max(.6, Math.min(1.45, r.ar || .7)), kk = ST.rtl ? n - 1 - k : k; ST.cards[i] = { x: F.x + sd + kk * (w + gp) + w / 2, y: ST.top0 + hs[k] + h / 2, w, h, col: kk, r }; hs[k] += h + 16 + lines(lang === 'he' ? r.he : r.en, w, fs) * fs * 1.25 + 12 });
+    const sd = 22, gp = 14, n = F.w > 560 ? 3 : 2, w = (F.w - sd * 2 - gp * (n - 1)) / n, fs = Math.max(14, Math.min(17, ST.W * .036)), hf = Math.max(19, Math.min(24, ST.W * .05)), stag = k => k % 2 ? 26 : 4; let hs = Array(n).fill(0).map((_, k) => stag(k)), gi = -1;
+    list.forEach((r, i) => {
+      if (gs && gOf(i) !== gi) { gi = gOf(i); const y = i ? Math.max(...hs) + 26 : 0; ST.grp.push({ x: F.x + sd, y: ST.top0 + y, w: F.w - sd * 2 }); hs = hs.map((_, k) => y + hf * 1.3 + 14 + stag(k)) }
+      let k = 0; for (let q = 1; q < n; q++) if (hs[q] < hs[k] - 1) k = q; const h = w * Math.max(.6, Math.min(1.45, r.ar || .7)), kk = ST.rtl ? n - 1 - k : k; ST.cards[i] = { x: F.x + sd + kk * (w + gp) + w / 2, y: ST.top0 + hs[k] + h / 2, w, h, col: kk, r }; hs[k] += h + 16 + lines(lang === 'he' ? r.he : r.en, w, fs) * fs * 1.25 + 12 });
     ST.max = Math.max(0, ST.top0 + Math.max(...hs) - ST.H + ST.B + 160); return
   }
-  const top = ST.one ? 4 : 70, bot = ST.one ? 30 : 46, gap = ST.one ? 12 : 26, fs = Math.max(13, Math.min(16, ST.W * .0115)), lab = (i, w) => 14 + lines(lang === 'he' ? list[i].he : list[i].en, w, fs) * fs * 1.2, side = ST.one ? 22 : Math.max(22, F.w * .05), ars = list.map(r => Math.max(.56, Math.min(ST.one ? 1.1 : 1.35, r.ar || .7)));
-  let best = null; for (let n = 2; n <= (ST.one && F.h > 360 ? 3 : 4); n++) {
-    const cols = Array.from({ length: n }, () => ({ h: 0, it: [] })); ars.forEach((a, i) => { let c = cols[0]; for (const x of cols) if (x.h < c.h - 1e-6) c = x; c.it.push(i); c.h += a });
-    const wMax = (F.w - side * 2 - gap * (n - 1)) / n; let w = wMax; for (let k = 0; k < 3; k++) w = Math.min(wMax, ...cols.map(c => (F.h - top - bot - c.it.reduce((s, i) => s + lab(i, Math.max(40, w)), 0) - (c.it.length - 1) * gap * .4) / c.h)); if (w > 0 && (!best || w > best.w)) best = { n, w, cols }
+  const top = gs ? 118 : 70, bot = gs ? 118 : 46, gap = 26, fs = Math.max(13, Math.min(16, ST.W * .0115)), hf = Math.max(18, Math.min(24, ST.W * .016)), lab = (i, w) => 14 + lines(lang === 'he' ? list[i].he : list[i].en, w, fs) * fs * 1.2, side = Math.max(22, F.w * .05), ars = list.map(r => Math.max(.56, Math.min(1.35, r.ar || .7)));
+  let best = null; for (let n = 2; n <= 4; n++) {
+    const cols = Array.from({ length: n }, () => ({ h: 0, it: [] })); ars.slice(0, A).forEach((a, i) => { let c = cols[0]; for (const x of cols) if (x.h < c.h - 1e-6) c = x; c.it.push(i); c.h += a });
+    const wMax = (F.w - side * 2 - gap * (n - 1)) / n; let w = wMax; for (let k = 0; k < 3; k++) w = Math.min(wMax, ...cols.filter(c => c.it.length).map(c => (F.h - top - bot - c.it.reduce((s, i) => s + lab(i, Math.max(40, w)), 0) - (c.it.length - 1) * gap * .4) / c.h)); if (w > 0 && (!best || w > best.w)) best = { n, w, cols }
   }
-  if (!best) return; const { n, w, cols } = best, x0 = F.x + (F.w - (w * n + gap * (n - 1))) / 2;
-  cols.forEach((c, k) => { const kk = ST.rtl ? n - 1 - k : k, tot = c.it.reduce((s, i) => s + ars[i] * w + lab(i, w), 0) + (c.it.length - 1) * gap * .4; let y = F.y + top + (F.h - top - bot - tot) / 2; for (const i of c.it) { const h = ars[i] * w; ST.cards[i] = { x: x0 + kk * (w + gap) + w / 2, y: y + h / 2, w, h, col: kk, r: list[i] }; y += h + lab(i, w) + gap * .4 } })
+  if (!best) return; const { n, w, cols } = best, x0 = F.x + (F.w - (w * n + gap * (n - 1))) / 2, xOf = k => x0 + (ST.rtl ? n - 1 - k : k) * (w + gap) + w / 2;
+  cols.forEach((c, k) => { const tot = c.it.reduce((s, i) => s + ars[i] * w + lab(i, w), 0) + (c.it.length - 1) * gap * .4; let y = F.y + top + (F.h - top - bot - tot) / 2; for (const i of c.it) { const h = ars[i] * w; ST.cards[i] = { x: xOf(k), y: y + h / 2, w, h, col: ST.rtl ? n - 1 - k : k, r: list[i] }; y += h + lab(i, w) + gap * .4 } });
+  if (!gs) return; const wide = w * n + gap * (n - 1), first = ST.cards.slice(0, A);
+  ST.grp.push({ x: x0, y: Math.max(F.y + 26, Math.min(...first.map(c => c.y - c.h / 2)) - hf * 1.3 - 16), w: wide });
+  let y0 = Math.max(F.y + F.h - bot + 34, Math.max(...first.map((c, i) => c.y + c.h / 2 + lab(i, w))) + 40);      // the next heading shows at the foot of the area, its pictures come up with a scroll
+  for (let g = 1; g < gs.length; g++) {
+    ST.grp.push({ x: x0, y: y0, w: wide }); const hs = Array(n).fill(y0 + hf * 1.3 + 18);
+    list.forEach((r, i) => { if (gOf(i) !== g) return; let k = 0; for (let q = 1; q < n; q++) if (hs[q] < hs[k] - 1) k = q; const h = ars[i] * w; ST.cards[i] = { x: xOf(k), y: hs[k] + h / 2, w, h, col: ST.rtl ? n - 1 - k : k, r }; hs[k] += h + lab(i, w) + gap * .4 });
+    y0 = Math.max(...hs) + 40
+  }
+  ST.max = Math.max(0, y0 - (F.y + F.h) + 30)
 }
 function stageLabels() {
   const F = ST.F, cap = $('.cap', rev); $$('.sc', rev).forEach((a, i) => { const c = ST.cards[i]; if (!c) return; a.style.width = c.w + 'px'; a.style.height = c.h + 'px'; a.style.transform = `translate(${c.x - c.w / 2}px,${c.y - c.h / 2}px)` });
+  $$('.sg', rev).forEach((el, j) => { const g = ST.grp[j]; el.hidden = !g; if (!g) return; el.style.width = g.w + 'px'; el.style.transform = `translate(${g.x}px,${g.y}px)` });
   if (!cap) { steady(rev); ST.fl = []; return } ST.fl = []; const pl = ST.mode === 'player', w = pl ? ST.capW : Math.min(F.w - 44, 560), x = pl ? ST.px - w / 2 : F.x + (F.w - w) / 2;
   cap.style.width = w + 'px'; cap.style.left = x + 'px'; cap.style.top = (pl ? (ST.one ? F.y : ST.py + ST.R + 30) : F.y + (ST.one ? 2 : 92)) + 'px'; cap.style.textAlign = pl ? 'center' : ''; if (pl) { steady(rev); return }
   const more = $('.more', rev), m = stageMe('about'); more.style.width = w + 'px'; more.style.left = x + 'px'; more.style.top = m.y + 30 + 'px'; steady(rev);
@@ -769,6 +790,7 @@ function stageFrame(now) {
     const len = mode === 'photos' ? 34 : Math.min(34, ST.sc + 1), y = F.y - (mode === 'photos' ? 14 : 4), g = sx.createLinearGradient(0, y, 0, y + len); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = mode === 'photos' || ST.sc > 1 ? 1 : Math.max(0, 1 - age / 500); sx.fillStyle = g; sx.fillRect(0, 0, ST.W, y + len); sx.globalCompositeOperation = 'source-over'; sx.globalAlpha = 1
   }
+  $$('.sg', rev).forEach((el, j) => { const g = ST.grp[j]; if (!g) return; const y = g.y - ST.sc; if (ST.one) { const o = ST.sc < 1 ? 1 : Math.max(0, Math.min(1, (y + 30 - F.y) / 30)); el.style.opacity = o } el.style.transform = `translate(${g.x.toFixed(1)}px,${y.toFixed(1)}px)` });
   $$('.sc', rev).forEach((a, i) => { const c = ST.cards[i]; if (!c) return; if (ST.one) { const o = ST.sc < 1 ? 1 : Math.max(0, Math.min(1, (c.y + c.h / 2 + (c.dy || 0) - F.y) / 30)); a.style.opacity = o; a.style.pointerEvents = o < .3 ? 'none' : '' } a.style.transform = `translate(${(c.x - c.w / 2 + (c.dx || 0)).toFixed(1)}px,${(c.y - c.h / 2 + (c.dy || 0)).toFixed(1)}px)` })
 }
 // the small screen at the end of the tunnel: the player itself, changing picture on every beat

@@ -120,6 +120,7 @@ const built = [
   ...ai.map((a) => ({
     imgs: moreImgs(a.img),
     en: a.title, he: a.title_he || a.title, den: a.desc || '', dhe: a.desc_he || a.desc || '',
+    ...(a.group ? { g: a.group } : {}),      // "group": the rows of a group stand together after the others, under its own heading (content/ai/groups.json)
     img: a.img ? light(`content/ai/img/${a.img}`, u(`ai/img/${a.img}`)) : null, ar: a.img ? ratio(`content/ai/img/${a.img}`) : null,
     ...(a.view ? { x: viewOf(a.view, [a.title, a.title_he || a.title], a.url) } : { url: a.internal ? u(a.url) : a.url, ext: a.internal ? 0 : 1 }),
   })),
@@ -144,6 +145,8 @@ for (const d of demos) {
 }
 
 for (const d of demos.filter((d) => d.place)) { const at = built.findIndex((r) => r.art === d.slug); built.splice(d.place - 1, 0, ...built.splice(at, 1)); }      // "place": 2 = second in Things
+built.push(...built.splice(0).sort((a, b) => (a.g ? 1 : 0) - (b.g ? 1 : 0)));      // a group's rows go last, in their own order (the sort keeps the order inside)
+const groups = json('content/ai/groups.json', null);
 
 const ytOf = (md) => (md.match(/\{\{yt\s+([\w-]+)\}\}/) || [])[1];
 const artlistMd = pagesMd.find((p) => p.slug === 'artlist');
@@ -196,7 +199,7 @@ for (const d of demos) {
 }
 
 const DATA = {
-  prefix: PREFIX, audio: AUDIO || PREFIX, media: MEDIA || PREFIX, hd: json('content/site.json', {}).clips_hd ? 1 : 0, mid: json('content/site.json', {}).photos_mid ? 1 : 0, produced: json('content/beats/produced.json', null), beats: tracks, ph: shortPhotos(photos), built, adam, projects, about, articles, me: exists('site/me/me.jpg') ? { photo: u('me/me.jpg'), home: u('me/home.webp'), city: u('me/city.jpg') } : null, anime: json('content/home.json', {}).anime || [], opening: json('content/site.json', {}).opening || [],
+  prefix: PREFIX, audio: AUDIO || PREFIX, media: MEDIA || PREFIX, hd: json('content/site.json', {}).clips_hd ? 1 : 0, mid: json('content/site.json', {}).photos_mid ? 1 : 0, produced: json('content/beats/produced.json', null), beats: tracks, ph: shortPhotos(photos), built, groups, adam, projects, about, articles, me: exists('site/me/me.jpg') ? { photo: u('me/me.jpg'), home: u('me/home.webp'), city: u('me/city.jpg') } : null, anime: json('content/home.json', {}).anime || [], opening: json('content/site.json', {}).opening || [],
   x: VIEW,
 };
 const LINE = json('site/logo/chocho-line.json', { w: 100, h: 50, sw: 3, p: [[0, 25], [100, 25]] });

@@ -81,6 +81,8 @@ html.hascur,html.hascur *{cursor:none!important}
 .rev .more p{margin:0 0 .85em;font-size:inherit;line-height:inherit}
 .rev .more a{pointer-events:auto}.rev .more p:not(.ap) a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;display:inline-block;padding-block:6px}
 .rev .ln{display:flex;flex-wrap:wrap;gap:4px 18px}
+.rev .sg{position:absolute;left:0;top:0;margin:0;font-size:clamp(18px,1.6vw,24px);line-height:1.3;font-weight:560;letter-spacing:-.02em;text-align:start;pointer-events:none;will-change:transform}
+.home.one .rev .sg,.rev.one .sg{font-size:clamp(19px,5vw,24px)}
 .rev .cap{position:absolute;margin:0;font-size:clamp(16px,1.5vw,20px);line-height:1.45;font-weight:320;text-wrap:balance}
 .index,.make,.top{position:relative;z-index:2}
 
@@ -115,7 +117,7 @@ html.hascur,html.hascur *{cursor:none!important}
   /* a phone's screen is tall: its words stand beside it */
   .rows.cards .li.tall{grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:20px}
   .rows.cards .tall .li-p{grid-column:1;grid-row:1/3}.rows.cards .tall .lt{grid-column:2;grid-row:1;margin-top:-4px}.rows.cards .tall .ld{grid-column:2;grid-row:2;align-self:start}
-  .sheet .prod{max-width:none;margin-top:34px}.sps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:clamp(28px,3.6vw,52px);row-gap:4px}
+  .sheet .prod{max-width:none;margin-top:34px}.sheet .prod.grp{margin:2px 0 30px}.sheet .prod.grp0{margin-top:0}.sps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:clamp(28px,3.6vw,52px);row-gap:4px}
 }
 @media (min-width:1180px){.rows.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:981px) and (hover:hover){.rows.cards .li:hover .li-p,.rows.cards .li:hover .li-q{transform:translateY(-5px);rotate:-.5deg}.rows.cards .li:nth-child(even):hover .li-p{rotate:.5deg}}
@@ -216,6 +218,7 @@ button.dd:hover,button.dd.on{color:var(--accent)}
 
 /* productions: songs he produced, as Spotify players under the projects */
 .prod{margin-top:54px;max-width:640px}
+.prod.grp{max-width:none;margin:46px 0 14px}.prod.grp0{margin-top:4px}
 .prod h2{font-size:clamp(28px,5vw,44px);line-height:1.1;letter-spacing:-.03em;font-weight:560;margin:0 0 6px}
 .prod .ld a{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 .prod .ld a:hover{color:var(--ink)}

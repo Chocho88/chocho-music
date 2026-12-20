@@ -24,5 +24,38 @@
     "desc": "a game boy style rpg in tel aviv. the karaoke empire is taking over the city, zone by zone, and you fight them on the way to a rent-controlled apartment.",
     "desc_he": "משחק תפקידים בסגנון גיימבוי בתל אביב. אימפריית הקריוקי משתלטת על העיר, אזור אחרי אזור, ואתה נלחם בה בדרך לדירה בשכירות מפוקחת.",
     "view": "tlv-mon"
+  },
+  {
+    "title": "representations of masculinity in dudu faruk's music videos",
+    "title_he": "ייצוגי גבריות בקליפים של דודו פארוק",
+    "img": "dudu-faruk.jpg",
+    "url": "/dudu-faruk/",
+    "date": "2020",
+    "group": "academic",
+    "view": "dudu-faruk",
+    "desc": "in this paper i looked at how masculinity is represented in popular culture, through the music videos of dudu faruk. faruk, a fictional character played by uri kumai, is the most extreme form of the israeli ars, the local street macho, and the first to bring the ugliest expression of israeliness to center stage, which is why he was a case i wanted to study.",
+    "desc_he": "בעבודה הזאת בדקתי את ייצוגי הגבריות בתרבות הפופולרית כפי שהם באים לידי ביטוי בקליפים של דודו פארוק. פארוק, דמות בדיונית שמגלם אורי קומאי, הוא התגלמותו הקיצונית של דימוי הערס הישראלי והראשון שהביא ביטוי מכוער ביותר של הישראליות לקדמת הבמה, ולכן הוא מקרה מעניין שרציתי לחקור."
+  },
+  {
+    "title": "ze ani (this is me)",
+    "title_he": "זה אני",
+    "img": "ze-ani.jpg",
+    "url": "/ze-ani/",
+    "date": "2022",
+    "group": "academic",
+    "view": "ze-ani",
+    "desc": "in this paper my research question was why eyal golan's songs were chosen to tell the story of the play. bringing mizrahi music, and eyal golan's controversial public image, into the secular synagogue is an interesting event that i want to explore.",
+    "desc_he": "בעבודה הזאת שאלת המחקר שהתמקדתי בה היא מדוע בחרו בשיריו של אייל גולן כדי לספר את המחזה. הכנסת של המוזיקה המזרחית, ודמותו הציבורית השנויה במחלוקת של אייל גולן אל תוך בית הכנסת החילוני הוא אירוע מעניין שאני רוצה לחקור."
+  },
+  {
+    "title": "representations of trauma in israeli pop music after the events of october 7",
+    "title_he": "ייצוגים של טראומה במוזיקת פופ הישראלית בעקבות אירועי השבעה באוקטובר",
+    "img": "trauma-pop.jpg",
+    "url": "/trauma-pop/",
+    "date": "2026",
+    "group": "academic",
+    "view": "trauma-pop",
+    "desc": "in this paper i asked how trauma, personal and collective, is represented in israeli popular music in the two years after october 7. since 7.10 something in israeli taste changed sharply, and when there were no words, israeli pop filled the void, so i wanted to explore what it said through eight songs.",
+    "desc_he": "בעבודה הזאת שאלתי כיצד מיוצגת טראומה, אישית וגם קולקטיבית, במוזיקה הפופולרית בישראל בשנתיים שאחרי השבעה באוקטובר. מאז 7.10 משהו בטעם הישראלי השתנה בחדות, וכשלא היו מילים הפופ הישראלי מילא את החלל, ולכן רציתי לחקור מה הוא אמר דרך שמונה שירים."
   }
 ]

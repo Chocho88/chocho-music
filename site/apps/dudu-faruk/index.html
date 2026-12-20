@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>ייצוגי גבריות בקליפים של דודו פארוק</title>
+<meta name="claude:search" content="A Hebrew long-form reading page of a university paper on representations of masculinity in three music videos by the rapper character Dudu Faruk, with the full text, a video at the top and frames from the clips. Minimal white layout, right to left, with a contents list and a reading progress line. Like an essay or article page.">
+<style>@font-face{font-family:"Bricolage Grotesque";src:url("../fonts/BricolageGrotesque-var.woff2") format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Noto Sans Hebrew";src:url("../fonts/NotoSansHebrew-var.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}</style>
+<style>:root{--bg:#ffffff;--ink:#1d1c19;--muted:#68645d;--line:#eceae5;--hover:#f5f4f0;--accent:#1c7a50;--frame:#ffffff;--ring:rgba(29,28,25,.12);--glass:rgba(255,255,255,.95);--font:"Bricolage Grotesque","Noto Sans Hebrew",system-ui,-apple-system,"Segoe UI",sans-serif;--ease:cubic-bezier(.2,.8,.2,1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--ink:#f6f5f0;--muted:#807d76;--line:#1d1d1c;--hover:#141413;--accent:#1f8a57;--frame:#f6f4ee;--ring:rgba(255,255,255,.17);--glass:rgba(0,0,0,.94);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000000;--ink:#f6f5f0;--muted:#807d76;--line:#1d1d1c;--hover:#141413;--accent:#1f8a57;--frame:#f6f4ee;--ring:rgba(255,255,255,.17);--glass:rgba(0,0,0,.94);color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0}
+html{overflow-x:clip;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:clip;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+::selection{background:var(--accent);color:var(--bg)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+svg{display:block}
+bdi{unicode-bidi:isolate}
+.nw{white-space:nowrap}
+.gut{padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px))}
+
+/* round icon buttons, as on the site */
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;transition:background .2s,transform .2s var(--ease);-webkit-tap-highlight-color:transparent}
+.round:hover{background:var(--hover)}
+.round:active{transform:scale(.9)}
+[dir="rtl"] .back svg{transform:scaleX(-1)}
+.back{margin-inline-start:-10px}
+
+/* reading progress */
+.progress{position:fixed;top:0;inset-inline:0;height:2px;z-index:40;pointer-events:none}
+.progress i{display:block;height:100%;background:var(--accent);transform:scaleX(var(--p,0));transform-origin:100% 50%}
+[dir="ltr"] .progress i{transform-origin:0 50%}
+
+/* bar */
+.bar{position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top,0px);transition:background .3s,box-shadow .3s}
+.bar-in{max-width:1180px;margin-inline:auto;display:flex;align-items:center;justify-content:space-between;min-height:56px}
+.bar.on{background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--line)}
+.tocbtn{margin-inline-end:-10px}
+
+/* article */
+.wrap{max-width:1180px;margin-inline:auto;padding-bottom:150px}
+.head,.text{max-width:68ch}
+.head{animation:secIn .7s var(--ease) backwards}
+h1{font-size:clamp(31px,7.4vw,56px);line-height:1.14;letter-spacing:-.012em;font-weight:700;margin:14px 0 14px;text-wrap:balance}
+.meta>span{white-space:nowrap}
+.meta{display:flex;flex-wrap:wrap;column-gap:0;row-gap:2px;margin:0 0 6px;color:var(--muted);font-size:15px;line-height:1.45}
+.sep{padding-inline:.45em;color:var(--muted)}
+@keyframes secIn{from{opacity:0;transform:translateY(16px)}}
+
+/* video slot: framed like the site's demos, round black play button */
+.vid{margin:26px 0 6px}
+html.js .vid{display:none}
+html.js .vid.ok{display:block;animation:secIn .6s var(--ease) backwards}
+.vframe{position:relative;box-sizing:content-box;aspect-ratio:16/9;border:4px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring);background:#000;overflow:hidden}
+.vframe video{display:block;width:100%;height:100%;object-fit:cover;background:#000}
+.play{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;display:grid;place-items:center;background:#000;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.28);transition:transform .25s var(--ease),opacity .25s}
+.play svg{margin-left:3px}
+.play:hover{transform:scale(1.06)}
+.play:active{transform:scale(.92)}
+.vid.on .play{opacity:0;pointer-events:none;transform:scale(.6)}
+
+/* the text */
+.text{font-size:clamp(17px,1.5vw,19px);line-height:1.8;font-weight:400;margin-top:34px}
+.text p{margin:0 0 1.15em;text-wrap:pretty}
+.text h2{font-size:clamp(23px,2.8vw,31px);line-height:1.25;letter-spacing:-.01em;font-weight:700;margin:2.1em 0 .6em;text-wrap:balance}
+.text h3{font-size:clamp(19px,2vw,23px);line-height:1.35;font-weight:700;margin:1.8em 0 .5em;text-wrap:balance}
+.text h4{font-size:1em;line-height:1.5;font-weight:700;margin:1.6em 0 .35em}
+.text h2:first-child{margin-top:.6em}
+.text h2,.text h3,.text h4{scroll-margin-top:72px}
+.text strong{font-weight:700}
+.text blockquote{margin:1.5em 0;padding-inline-start:1.1em;border-inline-start:2px solid var(--ink)}
+.text blockquote p{margin-bottom:.8em}
+.text blockquote p:last-child{margin-bottom:0}
+.text ul{margin:0 0 1.2em;padding-inline-start:1.2em}
+.text li{margin-bottom:.45em}
+.text .credits{color:var(--muted);font-size:.9em;line-height:1.6;margin:-.15em 0 1em}
+.text a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px;overflow-wrap:anywhere;transition:color .2s,text-decoration-color .2s}
+.text a:hover{color:var(--ink);text-decoration-color:var(--ink)}
+
+/* clip frames: a thin white border, no shadow */
+.frames{display:grid;gap:8px;margin:1.6em 0 2em}
+.frames.two,.frames.four{grid-template-columns:1fr 1fr}
+.frames img{display:block;width:100%;height:auto;border:3px solid var(--frame);border-radius:3px;box-shadow:0 0 0 1px var(--ring);background:var(--hover)}
+@media (min-width:700px){.frames img{border-width:4px}.frames{gap:10px}}
+
+/* bibliography in smaller type */
+.biblio{font-size:.86em;line-height:1.65;margin-top:3em;padding-top:.4em;border-top:1px solid var(--line)}
+.biblio h2{font-size:1.45em}
+.biblio h3.bibh{font-size:1.05em;margin:1.6em 0 .6em}
+.bib{list-style:none;padding:0;margin:0 0 1em}
+.bib li{margin:0 0 .9em;padding-inline-start:1.4em;text-indent:-1.4em}
+.bib li[dir="ltr"]{text-align:left}
+
+/* contents */
+.toc ol{list-style:none;margin:0;padding:0}
+.toc a{display:block;padding:6px 0;color:var(--muted);font-size:15px;line-height:1.35;transition:color .2s}
+.toc a:hover{color:var(--ink)}
+.toc a.on{color:var(--accent)}
+.toc .t3 a{padding-inline-start:14px;font-size:14px}
+@media (max-width:1179px){
+  .toc{position:fixed;inset:calc(56px + env(safe-area-inset-top,0px)) 0 0 0;z-index:29;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:10px max(22px,env(safe-area-inset-right,0px)) 60px max(22px,env(safe-area-inset-left,0px));opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:opacity .25s,transform .35s var(--ease),visibility 0s .35s}
+  .toc.open{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .25s,transform .35s var(--ease)}
+  .toc a{font-size:17px;padding:9px 0}
+  .toc .t3 a{font-size:15px;padding:7px 0 7px;padding-inline-start:16px}
+  body.tocopen{overflow:hidden}
+  .bar.open{background:var(--bg);box-shadow:0 1px 0 var(--line)}
+}
+@media (min-width:1180px){
+  .article .wrap{display:grid;grid-template-columns:minmax(0,68ch) minmax(0,1fr);column-gap:72px;align-items:start}
+  .head{grid-column:1}
+  .text{grid-column:1}
+  .article .toc{grid-column:2;grid-row:1 / span 2;position:sticky;top:80px;max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;max-width:300px;justify-self:end;width:100%;padding-top:20px}
+  .tocbtn{display:none}
+}
+
+/* section index */
+.index h1{font-size:clamp(44px,9vw,84px);line-height:1.05;letter-spacing:-.01em;margin:18px 0 30px}
+.ibar{display:flex;align-items:center;min-height:56px;padding-top:env(safe-area-inset-top,0px)}
+.index .wrap{max-width:860px}
+.papers{list-style:none;margin:0;padding:0}
+.papers li{animation:secIn .7s var(--ease) backwards}
+.papers li:nth-child(2){animation-delay:60ms}.papers li:nth-child(3){animation-delay:120ms}
+.paper{display:block;padding:20px 0 22px;border-top:1px solid var(--line);transition:opacity .35s;-webkit-tap-highlight-color:transparent}
+.papers li:last-child .paper{border-bottom:1px solid var(--line)}
+@media (hover:hover){.papers:has(.paper:hover) .paper:not(:hover){opacity:.32}}
+.pt{display:block;font-size:clamp(21px,2.6vw,30px);line-height:1.25;letter-spacing:-.01em;font-weight:600;text-wrap:balance}
+.pm{display:flex;flex-wrap:wrap;margin-top:7px;color:var(--muted);font-size:14px}
+.pd{display:block;margin-top:8px;color:var(--muted);font-size:16px;line-height:1.55;max-width:60ch;text-wrap:pretty}
+.bib strong{font-weight:inherit}
+</style>
+</head>
+<body class="article">
+<div class="progress" aria-hidden="true"><i></i></div>
+<header class="bar gut"><div class="bar-in">
+  <a class="round back" href="../" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <button class="round tocbtn" type="button" aria-label="Contents" aria-expanded="false" aria-controls="toc"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+</div></header>
+<div class="wrap gut">
+  <div class="head">
+    <h1>ייצוגי גבריות בקליפים של דודו פארוק</h1>
+    <p class="meta"><span>ממ"ן 13</span><span><span class=sep>·</span>תקשורת כתרבות</span><span><span class=sep>·</span>2020</span></p>
+    <figure class="vid" data-vid>
+  <div class="vframe">
+    <video src="video.mp4" poster="poster.jpg" preload="metadata" playsinline></video>
+    <button class="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>
+  </div>
+</figure>
+  </div>
+  <nav class="toc" id="toc" aria-label="Contents"><ol><li class="t2"><a href="#s1">סקירה ספרותית</a></li><li class="t2"><a href="#s2">שאלת המחקר ושיטת המחקר</a></li><li class="t2"><a href="#s3">ניתוח</a></li><li class="t3"><a href="#s4">קליפ ראשון: אלירן סבג (למה ככה חזק)</a></li><li class="t3"><a href="#s5">קליפ 2: דוד המלך (ערק ערק ערק)</a></li><li class="t3"><a href="#s6">קליפ 3: סטפן לגר</a></li><li class="t2"><a href="#s7">דיון</a></li><li class="t3"><a href="#s8">1. הגבר המצליח / הרוקסטאר / שהוכיח את עצמו</a></li><li class="t3"><a href="#s9">2. היפר גבריות והגבר האלים</a></li><li class="t2"><a href="#s10">ביבליוגרפיה</a></li></ol></nav>
+  <article class="text">
+<h2 id="s1">סקירה ספרותית</h2>
+<p>בעבודה פרה סמינריונית זו מטרתי היא לבדוק ולחקור את ייצוגי הגבריות בתרבות הפופולרית כפי שהם באים לידי ביטוי בקליפים של דודו פארוק. לצורך כך אציג בחלק זה של העבודה מאמרים העוסקים בנושאי מגדר ובסטריאוטיפים גבריים, ואנסה לפענח אילו דימויים נוצרים מאותם סטריאוטיפים. לאחר מכן אציג מאמר המתאר את סגנון המוזיקה "<bdi>TRAP</bdi>" וכיצד הוא מכיל בתוכו פוטנציאל גדול לשחרור. בהמשך העבודה אנתח שלושה קליפים של דודו פארוק ואשווה את הממצאים ביחס לגישות השונות מהסקירה הספרותית.</p>
+<p>דודו פארוק הוא דמות בדיונית שמשוחקת על ידי אורי קומאי, צעיר תל אביבי בן טובים בעל חוש ביקורתי מפותח. פארוק הוא התגלמותו הקיצונית של דימוי הערס הישראלי, הוא קיצוני כי הוא מתבטא בצורה ישירה, גסה, אלימה ומחפיצה כלפי נשים, אך גם כלפי גברים כפי שנראה בהמשך. דודו פארוק הוא ראפר, לא הראפר הראשון בישראל, גם לא המוזיקאי הראשון שהתחזה לדמות כדי לקיים את המוזיקה שלו, אבל הוא ללא ספק הראשון שהביא ביטוי מכוער ביותר של הישראליות לקדמת הבמה.</p>
+<p>הסגנון המוזיקלי שמזוהה עם פארוק הוא <bdi>TRAP MUSIC</bdi>, תת ז'אנר בהיפ הופ האמריקאי שהתפתח בדרום ארצות הברית ובעיקר בסצנת מועדוני החשפנות של אטלנטה, ג'ורג'יה בסוף שנות ה-90, בתחילה מוזיקה זו נקראה <bdi>Dirty south music</bdi> (מוזיקה מהדרום המלוכלך). הסגנון חדר למיינסטרים בעיקר בעשור האחרון, והוא נוכח במיוחד בסאונד שמאפיין את מוזיקת הפופ המערבית בשנים האחרונות.</p>
+<p>כפי שמתאר במאמרו <bdi>J.Kaluža</bdi>)) סגנון החיים של מועדוני החשפנות ועסקאות הסמים המפוקפקות היווה מקום מפלט מקשיי היום יום של אזרחים אפרו אמריקאים, שמצאו את הדרך להתעשר בקלות על ידי סרסור וסחר בסמים. מוזיקת <bdi>TRAP</bdi> ליוותה את סגנון החיים הזה, הטקסטים בשירים תיארו סיטואציות מסוכנות של עסקאות בסמטאות חשוכות, השירים הכילו דגימות של יריות אקדח ומנגינות מסונתזות ומונוטוניות אשר יצרו אווירה מתוחה לאורך השירים, אווירה של סכנה, כמו זו שמרגיש מי שמחכה בקצה הסמטה לחברו שיחזור עם הכסף מעסקת סמים. "אולפני ההקלטות, שבהם נוצר לראשונה הסאונד של מוזיקת טראפ, היו בדרך כלל תוצר לוואי של עודפי הכסף של פעילויות בלתי חוקיות, בעוד שמועדוני לילה מקומיים, מועדוני חשפנות ופינות רחוב היו בדרך כלל מקומות שבהם נצרכה מוזיקת ​​טראפ." (<bdi>J.Kaluža p.26</bdi>)</p>
+<p>המלכודת היא גם דימוי למלכוד בו המעמד הנמוך נמצא כאשר הוא נדרש לבחור בין כניעה לעוני אינסופי וציות לחוקים, או לקיחת החוק לידיים והתעשרות מפשע, כפי שמפרט במאמרו <bdi>Roberts(2017)</bdi>:</p>
+<blockquote><p>" מוזיקת טראפ מציגה מציאות רב-פעמית: מציאות של לחיות במלכוד מצד אחד, ומציאות של הצלחה קיצונית ("<bdi>Nothing to Something</bdi>") מהצד השני.</p><p>הסגנון מבטא ומציג סיפור של מעבר מקצה אחד של מציאות חברתית לאחרת. זו מציאות של חיי "בריון" של הרחובות מצד אחד, וסוג מסוים של מציאות "חלום אמריקאי" מצד שני. כאן לא נמצא מצג ריאליסטי של חיי העשירים, אלא שבא לידי ביטוי הוא הפנטזיה של החיים העשירים מנקודת מבטו של העניים."</p></blockquote>
+<p>הביטים (מקצבים) כללו חזרות רפטטיביות של מצילות ותופים אלקטרונים, המאפיין הבולט ביותר בסאונד של הטראפ הוא 808, מכונת תופים של חברת <bdi>ROLAND</bdi> היפנית, שבמקור פיתחה מכונת תופים שתוכל לשמש נגני גיטרה כדי להתאמן בנגינה עם מקצבים. הצלילים במכונה לא הוקלטו מתופים חיים, אלא נוצרו בסינתזה (חיבור גלי קול ליצירת צלילים) וזהו מאפיין דומיננטי בטראפ עד היום, המכונתיות. בהיפ הופ של המזרח והמערב היו לרוב דגימות משירים ישנים (סימפולים) או כלים חיים מוקלטים, בטראפ נוצר ממד אחר, חדש, המשרת מעולה את המציאות המוזיקלית הפוסטמודרנית. קל לתכנת מקצב טראפ סטנדרטי, ולא צריך לדעת לשיר בצורה מקצועית כי יש <bdi>AUTOTUNE</bdi> שמתקן זיופים בשירה, ולכן כל הרעיון של העברת מסר בתוך מוזיקה נהייה אפקטיבי מאוד בז'אנר הזה, בשל הקלות לשעתק דגמים ממנו ולשתול בתוכם מסרים חדשים.</p>
+<p>טראפ נמצא היום בכל מקום במוזיקה, לאחר שנים רבות שנחשב לבן החורג של ההיפ הופ, אמנים כמו קנדריק לאמאר, דרייק, וגם אמינם אימצו אלמנטים ממנו, או אפילו צמחו לתוכו והושפעו ממנו. ואכן היום הטראפ נמצא בראש רשימת ההשמעות בפופ האמריקאי (<bdi>Cardi B, 21 savage, Lil nas X, Post Malone</bdi>) ופיתח מגוון רחב מאוד של תתי ז'אנר המושפעים ממנו, אך האלמנטים היסודיים בו נותרו המכונתיות, הגולמיות ((<bdi>RAW</bdi> וגם ריבוי הקולות הדוברים בו, ראפרים הרשו לעצמם "למלמל" את המילים ולשיר בחוסר כריזמה מכוון המזוהה עם הסגנון ( (<bdi>MUMBLE RAP</bdi>.</p>
+<p>אם עד עכשיו בהיפ הופ התדמיות הגבריות היו דומות באופן יחסי וייצגו את הגבר המאצ'ואיסטי החזק, הטראפ פתח את דלתו לגבריות חדשה ומכילה יותר כשנקשר גם במוזיקת <bdi>EMO</bdi> רגישה יותר ((<bdi>Lil peep</bdi>,</p>
+<p>או בקליפים בשיריו של <bdi>Lil Dicky</bdi> הראפר והקומיקאי הלבן, סכר הדימויים שראפ יכול לייצג נפרץ הודות לקלות שבה הז'אנר חדר למיינסטרים, והקלות שבה ניתן "לשעתק" אלמנטים ממנו.</p>
+<p>עמית קמה (2014) מסביר את התפישה הכללית לפיה בעלי הכוח בחברה הם גברים כתוצר של הבנייה חברתית של המציאות דרך המושג "הגמוניה" – שליטה של בעלי הכח שמבוססת על ערכים מרכזיים שלגביהם קונצנזוס נרחב והם נחשבים חלק מהסדר הטבעי בחברה. בנוסף הוא מתאר את תפקידם של אמצעי התקשורת בתהליך יצירת הסכמה חברתית, כאלו שמייצרים את אותה הסכמה באופן הצגתן של קבוצות חברתיות בתכני התקשורת עצמם.</p>
+<p>במאמרה "מי גבר?" (2017) חקרה דפנה הירש תיאוריות של גבריות במבט ביקורתי, ומצאה שהאידאל "גבר הגמוני" לא מסביר בצורה חד משמעית את הפער בין סטטוס גברי לסטטוס חברתי. היא מציגה מודל מאתגר לפיו "גבריות מחאה" היא גבריות שוליים המקבצת תימות מהגבריות ההגמונית, ומעבירה אותם טרנספורמציה כדי להציג מחדש הקשרים של עוני ונחשלות. בנוסף, היא מציגה סקירה של עקרונות מארגנים העומדים בבסיס הרפרטואר המערבי-מודרני של גבריות: כוח פיזי, מיניות הטרוסקסואלית, אומץ לב, יכולת להפעיל אלימות, שליטה ושליטה עצמית, כוח סבל, אוטונומיה, אקטיביות, רציונליות ופרודוקטיביות. היא טוענת שהפערים בין כל אחד מאותם עקרונות ניתנים לפרשנות שונה ותלוית תרבות, כך למשל "בישראל ממדי הגבריות המזוהים עם הצבא, ובפרט עם לחימה, זוכים ליוקרה גבוהה לעומת ממדים אחרים".</p>
+<p>טענות מוקדמות יותר ניתן למצוא במאמר של וסטרגראד ושרודר (1985) שחקר ייצוגי מגדר בפרסומות, וגילה כי בפרסומות המיועדות לגברים, יש שימוש בריבוי של דמויות נשיות, כאשר הנשים מיוצגות ככנועות וחלשות. הם קבעו כי ניתן לפרש את ריבוי הנשים הכנועות ככמיהה גברית לזמנים נשכחים, בהם לא היה ערעור על ריבונותם של הגברים ו"גבר אמיתי" יכול היה לקחת מה שמתחשק לו מהעולם, אותו גבר אמיתי תואר לעתים קרובות כחיה מינית, פראית ועמידה בפני כל סוג של סכנה.</p>
+<p>במאמרו "הצפנה ופענוח" (1993) מסביר הול את תהליך הפקת המשמעויות מטקסטים תקשורתיים ואת צריכתן. הוא מסביר כי כל מסר וסימן שנמצאים בטקסט עברו הבנייה כלשהי, ולפי כך כל מסר מחובר ברמה מסוימת לערך שאותו הוא מסמן, לעיתים ברמה שמרגישה כמעט טבעית, זאת בעקבות טבעון של המסרים שמסתיר את השיטות להבניית המסר.</p>
+<p>כיאה לישראל שנוטה לאמץ טרנדים באיחור מאחותה הגדולה ארה"ב, היה חסר בישראל רק בחור אחד שירים את הכפפה ויצעק את צעקת הטראפ. והנה קם אורי קומאי, וצעק את צעקת המדוכאים הישראלים, אבל מאיזה צד הוא צועק? מהצד ההגמוני שגדל בצפון תל אביב וחשש להתקרב לדרום העיר כדי לא ליפול קורבן לאחד הדודו פארוקים שימצא שם? או שהוא צועק מהצד הפארוקי, המקופח, שרק רוצה לחיות כמו בן מלך בלי דין וחשבון לאף אחד, לשתות ערק ולצחוק להגמוניה בפנים?</p>
+<h2 id="s2">שאלת המחקר ושיטת המחקר</h2>
+<p>תופעות ויראליות בתרבות הפופולרית משמשות מאגר בלתי נדלה למחקר אקדמי בנוגע לשאלות הייצוג של סטריאוטיפים שונים ולשעתוק שלהם. בדיקת הייצוג של סטריאוטיפים בתכנים של התרבות הפופולרית יכולה להסביר את האופן בו מוצפנים מסרים מסוימים בתכנים של התרבות הפופולרית. במחקר זה אעסוק בשאלה <strong>"מהם הייצוגים הגבריים בקליפים לשירים של דודו פארוק?"</strong> במטרה לזהות סטריאוטיפ מחודש ומוקצן יותר לגבריות.</p>
+<p>שיטת המחקר תהיה ניתוח תוכן איכותני עפ"י הכלים של פיסק (<bdi>Fiske, 1987</bdi>) אותם הוא מציג במאמרו "<strong><bdi>Some television, some topics and some terminology</bdi></strong>". פיסק מציע ארבע רמות של קודים הנקבעים ונשלטים ע"י כללים ומוסכמות שמשותפים לבני החברה והתרבות, ובעזרתם ניתן להעביר משמעות בהתאם לכוונת המוען:</p>
+<ul><li><strong>קודים חברתיים</strong> – היוצרים ומעבירים משמעויות חברתיות. בהקשר זה אבדוק את המשמעויות של הקודים החברתיים סביב גבריות.</li><li><strong>קודים טכניים</strong> – הקשורים לשפת הטלוויזיה. בהקשר זה אבדוק את המשמעויות של הקודים הטכניים סביב גבריות.</li><li><strong>קונבנציות ייצוג</strong> – האופן שבו מועברת משמעות מסוימת.</li><li><strong>קודים אידיאולוגיים</strong> – ממוקדים בערכים ובמאפיינים שמועברים בטקסט סביב נושאים שונים, כאשר במחקר זה הזיקה תהיה סביב ייצוג הגבריות, במטרה לזהות קודים שמעבירים כללים ומוסכמות בחברה אודות תפקידו המסורתי של הגבר ותכונותיו.</li></ul>
+<p>לצורך המחקר אנתח שלושה קליפים של פארוק, ובהם מגוון ייצוגים גבריים שונים.</p>
+<p>בקליפ הראשון אבחן את השיר "אלירן סבג" (למה ככה חזק) בו הדובר בשיר הוא למעשה אורי קומאי - השחקן שמגלם את הדמות של דודו פארוק. "אלירן סבג" הוא משל לדמותו של דודו פארוק בעבור קומאי.</p>
+<p>הקליפ השני שאנתח יהיה לשיר "דוד המלך" (ערק ערק ערק) שיר שהוא מעין כרטיס ביקור לדמותו של פארוק.</p>
+<p>והקליפ השלישי שאנתח הוא לשיר "סטפן לגר" שבו לראשונה פארוק מהלל גבר אחר, סטפן לגר.</p>
+<h2 id="s3">ניתוח</h2>
+<h3 id="s4">קליפ ראשון: אלירן סבג (למה ככה חזק)</h3>
+<p><strong>קודים חברתיים: </strong>בתחילת הקליפ דודו גלוח הראש נראה מסוכן על אף מבנה גופו הצנום, הוא מתאר בטלפון באנגלית במבטא רעוע את חברו אלירן סבג, ומזהיר כי הוא "מאוד אלים", התאורה המסוימת וצבע הקיר גורמים למרחב להרגיש כמו חדר חקירות / מעצר.</p>
+<figure class="frames one"><img src="img/spaceplanet.jpg" alt="דודו פארוק מדבר בטלפון על רקע קיר כהה" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p>לאחר מכן דודו ממשיך ומתאר את דמותו של סבג כאילו כהמשך לשיחת הטלפון שפתחה את הקליפ, "הוא קם בבוקר לא זוכר מה היה אתמול / כל הבית כדורים לא של כדורסל לא של אקמול" כאן יש רמיזה לחיי רוק סטאר נהנתניים וחסרי גבולות הכוללים שימוש בסמים ואפאטיות לעולם. תדמית הרוקסטאר הגברי אשר מבלה כל יום עם בחורה אחרת וישן עד מאוחר, לא מתמודד עם רגשות ו"מעלים" את מי ש"בא לו מקולקל" מחזק את הסטראוטיפ הכוחני שפארוק יצר לעצמו. בין מאפיונר לרוקסטאר, בין ערס ישראלי למי שמכיר את חיי הזוהר מקרוב.</p>
+<p>אופן הצגתו של סבג כבחור גדול ממדים לצד דודו הצנום, הלבוש השחור המאיים והפעולות הפרימיטיביות / מטופשות (מטגן דג על מכסה מנוע של רכב) גורמות לנו להביט בו בפחד ועל דודו כעל בחור אמין ופיקח שמבין מה לא בסדר בהתנהגות של אלירן.</p>
+<figure class="frames one"><img src="img/fish_car.jpg" alt="דג מטוגן על מכסה מנוע של רכב" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p><strong>קודים טכניים:</strong> פארוק מצולם מזווית נמוכה אשר מגדילה את דמותו, כשהתאורה מייצרת מאחוריו צללים גדולים ממנו אשר תורמים לבניית דמותו כנעלה יותר, הוא גם בעל הבעות פנים ושר את השיר לעומת סבג עצמו שנראה גם הוא גדול ומאיים, אך פניו מטושטשות כמי שביצע פשע ועכשיו מופיע בחדשות. בהמשך נראה גם צל גדול ליד דודו שנראה כמו דמותו של אלירן סבג חופר קבר.</p>
+<figure class="frames two"><img src="img/lowangle_cap.jpg" alt="פארוק מצולם מזווית נמוכה" width="1200" height="675" loading="lazy" decoding="async"><img src="img/faruk_sabag.jpg" alt="פארוק לצד אלירן סבג שפניו מטושטשות" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p>כאשר פארוק שר "אני מפרק כדורים רק בשביל שיירגע המשוגע הזה" העריכה חותכת לשוט של דמותו של דודו מסתכל במראה, זהו אולי אזכור לכך שקומאי היה רוצה להעלים את הדמות האלימה שמייצג פארוק מתוכו עצמו.</p>
+<figure class="frames one"><img src="img/mirror1.jpg" alt="דודו מסתכל במראה" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p><strong>קונבנציות ייצוג:</strong> . בסוף הקליפ נראה פארוק מכסה בחול את אלירן סבג בתוך הקבר שסבג חפר לאורך הקליפ, למרות ש"אלירן סבג" מת לכאורה, הוא עדיין נמצא בדמותו של דודו בצורת קעקוע שמופיע על ידו של דודו לאחר הקבירה. כך בעצם נוצר הרושם שאף על פי שקומאי עצמו הוא ילד טוב ומבדיל בין מעשיו של סבג לבין התנהגות נאותה, יש בו בתוכו קצת מהכוחניות הגברית שאלירן סבג מייצג וכך בצורה סמלית</p>
+<figure class="frames one"><img src="img/tattoo_wrist.jpg" alt="הקעקוע על ידו של דודו" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p><strong>קודים אידאולוגיים:</strong> הגבריות מקבלת ביטויים שונים במהלך הקליפ, כאשר לרוב היא על הסקאלה שבין דימוי הרוקסטאר לדימוי עבריין עם עבר של קיפוח. אלירן סבג מבטא מאצ'ואיזם בשפת הגוף, וגם פרימיטיביות שמעידה על חוסר ההתאמה שלו לתרבות המקומית. הוא מטגן דג על מכסה המנוע, וחביתה על מכסה ביוב. דודו פארוק מוצג כאן כנאור יותר, כמבין את ההשלכות למעשיו של אלירן סבג ומבין שצריך לקחת אחריות, לכן בסוף הקליפ הוא קובר אותו בקבר שסבג חפר בעצמו כדי להחביא את גופת האישה שבאה לו מקולקל, וכך בעצם דודו פארוק מייצג את ההגמוני, השליט הנאור, אשר לא מותיר מקום לאלימות של אלירן סבג.</p>
+<h3 id="s5">קליפ 2: דוד המלך (ערק ערק ערק)</h3>
+<p><strong>קודים חברתיים:</strong> בתחילת הקליפ יוצא דודו מבניין שיכון רעוע, הוא לבוש חליפת נייק שחורה, כובע לבן ונעלי כדורגל, בידו בקבוק ערק. הוא בועט בכביש ומגרש את היונים באלימות. חליפת הספורט וההליכה הרוכנת קדימה מצביעות על גבריות דומיננטית ואלימה.</p>
+<p>אפיון הסטריאוטיפ של דודו משלב גם הערצה לערק, שהוא כידוע משקה עממי, אשר מייצג את השכבות החלשות יותר בחברה בשל מחירו הזול ביחס למשקאות אלכוהוליים אחרים, הוא גם מייצר אסוציאציה למזרחיות. מילות השיר מתארות ללא הרף את גדולתו של דודו לעומת אדם אחר שהוא מושווה אליו ("אני מתלבש ארמני ואתה בזארה / אני כמו דוד המלך ואתה מובארק / דודו משלם בצ'קים אתה בקופונים") ההשוואה הזו מציגה את דודו כגבר בעל מעמד, שלובש בגדי מותגים, נראה טוב בכל סיטואציה ("כשאני מבקש חלב אני נראה מדהים") הוא מנגב את פניו שהתלכלכו מכריך מזומנים בעזרת שטר של 200 ₪, עונד שלשלאות וסרטי סימון משטרתיים כפרא-פראזה לגורמט של הערס המקומי, אך בהקצנה.</p>
+<figure class="frames one"><img src="img/cash_sandwich1.jpg" alt="דודו עם כריך מזומנים" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p>לאורך השיר דודו מסביר איך הצליח לפתות את בת השכן שלא עמדה בפניו, וכיום הוא משלם כסף על מנת שתהיה מספיק שווה עבורו, כמי שמחזיק בהרבה נכסים ודואג לתחזק אותם.</p>
+<p><strong>קודים טכניים:</strong> דודו מצולם על רקע בנייני שיכונים או על רקע שוק, ישוב על אחת הבאסטות הסגורות, דימויי המרחב האלה מייצרים קונוטציה של עוני וקושי יום יומי. לעומת זאת לדודו יש אייפון <bdi>X</bdi> מה שמייצר סתירה בין הדברים ותורם להומור שבפענוח הקליפ. דודו מצולם מזווית נמוכה ברוב השוטים וכך נוצר אפקט שמעצים אותו לעומת המרחב וגורם לו להיראות כמו "מלך השכונה" לכל הפחות.</p>
+<figure class="frames two"><img src="img/phone_shikun1.jpg" alt="דודו עם אייפון על רקע שיכונים" width="1200" height="675" loading="lazy" decoding="async"><img src="img/market_arak2.jpg" alt="דודו מצולם מזווית נמוכה בשוק" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<p><strong>קונבנציות הייצוג:</strong> דודו מתאר בשיר איך הלך לבקש מהשכנה חלב וזו התאהבה בו והיום היא כמו רכוש בשבילו, במקביל הוא פונה לבחור "אשכנזי שאומר סלאם עליכום" ומסביר לו פי כמה הוא נחות ממנו וכמה הוא לא יוכל להגיע לרמתו.</p>
+<p><strong>קודים אידאולוגיים:</strong> גבריות באה לידי ביטוי בקליפ בכיבוש נשים ובמעמד גבוה, פארוק מקביל את עצמו לאורך הפזמון למסרים שמשדרים גבריות ועוצמה (צונאמי / גולני) ובנוסף מסרים שמשדרים מעמד גבוה (משלם בצ'קים / אני נראה מדהים / לובש ארמני) וגם מסרים שמעידים על מעמד נמוך כמו הערק, השלשלאות המוקצנות שכאילו "אוזקות" את דודו, אך זו בעצם השרשרת שהוא עונד כסמל סטטוס, והשכונה המצולמת.</p>
+<figure class="frames one"><img src="img/chains_tsunami.jpg" alt="דודו עם שלשלאות" width="1200" height="675" loading="lazy" decoding="async"></figure>
+<h3 id="s6">קליפ 3: סטפן לגר</h3>
+<p>חשוב לציין שהשיר הזה יצא תחת הכותרת "דודו פארוק 2" ככינוי המרמז על דודו חדש, גירסה משופרת, אולי הדודו הזה יהיה עדין יותר, ואולי הוא בעצם שכפול של דודו פארוק 1.</p>
+<p><strong>קודים חברתיים:</strong> בתחילת הקליפ דודו בעל השיער המחומצן מניח כיפה שחורה על הראש, אשר מרמזת על עידון קל בדמותו, בשוט שאחרי נראה דודו הבלונדיני לוקח שאיפה מכלי עישון ארוך במיוחד, כשהוא לבוש בגלבייה של שיח, על רקע אלמנטים מדבריים. משם לשוט שלישי בו דודו נראה כמו כוכב פופ משנות ה-90, כשמאחוריו מגדלי עזריאלי, תמרור עם אצבע משולשת ופינג'ן-אלמנטים שמייצגים את "התלאביביות". מכאן מוצג דודו החדש כשהוא מציג את נושא השיר במגוון תלבושות ואסוציאציות מעולם הנונסנס, וגם עם דימויים פאליים (כמו בננה, פותחן בקבוקים ונקניקיות) שמתקשרים לנושא השיר- מה שמחביא סטפן לגר. עד היום דודו החפיץ בעיקר נשים, ומעולם לא הביע שביעות רצון מאותן נשים. הפניה לסטפן כאן היא מיוחדת בכך שדודו לראשונה נשמע מפרגן לגבריותו של גבר אחר, וברמה מסויימת דודו אפילו מאוים ממנו.</p>
+<figure class="frames two"><img src="img/desert.jpg" alt="דודו על רקע מדברי" width="1200" height="588" loading="lazy" decoding="async"><img src="img/pop90.jpg" alt="דודו על רקע מגדלי עזריאלי, תמרור ופינג&#x27;ן" width="1200" height="588" loading="lazy" decoding="async"></figure>
+<p>על ההפקה המוזיקלית לשיר אחראי לא אחר מאשר ירדן (ג'ורדי) פלג, מפיק פופ מהבולטים בישראל בשנים האחרונות אשר מוכר בעיקר בשל עבודתו עם הצמד סטטיק ובן אל תבורי. החיבור בין מפיק מצמרת הפופ הישראלי, שמצופה ממנו בשל השפעתו הגדולה על עולם המוזיקה בארץ לייצר תכנים איכותיים המתאימים גם לילדים, ובין הדימוי הבעייתי שמציג דודו פארוק מייצרת עניין חברתי גדול. עד כאן פארוק עבד עם מפיקים קטנים יותר בתעשייה, רובם צעירים ש"אין להם מה להפסיד" על ידי ייצוג של תכנים בוטים. לג'ורדי לעומת זאת יש הרבה מה להפסיד, ועצם שיתוף הפעולה של אמן בקנה מידה שלו עם פרויקט חתרני כמו דודו פארוק הוא מעניין לכשעצמו.</p>
+<p><strong>קודים טכניים:</strong></p>
+<p>הקליפ ערוך בצורה שמייצרת מגוון הקשרים לדמותו של דודו פארוק 2, דודו מצולם על רקע מסך ירוק שמאפשר להציב את הדמות על גבי רקעים / מרחבים וירטואליים שבהם שזורים דימויים ואפקטים חזותיים. החדשנות שבאה לידי ביטוי בעריכת הקליפ ובסגנון הוויזואלי תורמים לייצוג דמותו החדשה של דודו פארוק 2, שהוא אולי קצת מתוחכם יותר, אלים פחות, ומזוהה עם אלמנטים מתרבות הפופ יותר מאשר מתרבות המוזיקה המזרחית / דכאון /<bdi>TRAP</bdi> / סרטוני יוטיוב.</p>
+<p>עד ליציאת הקליפ הזה, הקליפים שאפיינו את דודו פארוק הכילו טכניקות עריכה וצילום פשוטות וזולות יותר, כאשר דודו מצולם במרחב עירוני נחשל ומתנהג בדרכים מוזרות, מרחב שהתחבר לדמותו העממית, ותרם לאפיון דמותו כ"ערס מהשכונות". כאן דודו פארוק מנותק מהשכונה, מניצבים, ומסצנות מאולתרות, הכל נראה ונשמע בסטנדרט בינלאומי. המוצר מוגמר ברמה גבוהה הרבה יותר, ניכר שהייתה עליו עבודה מקצועית שונה, ומכאן שהכוונה הייתה לשנות את האור שמציג את דודו פארוק 2, לעומת התדמית השלילית שיצר הראשון.</p>
+<p><strong>קונבנציות ייצוג</strong>: כאמור, דודו מוצג על רקעים מתחלפים ובהם מוטיבים ויזואליים, הדימויים מיצרים הקשרים פאליים ברובם כמו תמרור, עמוד חשמל, מגדלי עזריאלי, עצים , נקניקיות, פירות ועוד ועוד. גם הכיפה שמופיעה מהרגע הראשון בקליפ היא מוטיב שבא לחדד את התמה המרכזית בשיר.</p>
+<figure class="frames one"><img src="img/opener.jpg" alt="דודו לצד פותחן בקבוקים" width="1200" height="588" loading="lazy" decoding="async"></figure>
+<p>ייצוגים נוספים בקליפ מייצגים טבע, ג'ונגל, אלמנטים אקזוטיים אשר לראשונה הדימוי של פארוק נקשר בהם כמו למשל פירמידות, טקסטורה מנומרת, וגם נמיות ורמיזות אחרות לחיות וגם מבני מקדשים אסיאתיים, הוא גם לבוש בחליפת ג'ודו וגם כצרפתי בפריז. הדימוי הזה מציב את דודו בכל מיני מצבים ומקומות מסביב לעולם בהם דודו "שולט" לכאורה. זה בעצם חלק מתהליך הכיבוש של דודו פארוק, כמי שהתחיל את דרכו עם סרטונים קצרים באינסטגרם למי שעובד עם מפיקי הפופ הגדולים בארץ, תהליך זה בא לידי ביטוי בקליפ בכך שדודו מוצג במגוון סיטואציות בכל העולם ושר את שירו.</p>
+<figure class="frames four"><img src="img/leopard.jpg" alt="דודו בטקסטורה מנומרת" width="1200" height="588" loading="lazy" decoding="async"><img src="img/meerkat_green.jpg" alt="דודו לצד נמייה" width="1200" height="588" loading="lazy" decoding="async"><img src="img/judo.jpg" alt="דודו בחליפת ג&#x27;ודו" width="1200" height="588" loading="lazy" decoding="async"><img src="img/paris.jpg" alt="דודו כצרפתי בפריז" width="1200" height="588" loading="lazy" decoding="async"></figure>
+<p><strong>קודים אידאולוגיים:</strong> גבריות מתבטאת בקליפ בצורה שבה דודו פארוק פונה לסטפן, הוא אמנם מאוים ממנו ("אני לידו יש לי תיקתק") אך סקרן לראות את הנשק שיריבו מחביא ממנו. האדרת דמותו של סטפן לגר בשיר לא סותרת את גדלותו וגבריותו של דודו, שמציג את המצב כמי שנחשב לנורמלי, אחד מהעם, לעומת סטפן שנחשב כנדיר בייחודו ולכן לא נמנה עם יתר הייצוגים הגבריים. נוצר מערך לפיו דודו פארוק מייצג גבריות ועממיות, וסטפן הוא האל שברא את הגבר ואת האישה.</p>
+<p>בצורה כזו פארוק בעצם מגיש לנו שיר הלל לסטפן לגר, ובכך הוא גם מחובר יותר לצדו העממי ששר שירי הלל לדמות מסוימת, גם מחפיץ לראשונה גבר מציאותי בשיר פופ, וגם מייצר תדמית חדשה, גמישה, אקלקטית ומודעת יותר.</p>
+<h2 id="s7">דיון</h2>
+<p>מניתוח הקליפים שהוצגו בפרק הקודם, ניתן לומר כי ייצוג הגבריות בתכניו של דודו פארוק מורכב משני ממצאים:</p>
+<h3 id="s8">1. הגבר המצליח / הרוקסטאר / שהוכיח את עצמו</h3>
+<p>הגבר שעשה את הבלתי אפשרי, שהצליח להגיע לגדולה על אף הקשיים שבנקודת הפתיחה, והצליח להגיע לשיח המרכזי של התרבות בשל הדבר שהוא עושה. ניתן להקביל את המודל הזה לסטראוטיפ של כוכבי הרוק שדבקה בלהקות הרוק של שנות ה<bdi class="nw">60-70</bdi>. מגלומניות מעורבת בכישרון אמנותי פנומנלי, חוסר יציבות מנטלית ואורח חיים נהנתני שכולל שימוש בסמים, יחסים שחורגים מהנורמה עם המין השני ופרשיות מלוכלכות בצהובונים. תדמית הרוקסטאר עשתה טרנספורמציה בשנים האחרונות, כשהיפ הופ תפס את מקומה של מוזיקת רוק בראשי המצעדים. האבולוציה של הרוקסטאר עוצבה במקביל לתדמית המוזיקאים שהובילו את תעשיית המוזיקה, כאשר היו אלה <bdi>LED ZEPPELIN</bdi> בשנות ה-70 שגידלו את שיערם, ניגנו בגיטרה ולבשו בגדי ג'ינס קרועים, ובכך ביטאו את החתרנות שלהם כלפי הממסד, אחריהם הגיעו ראפרים שחורים למעמד הרוקסטאר, כשאלו התאפיינו בכובעי בייסבול, בגדים אקסטרה רחבים וקעקועים המייצגים כנופיות רחוב, ובכך הם ביטאו את חתרנותם מתוך המעמד של רוק סטאר. דודו פארוק בעצם משתמש במודל הזה ומציב בתוכו את הערס מהשיכון, עם כובע נייק שלא משאיר מקום להבעת רגישות, עם טרנינג וגופיה שמייצגים את הגישה החתרנית שלו כלפי המעמד ההגמוני בישראל. דודו הוא העבריין הישראלי שהצליח בגדול, אך נשאר מחובר לאומנות שלו, לאותנטיות של השכונה, לערכים המאצ'ואיסטיים של כבוד, כסף וכוח שאימצו גם הראפרים בשלב מוקדם יותר במודל.</p>
+<p>ממצא זה תואם את המאמר של <bdi>KALZUA (2018)</bdi> לפיו תרבות ההיפ הופ תמיד ביטאה את ההצלחה "מכלום למשהו" דרך הצגתם של כוכבי הראפ ככוכבים חזקים הנושאים נשקים אישיים ונמצאים במועדוני לילה כשעשרות בנות לא לבושות מקיפות אותם, השכלול של תרבות ה<bdi>TRAP</bdi> המודרנית יותר, מאפשרת גם לייצוגים פחות מאיימים / רציניים להיות הדוברים בראפ, בצורה כזו יכול היה אורי קומאי (המחבר המקורי) לבנות דמות קיצונית ואלימה מאוד, שיש בה מראש ממד פארודי ולא "משקף מציאות" בצורה ריאליסטית לחלוטין, וכך בצורה פרובוקטיבית הצליח לקבל כמויות אדירות של תשומת לב תקשורתית אשר תואמת את הציפייה של הקהל, וכך עצם העיסוק בדודו פארוק כדמות מהתרבות הפופולרית בעצם משרתת את תדמית הרוקסטאר שקומאי ניסה ליצור עבור דודו פארוק.</p>
+<h3 id="s9">2. היפר גבריות והגבר האלים</h3>
+<p>התרבות המערבית והאמריקאית במיוחד, מושתתת על גבריות כוחנית, אלימה וכובשת. עוד מאז דימויים אמריקנים קלאסיים כמו הקאובוי שנלחם באינדיאנים, דרך מולטי מיליונרים שמחפיצים נשים בפומבי ומגיעים לנשיאות הבית הלבן, וגם תדמית הראפר של שנות ה-90 כמי ששולט בשכונה, מביע פטריוטיות לכנופיה אליה הוא משתייך ומתאר באלימות מה היה עושה למי שיתעסק עם כנופיית הרחוב שלו. גבריות כוחנית היא תמצית המודל הגברי האמריקאי. מתוך כך כמובן שהמודלים האמריקאים חילחלו לכל רחבי העולם, וקיבלו את עיצוב הדמויות הלוקאלי בהתאם, תהליך זה נקרא "גלוקליזציה", כלומר לקיחת מסרים מתרבות מסוימת והטמעתם בחברה תרבותית אחרת על ידי הצבת מאפיינים המייחדים את התרבות החדשה, בתוך המודל התרבותי המקורי. דמויות הראפרים האמריקאים הצטיירו כעבריינים מהשכונות, אשר היו להם האפיונים שלהם בכל מה שקשור ללבוש, דיבור, כלי רכב ולמוזיקה שהם מייצרים. מה שהיוצרים של דודו פארוק עשו הוא בעצם גלוקליזציה לתדמית הראפר הקשוח, בדמות ה"ערס העבריין" הישראלי. את הייצוג מכירה התרבות הישראלית עוד מראשיתה, וניתן לראות דימוים של אותו ערס עבריין במגוון טקסטים ישראלים לאורך ההיסטוריה הישראלית, אך זה תמיד היה מעודן בצורה פוליטיקלי קורקטית, משעשעת או סמויה. הדמות שדודו פארוק מביא היא מוחצנת, אלימה, שוביניסטית ומזעזעת כמעט בכל קנה מידה, ולכן כשהגיע לתקשורת והתפוצץ, היו שהבינו את ההומור שביצירה, והיו שפחדו מכך שאל תוך עולם המוזיקה הפופולרית נכנסו עבריינים אמיתיים מהשכונה ושאין לתת לכך מקום. הממצא הזה מבטא היטב את טענתה של הירש (2017) לגבי גבריות המחאה כגבריות המקצינה מאפיינים מהגבריות ההגמונית ומבטאת אותם באמצעים של עוני ונחשלות. כל התכונות שמייצגות את הגבר ההגמוני מגיעות לאקסטרים כשהן מבוטאות על ידי גבריות המחאה, על ידי ביטויים של כח ואלימות, מיניות ושליטה, אסרטיביות, סקס אפיל, והתעשרות.</p>
+<p>לסיום, שני הממצאים מצביעים על דימוי גבריות חדש שמציג פארוק, שמשלב בין הצלחת "החלום האמריקאי" ובין התדמית של העבריין המקומי, נוצר יצור כלאיים שקשה להתעלם ממנו. בעזרת הקיצוניות של הדמות, היא מצליחה לחדור לתוך המיינסטרים ולהציף שיח קשה בחברה הישראלית, בצורה מסויימת פארוק מציב מראה לחברה הישראלית, מראה שקשה מאוד להגמוניה הישראלית לקבל משום שהיא מכירה את כלל הייצוגים בהם משתמש פארוק ובדרך כלל נוהגת למגר דמויות כאלה כדי שלא יגיעו לקונצנזוס התקשורתי. שני הממצאים גם מחזקים את טענתו של קמה (2014) שמדבר על הבנייה חברתית באמצעי התקשורת, תוך ייצור של הסכמה חברתית.</p>
+<p>שני הדימויים שהוצגו כאן מחזקים ערכים מרכזיים של גבריות ואף מקצינים אותם לרמה שלא תתקבל על הדעת הנורמטיבית, עצם הפרובוקציה שיוצרת הדמות של פארוק בתקשורת מביאה לידי מצב בו הקהל מבין שהדמות לא מתנהגת בצורה שתואמת את המציאות, ושכל ביטוי שלה הוא מחוץ לנורמה ויש להדיר אותה מהחברה.</p>
+<section class="biblio"><h2 id="s10">ביבליוגרפיה</h2>
+<ul class="bib"><li>ס' הול (1993). "הצפנה, פיענוח"<br>מתוך: <bdi dir="ltr">In S. During (Ed.), <em>The Cultural Studies Reader</em> (pp. 90-103)</bdi></li><li>ט' וסטרגארד וק' שרודר (1985). "אסטרטגיות של פנייה: מין ומעמד"<br>מתוך: <bdi dir="ltr"><em>The language of Advertising</em> (chap. 4, pp. 71-110) Oxford: Basil Blackwell</bdi></li><li>ע' קמה ומ' טלמון (2014).<br>מתוך: <em>תקשורת כתרבות.</em> רעננה: בית ההוצאה לאור של האוניברסיטה הפתוחה.</li><li>הירש, דפנה (2017) "מי גבר? : תיאוריות של גבריות במבט ביקורתי"<br>מתוך: <em>תאוריה וביקורת: במה ישראלית</em> (גיליון 48, עמ' <bdi class="nw">11-34</bdi>)</li><li><bdi dir="ltr">J.Kaluža (2018) "Reality of Trap: Trap Music and its Emancipatory Potential"</bdi><br>מתוך: <bdi dir="ltr">(Vol.5 (1) pp. 23-41) <em>IAFOR Journal of Media, Communication &amp; Film</em></bdi></li></ul></section>
+  </article>
+</div>
+<script>(function(){
+var d=document,root=d.documentElement;root.classList.add('js');
+var bar=d.querySelector('.bar'),prog=d.querySelector('.progress'),toc=d.getElementById('toc'),btn=d.querySelector('.tocbtn');
+var tick=false;
+function onScroll(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;
+  var max=root.scrollHeight-innerHeight,p=max>0?Math.min(1,Math.max(0,scrollY/max)):0;
+  prog.style.setProperty('--p',p.toFixed(4));
+  bar.classList.toggle('on',scrollY>8);});}
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);onScroll();
+
+function setToc(open){toc.classList.toggle('open',open);bar.classList.toggle('open',open);d.body.classList.toggle('tocopen',open);btn.setAttribute('aria-expanded',open?'true':'false');}
+btn.addEventListener('click',function(){setToc(!toc.classList.contains('open'));});
+toc.addEventListener('click',function(e){if(e.target.closest('a'))setToc(false);});
+d.addEventListener('keydown',function(e){if(e.key==='Escape')setToc(false);});
+
+/* the heading being read is marked in the contents */
+var links={};toc.querySelectorAll('a').forEach(function(a){links[a.getAttribute('href').slice(1)]=a;});
+var heads=[].slice.call(d.querySelectorAll('.text h2[id],.text h3[id]')).filter(function(h){return links[h.id];});
+var cur=null;
+function mark(){var y=110,best=null;for(var i=0;i<heads.length;i++){if(heads[i].getBoundingClientRect().top<y)best=heads[i];else break;}
+  var a=best?links[best.id]:null;if(a!==cur){if(cur)cur.classList.remove('on');if(a)a.classList.add('on');cur=a;}}
+addEventListener('scroll',function(){requestAnimationFrame(mark);},{passive:true});mark();
+
+/* video slot: shows itself once the file answers, and stays out of the way when there is no file */
+d.querySelectorAll('[data-vid]').forEach(function(fig){
+  var v=fig.querySelector('video'),play=fig.querySelector('.play');
+  function ok(){fig.classList.add('ok');}
+  function gone(){fig.remove();}
+  v.addEventListener('loadedmetadata',ok);v.addEventListener('error',gone);
+  if(v.readyState>=1)ok();if(v.error)gone();
+  function start(){fig.classList.add('on');v.controls=true;var p=v.play();if(p&&p.catch)p.catch(function(){});}
+  play.addEventListener('click',start);
+  v.addEventListener('click',function(){if(!fig.classList.contains('on'))start();});
+});
+})();
+</script>
+<script>if(self!==top){const b=document.querySelector(".back");if(b)b.style.visibility="hidden"}</script>
+</body>
+</html>
