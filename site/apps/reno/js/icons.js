@@ -12,6 +12,7 @@ const PATHS = {
   stop: '<path d="M7.5 7.5h9v9h-9z" fill="currentColor"/>',
   undo: '<path d="M20 9.5h-9.5a5.5 5.5 0 0 0 0 11H14M16 5.5l4 4-4 4"/>',
   menu: '<path d="M5 7h14M5 12h14M5 17h9"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M19.5 19.5L15 15"/>',
   shot: '<path d="M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20V19H4z"/><circle cx="12" cy="13.5" r="3.3"/>',
   send: '<path d="M20 4L4 10.8l6.2 2.6L12.8 20zM10.2 13.4L20 4"/>',
   fit: '<path d="M12 4v10M7.5 9.5L12 14l4.5-4.5M5 19.5h14"/>',

@@ -120,7 +120,7 @@ export const VIEWS = {
   dining:  { room: 'dining',  name: 'פינת אוכל', pos: [4.95, 1.5, 0.75],   look: [0.6, 1.05, -1.35], before: 'img/before-dining.jpg',  ref: 'img/ref-dining.jpg' },
   sofa:    { room: 'living',  name: 'מהספה',     pos: [3.7, 1.12, 2.45],   look: [0, 0.92, 2.75],     before: null, ref: null },
   balcony: { room: 'balcony', name: 'מרפסת',     pos: [5.9, 1.55, 7.3],    look: [1.6, 0.9, 5.4],   before: null, ref: null },
-  entry:   { room: 'dining',  name: 'כניסה',     pos: [5.05, 1.6, -1.2],   look: [0.2, 1.2, -0.6],  before: null, ref: null },
+  entry:   { room: 'dining',  name: 'כניסה',     pos: [4.7, 1.62, -1.15],  look: [0.2, 1.48, -0.62],  before: null, ref: null },
 };
 
 // ── helpers ──────────────────────────────────────────────────────────────────

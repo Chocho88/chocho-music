@@ -297,39 +297,79 @@ export class Stage {
     if (animate && !this.reduceMotion) this.tween(900, k => step(ease.io(k))); else step(1);
   }
   async _paintFloor() {
-    const name = this.wordText || '';
-    try { await document.fonts.load('800 200px "Noto Sans Hebrew"', name); } catch {}
-    const c = this.word.material.map.image, fam = '"Noto Sans Hebrew", system-ui, sans-serif', pad = 24, px = 4096;
-    let ctx = c.getContext('2d'); ctx.font = `800 400px ${fam}`; ctx.direction = 'rtl'; ctx.textAlign = 'left';
-    const m = ctx.measureText(name), tw = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, th = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
-    const k = (px - 2 * pad) / tw;
-    c.width = px; c.height = Math.ceil(th * k + 2 * pad);
-    ctx = c.getContext('2d'); ctx.font = `800 ${400 * k}px ${fam}`; ctx.direction = 'rtl'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
-    ctx.fillText(name, pad + m.actualBoundingBoxLeft * k, pad + m.actualBoundingBoxAscent * k);
-    this.word.material.map.dispose(); this.word.material.map.needsUpdate = true;
-    this.word.userData.ratio = c.height / c.width;
+    try { await document.fonts.load('800 200px "Noto Sans Hebrew"', this.wordText || ''); } catch {}
+    this._wordFont = true; this._wordKey = null;
+  }
+  // The stretch of the lettering that the building hides, seen from the dollhouse camera, in metres across the floor.
+  _floorGap(W, z) {
+    const eye = this._homePos(), rc = this._gapRay || (this._gapRay = new THREE.Raycaster()), n = 72, y = this.word.position.y;
+    const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    const solid = h => h.object.isMesh && shown(h.object) && !(h.object.material?.transparent && h.object.material.opacity < 0.5);
+    this.floor.updateMatrixWorld(true); this.apt.root.updateMatrixWorld(true);
+    let run = null, best = null;
+    for (let i = 0; i <= n; i++) {
+      let hit = false;
+      if (i < n) {
+        const d = new THREE.Vector3(((i + 0.5) / n - 0.5) * W, y, z).applyMatrix4(this.floor.matrixWorld).sub(eye), len = d.length();
+        rc.set(eye, d.normalize()); rc.far = len - 0.05; hit = rc.intersectObject(this.apt.root, true).some(solid);
+      }
+      if (hit) { run = run || { a: i, b: i }; run.b = i; } else if (run) { if (!best || run.b - run.a > best.b - best.a) best = run; run = null; }
+    }
+    return best ? { a: (best.a / n - 0.5) * W, b: ((best.b + 1) / n - 0.5) * W } : null;
   }
   // Letters are stretched in depth, like road markings, so they keep their height when seen from the dollhouse camera.
+  // The building stands on the lettering and hides its middle, so a name of two words is set around the building:
+  // each half takes the free floor on its own side, and no letter is lost behind a wall.
   _layoutFloor() {
-    if (!this.word?.userData.ratio) return;
+    const name = this.wordText; if (!name || !this._wordFont || !this.word) return;
     const el = this.canvas.parentElement, w = el.clientWidth || 2, h = el.clientHeight || 2, f = this.floorCfg;
     const dist = this._homePos().distanceTo(this.orbitHome.target) + f.near;
     const visW = 2 * dist * Math.tan((36 * Math.PI) / 360) * (w / h), free = 1 - Math.min(0.5, Math.abs(this.viewOff ?? 0) * 2 / w);
-    const W = Math.max(6, Math.min(26, visW * free * f.fill));
+    const W = Math.max(6, Math.min(26, visW * free * f.fill)), mid = -f.near - f.maxD * 0.55;
+    const c = this.word.material.map.image, fam = '"Noto Sans Hebrew", system-ui, sans-serif', pad = 24, px = 4096, perM = px / W;
+    let ctx = c.getContext('2d'); ctx.font = `800 400px ${fam}`; ctx.direction = 'rtl'; ctx.textAlign = 'left';
+    const ink = s => { const m = ctx.measureText(s); return { s, l: m.actualBoundingBoxLeft, w: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, up: m.actualBoundingBoxAscent, dn: m.actualBoundingBoxDescent }; };
+    const whole = ink(name), depth = k => Math.min(f.maxD, (((whole.up + whole.dn) * k + 2 * pad) / px) * W * f.stretch);
+    const fit = gap => {
+      let k = (px - 2 * pad) / whole.w, parts = [{ ...whole, x: pad }], best = null;
+      if (!gap) return { k, parts };
+      const air = 0.3 * perM, ga = (gap.a + W / 2) * perM - air, gb = (gap.b + W / 2) * perM + air, L = ga - pad, R = px - pad - gb;
+      if (L > px * 0.1 && R > px * 0.1) for (let i = 1; i < name.length - 1; i++) {
+        if (name[i] !== ' ' && name[i] !== '־') continue;
+        const first = ink(name.slice(0, name[i] === '־' ? i + 1 : i).trim()), second = ink(name.slice(i + 1).trim()), kk = Math.min(R / first.w, L / second.w, k);
+        if (!best || kk > best.k) best = { k: kk, first, second };
+      }
+      // Hebrew runs from the right, so the first half of the name stands to the right of the building
+      return best ? { k: best.k, parts: [{ ...best.first, x: gb }, { ...best.second, x: ga - best.second.w * best.k }] } : { k, parts };
+    };
+    // the building hides more of the floor nearer to it, so the gap is read where the letters' lower part will lie; two passes settle it
+    const fitFor = name + '|' + W.toFixed(1);
+    if (this.mode === 'orbit' || this._fitFor !== fitFor) { let d = 4.2; for (let i = 0; i < 2; i++) { this._fit = fit(this._floorGap(W, mid + d * 0.32)); d = depth(this._fit.k); } this._fitFor = fitFor; }
+    const { k, parts } = this._fit, key = [name, W.toFixed(1), k.toFixed(3), parts.map(p => Math.round(p.x)).join(' ')].join('|');
+    if (key !== this._wordKey) {
+      this._wordKey = key;
+      c.width = px; c.height = Math.ceil((whole.up + whole.dn) * k + 2 * pad);
+      ctx = c.getContext('2d'); ctx.font = `800 ${400 * k}px ${fam}`; ctx.direction = 'rtl'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+      for (const p of parts) ctx.fillText(p.s, p.x + p.l * k, pad + whole.up * k);
+      this.word.material.map.dispose(); this.word.material.map.needsUpdate = true;
+      this.word.userData.ratio = c.height / c.width; this.word.userData.split = parts.length > 1;
+    }
     const D = Math.min(f.maxD, W * this.word.userData.ratio * f.stretch);
-    this.word.scale.set(W, D, 1); this.word.userData.z = -f.near - D / 2; this.word.userData.d = D;
+    this.word.scale.set(W, D, 1); this.word.userData.z = this.word.userData.split ? mid : -f.near - D / 2; this.word.userData.d = D;
     this.word.position.x = 0; if (!this._sliding) this.word.position.z = this.word.userData.z;
   }
+  // how far the lettering travels to be wholly under the building
+  _floorHide() { const u = this.word.userData; return u.d ? u.d / 2 - u.z - 5.5 : 7.5; }
   async setFloorWord(text) {
     if (this.wordText === text) return; const first = !this.wordText; this.wordText = text;
     const swap = async () => { await this._paintFloor(); this._layoutFloor(); this.word.visible = true; };
     if (first) this._aimFloor(undefined, false);
     if (this.reduceMotion) return swap();
     // the old word slides back under the building, the new one is pulled out from beneath it
-    const hide = this.word.userData.d ? this.word.userData.d + 1.5 : 7.5;
     this._sliding = true;
-    const out = first ? Promise.resolve() : new Promise(r => { const z0 = this.word.position.z; this.tween(380, t => { this.word.position.z = z0 + hide * ease.in(t); }, r); });
+    const out = first ? Promise.resolve() : new Promise(r => { const z0 = this.word.position.z, by = this._floorHide(); this.tween(380, t => { this.word.position.z = z0 + by * ease.in(t); }, r); });
     await out; await swap();
+    const hide = this._floorHide();
     this.word.position.z = this.word.userData.z + hide;
     this.tween(first ? 1300 : 900, t => { this.word.position.z = this.word.userData.z + hide * Math.pow(2, -10 * t) * (1 - t); }, () => { this._sliding = false; this._layoutFloor(); }, first ? 500 : 0);
   }
