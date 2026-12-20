@@ -19,12 +19,14 @@ export function evaluate(sel) {
     const west = SOFA_BACK_X - chaise;                 // westernmost point of the chaise, beside the sliding door
     const free = Math.min(1.13, west - 1.43);          // free width of the door leaf that actually opens
     out.push({ id: 'balcony', why: '85 ס״מ הם מעבר נוח לאדם אחד עם מגש או סל כביסה ביד.', title: 'יציאה למרפסת', level: grade(free, 0.85, 0.6), involves: ['sofa'],
+      line: { a: [1.43, 4.0], b: [1.43 + Math.max(0, free), 4.0], text: `${fmt(Math.max(0, free))} · צריך 85 ס״מ` },
       text: free >= 0.85 ? `כנף ההזזה נשארת פנויה: ${fmt(free)} מעבר.` : `השזלונג חודר לפתח המרפסת — נשארים ${fmt(Math.max(0, free))}. מומלץ 85 ס״מ לפחות.` });
 
     const north = SOFA_SOUTH_Z - w;
     const tableD = cm(tbl, 'd', 95), chairBack = TABLE.z + tableD / 2 + 0.5;
     const pass = north - chairBack;
     out.push({ id: 'passage', why: 'ב־90 ס״מ שני אנשים חולפים זה על פני זה בלי להיעצר.', title: 'מעבר ראשי בין הספה לפינת האוכל', level: grade(pass, 0.9, 0.7), involves: ['sofa', 'dining_table'],
+      line: { a: [3.3, chairBack], b: [3.3, Math.max(chairBack, north)], text: `${fmt(Math.max(0, pass))} · צריך 90 ס״מ` },
       text: pass >= 0.9 ? `${fmt(pass)} מעבר חופשי מהכניסה לסלון.` : `רק ${fmt(Math.max(0, pass))} בין הספה לכיסאות. מעבר ראשי צריך 90 ס״מ.` });
 
     const view = SOFA_BACK_X - 0.32 - 0.05, diag = 1.65;
@@ -56,6 +58,7 @@ export function evaluate(sel) {
     const w = cm(tbl, 'w', 200), d = cm(tbl, 'd', 95);
     const behind = (TABLE.z - d / 2) - (-1.94);
     out.push({ id: 'dining-clear', why: '75 ס״מ מאפשרים לעבור מאחורי מי שיושב. בפחות מזה אפשר רק לקום מהכיסא.', title: 'מרווח מאחורי כיסאות האוכל', level: grade(behind, 0.75, 0.55), involves: ['dining_table'],
+      line: { a: [TABLE.x, -1.94], b: [TABLE.x, TABLE.z - d / 2], text: `${fmt(Math.max(0, behind))} · צריך 75 ס״מ` },
       text: behind >= 0.75 ? `${fmt(behind)} עד הקיר — אפשר לשבת ולעבור.` : `${fmt(Math.max(0, behind))} עד הקיר: מספיק לישיבה, לא למעבר מאחור. שולחן בעומק עד ${Math.floor((TABLE.z + 1.94 - 0.75) * 200)} ס״מ, או ספסל בצד הקיר, פותרים את זה.` });
     const east = TABLE.x + w / 2 + 0.45, door = 5.4 - 1.15;
     out.push({ id: 'entry', why: 'דלת שנעצרת על כיסא היא הדבר הראשון שמרגישים כשנכנסים הביתה.', title: 'דלת הכניסה', level: grade(door - east, 0.0, -0.25), involves: ['dining_table', 'accent_chair'],

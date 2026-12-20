@@ -35,6 +35,7 @@
   <div class="top-actions">
     <button class="chip undo-chip" id="undoBtn" hidden><span data-icon="undo"></span><span class="t">בטלו</span></button>
     <button class="chip rules-chip" id="rulesChip" aria-haspopup="dialog"><i class="lvl" aria-hidden="true"></i><span class="t">חוקי עיצוב</span></button>
+    <button class="chip help-btn" id="helpBtn" aria-haspopup="dialog" aria-label="עזרה: איך עושים מה"><span data-icon="help"></span></button>
     <button class="circle" id="menuBtn" popovertarget="menu" aria-label="תפריט"><span data-icon="menu"></span></button>
   </div>
 </header>
@@ -48,7 +49,7 @@
     <dt>מבט</dt><dd>גרירה · Q / E לסיבוב</dd>
     <dt>החלפה</dt><dd>לחיצה על רהיט, קיר או אריח</dd>
     <dt>תצוגה</dt><dd>1 בית בובות · 2 הליכה · 3 תכנית</dd>
-    <dt>חיפוש</dt><dd><bdi dir="ltr">/</bdi></dd>
+    <dt>חיפוש</dt><dd><bdi dir="ltr">/ · Ctrl / ⌘ + K</bdi></dd>
     <dt>ביטול</dt><dd><bdi>Ctrl / ⌘ + Z</bdi></dd>
     <dt>עזרה</dt><dd><bdi dir="ltr">?</bdi></dd>
   </dl>
@@ -58,7 +59,7 @@
   <nav class="pillnav" id="nav" aria-label="ראשי">
     <button class="grab" id="deckGrab" aria-label="הגדילו את הפאנל"><i></i></button>
     <span class="pill-bg" aria-hidden="true"></span>
-    <div class="tabs" role="tablist">
+    <div class="tabs" role="tablist" aria-label="חלקי הפרויקט">
       <button role="tab" data-tab="tour" aria-controls="panel" aria-selected="true" class="on">סיור</button>
       <button role="tab" data-tab="items" aria-controls="panel" aria-selected="false">מוצרים</button>
       <button role="tab" data-tab="budget" aria-controls="panel" aria-selected="false">תקציב</button>
