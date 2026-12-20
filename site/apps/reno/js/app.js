@@ -27,16 +27,21 @@ const TABS = { tour: 'סיור', items: 'מוצרים', budget: 'תקציב', re
 const phone = () => innerWidth <= 900;
 
 // a link someone sent for approval carries the design and the item in its address
-const b64 = { en: o => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), de: s => JSON.parse(atob(s.replace(/-/g, '+').replace(/_/g, '/'))) };
+const b64 = {
+  en: o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  de: s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))),
+};
 const SHARED = (() => { const m = /[#&]s=([\w-]+)/.exec(location.hash); if (!m) return null; try { const o = b64.de(m[1]); return o && typeof o === 'object' ? o : null; } catch { return null; } })();
 const FRESH = /[?&]fresh\b/.test(location.search);                    // a first visit, replayed: the opening flow shows and nothing is saved
 const APPROVAL = (() => { const m = /[#&]ok=([\w-]+)/.exec(location.hash); if (!m) return null; try { return b64.de(m[1]); } catch { return null; } })();
+// a link that carries a design or an approval but cannot be read: said out loud, not opened as if nothing came
+const BAD_LINK = /[#&](s|ok)=/.test(location.hash) && !SHARED && !APPROVAL;
 const NOSAVE = FRESH || /[?&]nosave\b/.test(location.search) || !!SHARED;   // a clean session, or someone else's design: the saved one is left alone
 
 const state = {
   tab: 'tour', sel: {}, concept: 'retro', budget: 62000, stores: null, status: {}, labor: {},
   feed: [], selected: null, zone: 'all', sheetFilter: 'all', touring: false, tour: { i: 0, paused: false },
-  accepted: {}, locked: {}, asked: {}, approved: {}, openStores: new Set(),
+  accepted: {}, locked: {}, asked: {}, approved: {}, openStores: new Set(), q: '', saved: {}, notes: {},
 };
 let catalog = [], bySlot = {}, byPid = {}, stage, thumbs, rules = [], renders = null;
 const history = [], future = [];   // what the design was before each change (newest last), and what an undo took back; both live for the session
@@ -48,8 +53,11 @@ async function loadCatalog() {
     fetch('data/he.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})),
   ]);
   catalog = data.products; state.seen = data.seen;
+  const words = {}; for (const d of ALL) (words[d.slot] ||= []).push(d.label);
   for (const p of catalog) {
     const h = he[p.id]; if (h) { p.title = h.t || null; p.color_he = h.c || null; p.material_he = h.m || null; }
+    // what a search reads: the short name, the store's own name, brand, store, colour, material, and what kind of thing it is
+    p.hay = [p.title, p.name, p.brand, p.store, p.color_he, p.color_name, p.material_he, ...(words[p.slot] || [])].filter(Boolean).join(' ').toLowerCase();
     (bySlot[p.slot] ||= []).push(p); byPid[p.id] = p;
   }
   for (const k in bySlot) bySlot[k].sort((a, b) => (a.price ?? 9e9) - (b.price ?? 9e9));
@@ -97,10 +105,11 @@ function pickFor(def, concept) {
 }
 const conceptPick = (def, c) => (def.fixed ? (bySlot[def.slot] || [])[0] : pickFor(def, c));
 
+let saveFailed = false;
 function save() {
   const o = { sel: state.sel, concept: state.concept, budget: state.budget, stores: [...state.stores], status: state.status, labor: state.labor, feed: state.feed.slice(0, 30),
-    accepted: state.accepted, locked: state.locked, asked: state.asked, approved: state.approved };
-  if (!NOSAVE) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} }
+    accepted: state.accepted, locked: state.locked, asked: state.asked, approved: state.approved, saved: state.saved, notes: state.notes };
+  if (!NOSAVE) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { if (!saveFailed) { saveFailed = true; setTimeout(() => toast('העיצוב לא נשמר בדפדפן הזה. הוא נשאר כל עוד הלשונית פתוחה.', 7000), 0); } } }
   return o;
 }
 function restore() {
@@ -109,7 +118,7 @@ function restore() {
   o = window.claude?.hot?.data?.sel ? window.claude.hot.data : o;
   if (!o) return false;
   Object.assign(state, { concept: o.concept || state.concept, budget: o.budget || state.budget, status: o.status || {}, labor: o.labor || {}, feed: o.feed || [],
-    accepted: o.accepted || {}, locked: o.locked || {}, asked: o.asked || {}, approved: o.approved || {} });
+    accepted: o.accepted || {}, locked: o.locked || {}, asked: o.asked || {}, approved: o.approved || {}, saved: o.saved || {}, notes: o.notes || {} });
   if (o.stores) state.stores = new Set(o.stores.filter(s => state.allStores.includes(s)));
   state.sel = {}; for (const d of ALL) if (byPid[o.sel?.[d.id]]) state.sel[d.id] = o.sel[d.id];
   return Object.keys(state.sel).length > 5;
@@ -245,7 +254,7 @@ function pumpThumbs() {
 
 // ── rendering ────────────────────────────────────────────────────────────────
 // a panel is redrawn whole; the keyboard stays on the control it was on, or on the panel if that control is gone
-const FOCUS_KEYS = ['pick', 'choose', 'act', 'status', 'store', 'zone', 'sfilter', 'concept', 'ref', 'gotoZone', 'labor', 'bulk', 'render', 'tour'];
+const FOCUS_KEYS = ['pick', 'choose', 'swap', 'act', 'status', 'store', 'zone', 'sfilter', 'concept', 'ref', 'gotoZone', 'labor', 'bulk', 'render', 'tour'];
 const kebab = k => k.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 function focusKey(el) {
   if (el.id) return '#' + CSS.escape(el.id);
@@ -316,16 +325,11 @@ const panels = {
       <p class="fine">הכיוון ״בורדו רטרו״ נבנה מהתמונות האלה: הפלטה, החומרים והצורות תורגמו למוצרים אמיתיים.</p>`;
   },
   items() {
-    const groups = ZONES.filter(z => state.zone === 'all' || state.zone === z).map(z => {
-      const defs = ALL.filter(d => zoneOf(d) === z);
-      const sum = defs.reduce((s, d) => s + cost(d, prodOf(d.id)), 0);
-      return `<h3 class="sec grp-h"><span>${ROOM_LABEL[z]}</span><span>${money(sum)}</span></h3>` + defs.map(d => itemRow(d)).join('');
-    }).join('');
     return `
       <h2 class="ptitle">מה יש בחלל</h2>
       <p class="lead">${ALL.filter(d => !d.fixed).length} פריטים, כולם ניתנים להחלפה.</p>
-      <div class="chips" role="group" aria-label="סינון לפי חלל">${[['all', 'הכל'], ...ZONES.map(z => [z, ROOM_LABEL[z]])].map(([k, l]) => `<button class="fchip ${state.zone === k ? 'on' : ''}" data-zone="${k}" ${pressed(state.zone === k)}>${l}</button>`).join('')}</div>
-      <div class="list">${groups}</div>`;
+      <div class="search">${icon('search', 18)}<label class="vh" for="catQ">חיפוש בכל הקטלוג</label><input id="catQ" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="חיפוש בכל הקטלוג" value="${esc(state.q)}"><kbd aria-hidden="true">/</kbd><button class="x" data-act="clear-q" aria-label="ניקוי החיפוש">${icon('close', 14)}</button></div>
+      <div id="itemsBody">${itemsBody()}</div>`;
   },
   budget() {
     const t = total(), byZone = ZONES.map(z => [z, ALL.filter(d => zoneOf(d) === z).reduce((s, d) => s + cost(d, prodOf(d.id)), 0)]);
@@ -393,11 +397,46 @@ const panels = {
   },
 };
 
+// the body of the products tab: the room's own list, or what a search found in the room and in the rest of the catalogue
+const targetOf = p => ALL.find(d => d.slot === p.slot && !d.fixed);
+function itemsBody() {
+  const words = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) {
+    const groups = ZONES.filter(z => state.zone === 'all' || state.zone === z).map(z => {
+      const defs = ALL.filter(d => zoneOf(d) === z);
+      const sum = defs.reduce((s, d) => s + cost(d, prodOf(d.id)), 0);
+      return `<h3 class="sec grp-h"><span>${ROOM_LABEL[z]}</span><span>${money(sum)}</span></h3>` + defs.map(d => itemRow(d)).join('');
+    }).join('');
+    return `<div class="chips" role="group" aria-label="סינון לפי חלל">${[['all', 'הכל'], ...ZONES.map(z => [z, ROOM_LABEL[z]])].map(([k, l]) => `<button class="fchip ${state.zone === k ? 'on' : ''}" data-zone="${k}" ${pressed(state.zone === k)}>${l}</button>`).join('')}</div>
+      <div class="list">${groups}</div>`;
+  }
+  const hit = t => words.every(w => t.includes(w)), placed = new Set(ALL.map(d => state.sel[d.id]));
+  const here = ALL.filter(d => { const p = prodOf(d.id); return p && hit(d.label.toLowerCase() + ' ' + p.hay); });
+  const found = catalog.filter(p => !placed.has(p.id) && hit(p.hay) && targetOf(p));
+  if (!here.length && !found.length) return `<p class="empty" role="status">אין בקטלוג ״${esc(state.q.trim())}״. נסו סוג רהיט, חנות, צבע או חומר.</p>`;
+  const sel = selProducts();
+  return `<div class="list" role="status" aria-label="${here.length + found.length} תוצאות">
+    ${here.length ? `<h3 class="sec grp-h"><span>בחלל עכשיו</span><span>${here.length}</span></h3>${here.map(d => itemRow(d)).join('')}` : ''}
+    ${found.length ? `<h3 class="sec grp-h"><span>בקטלוג</span><span>${found.length}</span></h3>${found.slice(0, 40).map(p => catRow(p, sel)).join('')}` : ''}</div>`;
+}
+// a product that is not in the room: one click puts it in place of the item of its kind, with the same undo as any swap
+function catRow(p, sel) {
+  const d = targetOf(p), cur = prodOf(d.id), delta = cost(d, p) - cost(d, cur), br = wouldBreak(sel, d.id, p);
+  return `<button class="row cat" data-swap="${esc(p.id)}">${thumb(d, p)}
+    <span class="r-main"><b>${bdi(title(p))}</b><small>${bdi(p.store)}</small><small class="st-line">במקום: ${esc(d.label)}${br.length ? ` · <u class="warn">${esc(br[0].title)}: ייפגע</u>` : ''}</small></span>
+    <span class="r-price"><b>${p.price == null ? '<span class="vh">מחיר בטלפון</span>' : money(cost(d, p))}</b><small class="${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}">${p.price == null ? 'מחיר בטלפון' : delta ? signed(delta) : 'אותו מחיר'}</small></span></button>`;
+}
+function openSearch() {
+  if (phone() && state.selected) return;
+  if (state.tab !== 'items') setTab('items');
+  if (phone() && document.body.dataset.sheet === 'peek') setDetent('half');
+  requestAnimationFrame(() => { const q = $('#catQ'); if (q) { q.focus(); q.select(); } });
+}
 function itemRow(d) {
   const p = prodOf(d.id); if (!p) return '';
   const q = qty(d, p), bad = rules.filter(r => r.level !== 'ok' && r.involves.includes(d.id));
   const off = !d.fixed && p.store && !state.stores.has(p.store);
-  const marks = [state.locked[d.id] ? 'נעול' : '', state.approved[d.id] === p.id ? '<u class="ok">אושר</u>' : state.asked[d.id] === p.id ? 'נשלח לאישור' : ''].filter(Boolean);
+  const marks = [state.locked[d.id] ? 'נעול' : '', state.approved[d.id] === p.id ? '<u class="ok">אושר</u>' : state.asked[d.id] === p.id ? 'נשלח לאישור' : '', state.notes[d.id] ? 'הערה: ' + esc(state.notes[d.id]) : ''].filter(Boolean);
   return `<button class="row ${state.selected === d.id ? 'on' : ''}" data-pick="${d.id}" ${state.selected === d.id ? 'aria-current="true"' : ''}>
     ${thumb(d, p)}
     <span class="r-main"><b>${esc(d.label)}${q.n > 1 && q.unit === 'יח׳' ? ` <i>×${q.n}</i>` : ''}</b><small>${bdi(title(p))}</small><small class="st-line">${d.fixed ? 'קיים · נשאר בבית' : bdi(p.store)}${bad.length ? ` · <u class="${bad.some(b => b.level === 'fail') ? 'fail' : 'warn'}">${esc(bad[0].title)}</u>` : ''}${off ? ' · <u class="warn">חנות לא מסומנת</u>' : ''}${marks.length ? ' · ' + marks.join(' · ') : ''}</small></span>
@@ -461,7 +500,7 @@ function dims(p) {
 }
 const LEVEL_WORD = { ok: 'תקין', warn: 'הערה', fail: 'נשבר' };
 // in a sheet a note can be accepted ("we know, and we are fine with it") and un-accepted; in the dialog each row leads to its item
-const note = (r, tag = 'div', attrs = '') => `<${tag} class="note ${r.level}" ${attrs}><i class="lvl">${icon(r.level, 14)}</i><span><b><span class="vh">${LEVEL_WORD[r.level]}: </span>${esc(r.title)}${r.accepted ? ' · הערה שקיבלתם' : ''}</b>${esc(r.text)}${tag === 'div' && r.level === 'warn' ? `<button class="link" data-accept="${r.id}">קיבלנו את ההערה</button>` : tag === 'div' && r.accepted ? `<button class="link" data-accept="${r.id}">בטלו את הקבלה</button>` : ''}</span>${tag === 'button' ? `<span class="go">${icon('next', 14)}</span>` : ''}</${tag}>`;
+const note = (r, tag = 'div', attrs = '') => `<${tag} class="note ${r.level}" ${attrs}><i class="lvl">${icon(r.level, 14)}</i><span><b><span class="vh">${LEVEL_WORD[r.level]}: </span>${esc(r.title)}${r.accepted ? ' · הערה שקיבלתם' : ''}</b>${esc(r.text)}${r.why ? `<small class="why"><i>למה</i>${esc(r.why)}</small>` : ''}${tag === 'div' && r.level === 'warn' ? `<button class="link" data-accept="${r.id}">קיבלנו את ההערה</button>` : tag === 'div' && r.accepted ? `<button class="link" data-accept="${r.id}">בטלו את הקבלה</button>` : ''}</span>${tag === 'button' ? `<span class="go">${icon('next', 14)}</span>` : ''}</${tag}>`;
 
 function renderSheet() {
   const el = $('#sheet'), def = byId[state.selected]; if (!def) { el.hidden = true; return; }
@@ -472,10 +511,11 @@ function renderSheet() {
   const fixes = new Map();
   if (bad.length && !def.fixed) for (const p of all) { if (p.id === cur.id) continue; const after = evaluate({ ...sel, [def.id]: p }); const f = bad.filter(r => after.find(x => x.id === r.id)?.level === 'ok'); if (f.length) fixes.set(p.id, f); }
   const noFix = bad.length && !def.fixed && !fixes.size;
-  if (state.sheetFilter === 'fixes' && !fixes.size) state.sheetFilter = 'all';
-  const filt = { all: () => true, fixes: p => fixes.has(p.id), cheaper: p => cost(def, p) < cost(def, cur), style: p => p.style === cur.style, stores: p => state.stores.has(p.store) }[state.sheetFilter];
+  const kept = def.fixed ? [] : all.filter(p => state.saved[p.id] && p.id !== cur.id);
+  if ((state.sheetFilter === 'fixes' && !fixes.size) || (state.sheetFilter === 'saved' && !kept.length)) state.sheetFilter = 'all';
+  const filt = { all: () => true, fixes: p => fixes.has(p.id), saved: p => !!state.saved[p.id], cheaper: p => cost(def, p) < cost(def, cur), style: p => p.style === cur.style, stores: p => state.stores.has(p.store) }[state.sheetFilter];
   const alts = def.fixed ? [] : all.filter(p => p.id !== cur.id && filt(p));
-  const filters = [['all', 'הכל'], ...(fixes.size ? [['fixes', 'פותר את ההערה']] : []), ['cheaper', 'זול יותר'], ['style', 'אותו סגנון'], ['stores', 'החנויות שלי']];
+  const filters = [['all', 'הכל'], ...(fixes.size ? [['fixes', 'פותר את ההערה']] : []), ...(kept.length ? [['saved', `שמורים (${kept.length})`]] : []), ['cheaper', 'זול יותר'], ['style', 'אותו סגנון'], ['stores', 'החנויות שלי']];
   const spec = [
     ['מידות', dims(cur)], ['צבע', cur.color_he || cur.color_name], ['חומר', cur.material_he || (cur.material || '').split(/[;(]/)[0].trim().slice(0, 64)], ['קוד', cur.code && cur.code !== 'None' ? cur.code : null],
     ['כמות', def.kind === 'paint' ? `${q.text} · ${q.area.toFixed(0)} מ״ר` : def.id === 'backsplash' ? q.text : q.n > 1 ? q.text : null],
@@ -489,11 +529,12 @@ function renderSheet() {
       <button class="grab" data-act="detent" aria-label="${document.body.dataset.psheet === 'full' ? 'הקטינו את דף הפריט' : 'הגדילו את דף הפריט'}"><i></i></button>
       <div class="sh-top"><p>${esc(def.label)}</p><span>${codeOf(def)}</span><button class="x" data-act="close" aria-label="סגירה">${icon('close', 14)}</button></div>
       ${budgetStrip()}
-      ${asked ? `<div class="sh-ask"><p>נשלח אליכם לאישור</p><div><button class="btn primary" data-act="reply-yes">נראה לי</button><button class="btn ghost" data-act="reply-note">יש לי הערה</button><button class="link" data-act="leave-shared">לעיצוב שלי</button></div></div>` : ''}
+      ${asked ? `<div class="sh-ask"><p>נשלח אליכם לאישור</p>${SHARED.n ? `<p class="fine">הערה מהשולח: ${esc(String(SHARED.n).slice(0, 200))}</p>` : ''}<div><button class="btn primary" data-act="reply-yes">נראה לי</button><button class="btn ghost" data-act="reply-note">יש לי הערה</button><button class="link" data-act="leave-shared">לעיצוב שלי</button></div></div>` : ''}
       <div class="sh-hero">${thumb(def, cur, 'xl')}
         <div class="sh-title"><h2>${bdi(title(cur))}</h2>
           <div class="sh-price">${def.fixed ? '<b>נשאר</b>' : cur.price == null ? '<b class="tel">מחיר בטלפון</b><small>לא נכלל בסכום</small>' : `<b>${money(cost(def, cur))}</b>${q.n !== 1 ? `<small>${money(cur.price)} ל${def.id === 'backsplash' ? 'מ״ר' : def.kind === 'paint' ? 'פח' : 'יח׳'}</small>` : ''}`}
-            ${def.fixed || !cur.url ? '' : `<a class="link" href="${esc(cur.url)}" target="_blank" rel="noopener">${cur.slot === 'paint' ? 'לעמוד הגוון באתר טמבור' : 'לעמוד המוצר ב־' + bdi(cur.store)}${icon('out', 12)}</a>`}</div></div>
+            ${def.fixed || !cur.url ? '' : `<a class="link" href="${esc(cur.url)}" target="_blank" rel="noopener">${cur.slot === 'paint' ? 'לעמוד הגוון באתר טמבור' : 'לעמוד המוצר ב־' + bdi(cur.store)}${icon('out', 12)}</a>`}
+            ${def.fixed ? '' : `<button class="link" data-act="save" ${pressed(!!state.saved[cur.id])}>${state.saved[cur.id] ? 'שמור להשוואה · הסירו' : 'שמרו להשוואה'}</button>`}</div></div>
       </div>
       ${bad.length ? `<div class="notes">${bad.map(r => note(r)).join('')}</div>${noFix ? '<p class="fine">אף חלופה בקטלוג לא פותרת את ההערה הזו. אפשר לקבל אותה, או לפנות לפריט בהתאמה אישית מתכנית השיפוץ.</p>' : ''}` : ''}
       ${def.fixed ? '<p class="fine">הפריט הזה כבר אצלכם. הוא נכנס להדמיה כדי שהפרופורציות יהיו נכונות, ולא נספר בתקציב.</p>' : `
@@ -502,13 +543,14 @@ function renderSheet() {
       <div class="alts">${alts.length ? alts.map(p => {
         const delta = cost(def, p) - cost(def, cur), br = wouldBreak(sel, def.id, p), fx = fixes.get(p.id);
         return `<button class="alt" data-choose="${esc(p.id)}">${thumb(def, p)}
-          <span class="r-main"><b>${bdi(title(p))}</b><small>${bdi(p.store)}${dims(p) ? ' · ' + bdi(dims(p)) : ''}</small>${br.length ? `<small class="brk">${esc(br[0].title)}: ייפגע</small>` : fx ? `<small class="fixes">פותר: ${esc(fx[0].title)}</small>` : ''}</span>
+          <span class="r-main"><b>${bdi(title(p))}</b><small>${bdi(p.store)}${dims(p) ? ' · ' + bdi(dims(p)) : ''}${state.saved[p.id] ? ' · שמור' : ''}</small>${br.length ? `<small class="brk">${esc(br[0].title)}: ייפגע</small>` : fx ? `<small class="fixes">פותר: ${esc(fx[0].title)}</small>` : ''}</span>
           <span class="r-price"><b>${p.price == null ? '<span class="vh">מחיר בטלפון</span>' : money(cost(def, p))}</b><small class="${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}">${p.price == null ? 'מחיר בטלפון' : delta ? signed(delta) : 'אותו מחיר'}</small></span></button>`;
       }).join('') : '<p class="empty">אין חלופות בסינון הזה. נסו ״הכל״.</p>'}</div>`}
       <div class="sh-rest">
         <table class="spec">${spec.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${bdi(v)}</td></tr>`).join('')}</table>
         ${fine.length ? `<details class="ok-rules"><summary><i class="lvl">${icon('ok', 14)}</i>${count(fine.length, 'חוק עיצוב אחד תקין', 'חוקי עיצוב תקינים')}<u>פירוט</u></summary><div class="notes">${fine.map(r => note(r)).join('')}</div></details>` : ''}
-        ${def.fixed ? '' : `<div class="sh-actions"><button class="btn ghost" data-act="request">${icon('send')}${sent === 'ok' ? 'אושר. שלחו שוב' : sent ? 'נשלח לאישור. שלחו שוב' : 'שלחו לאישור'}</button>
+        ${def.fixed ? '' : `<label class="field" for="itemNote"><span>הערה לפריט</span><input id="itemNote" maxlength="200" autocomplete="off" enterkeyhint="done" value="${esc(state.notes[def.id] || '')}"></label>
+        <div class="sh-actions"><button class="btn ghost" data-act="request">${icon('send')}${sent === 'ok' ? 'אושר. שלחו שוב' : sent ? 'נשלח לאישור. שלחו שוב' : 'שלחו לאישור'}</button>
           ${def.kind ? '' : `<button class="btn ghost" data-act="lock" ${pressed(!!state.locked[def.id])}>${state.locked[def.id] ? 'שחררו את הנעילה' : 'נעלו מול התאמה לתקציב'}</button>`}</div>
         <p class="fine">הקישור פותח את הפריט בתוך הדירה אצל מי שמקבל אותו.${def.kind ? '' : ' פריט נעול לא יוחלף בהתאמה לתקציב.'}</p>
         <p class="fine verified">${cur.verified ? `המחיר נקרא מעמוד המוצר ב־${esc(state.seenLabel)}.` : 'המחיר לא אומת מול עמוד המוצר.'} ${cur.color_estimated ? 'הגוון בהדמיה מוערך לפי שם הצבע.' : ''} הצורה בהדמיה היא ייצוג של המוצר במידות שלו.</p>`}
@@ -573,6 +615,24 @@ function rulesModal() {
     <div class="notes">${[...rules].sort((a, b) => order[a.level] - order[b.level]).map(r => note(r, 'button', `data-pick="${r.involves[0]}" data-close`)).join('')}</div>
     <p class="fine">החוקים נבדקים מחדש בכל החלפה. הספים הם כללי אצבע מקובלים בעיצוב פנים. בגרסה המלאה הם יוחלפו במאגר ידע שנבנה יחד עם מעצבת.</p>`, 'wide');
 }
+// help, by task: what people come to do, in the order they meet it
+const HELP = [
+  ['להחליף פריט', 'לחצו על רהיט, קיר או אריח בחלל, או על שורה ברשימת המוצרים. דף הפריט נפתח עם חלופות אמיתיות: מעבר מעל חלופה מציג אותה בחלל, ולחיצה בוחרת בה.'],
+  ['למצוא מוצר מסוים', 'בלשונית ״מוצרים״ החיפוש עובר על כל הקטלוג לפי סוג רהיט, חנות, צבע או חומר. תוצאה מהקטלוג נכנסת לחלל בלחיצה אחת.'],
+  ['להשוות בין כמה אפשרויות', '״שמרו להשוואה״ בדף הפריט מסמן את המוצר. המסומנים מופיעים יחד בסינון ״שמורים״ של אותו פריט.'],
+  ['להישאר בתקציב', 'בלשונית ״תקציב״ קובעים סכום. ״התאימו לתקציב״ מחליף רהיטים ותאורה בזולים יותר בלי לשבור חוק עיצוב, ומדלג על פריט שנעלתם.'],
+  ['להבין חוק עיצוב', 'כל בחירה נמדדת מול מידות הדירה ומסומנת תקין, הערה או נשבר, עם המידה שנמדדה והסיבה לסף. הערה פותרים בחלופה, או מקבלים כמו שהיא.'],
+  ['הדמיה ורינדור', 'ההדמיה היא המודל התלת־ממדי במידות אמיתיות. רינדור הוא צילום של ההדמיה שעבר במודל תמונה כדי להיראות כמו תצלום: המיקומים והצבעים נשמרים, פרטים קטנים עשויים להשתנות.'],
+  ['להחליט יחד', '״שלחו לאישור״ יוצר קישור שפותח את הפריט בתוך הדירה אצל מי שמקבל אותו, עם ההערה שכתבתם. ״נראה לי״ חוזר אליכם כקישור שמסמן את הפריט כמאושר.'],
+  ['לבטל שינוי', 'כל שינוי ניתן לביטול: מהכפתור שמופיע למעלה, מההודעה שאחרי השינוי, או במקלדת.'],
+];
+const KEYS = [['חיפוש', '/'], ['עזרה', '?'], ['תצוגה', '1 · 2 · 3'], ['ביטול', 'Ctrl / ⌘ + Z'], ['החזרה', 'Ctrl / ⌘ + Shift + Z'], ['הליכה', 'W A S D'], ['סיבוב המבט', 'Q / E'], ['סגירה', 'Esc']];
+function helpModal() {
+  modal(`<h2 class="ptitle">איך עושים מה</h2>
+    <div class="faq">${HELP.map(([q, a], i) => `<details ${i ? '' : 'open'}><summary>${q}${icon('next', 14)}</summary><p>${a}</p></details>`).join('')}</div>
+    <h3 class="sec keys-h"><span>קיצורי מקלדת</span></h3>
+    <dl class="keys">${KEYS.map(([k, v]) => `<dt>${k}</dt><dd><bdi dir="ltr">${v}</bdi></dd>`).join('')}</dl>`, 'wide');
+}
 function briefModal() {
   modal(`<h2 class="ptitle">מה ביקשתם,<br>ואיפה זה כאן</h2>
     <p class="lead">מתוך ההקלטה, 1:39 דק׳</p>
@@ -592,7 +652,7 @@ function shoppingText() {
   const lines = [`reno · דירה 73 · רשימת קניות (${state.seenLabel})`, ''];
   for (const z of ZONES) {
     lines.push(`— ${ROOM_LABEL[z]} —`);
-    for (const d of ALL.filter(x => zoneOf(x) === z && !x.fixed)) { const p = prodOf(d.id); if (!p) continue; const q = qty(d, p); lines.push(`${codeOf(d)} · ${d.label}: ${p.name} | ${p.store} | ${q.unit === 'יח׳' ? '×' + q.n : (Number.isInteger(q.n) ? q.n : q.n.toFixed(1)) + ' ' + q.unit} | ${p.price == null ? 'מחיר בטלפון' : money(cost(d, p))} | ${p.url}`); }
+    for (const d of ALL.filter(x => zoneOf(x) === z && !x.fixed)) { const p = prodOf(d.id); if (!p) continue; const q = qty(d, p); lines.push(`${codeOf(d)} · ${d.label}: ${p.name} | ${p.store} | ${q.unit === 'יח׳' ? '×' + q.n : (Number.isInteger(q.n) ? q.n : q.n.toFixed(1)) + ' ' + q.unit} | ${p.price == null ? 'מחיר בטלפון' : money(cost(d, p))} | ${p.url}${state.notes[d.id] ? ' | הערה: ' + state.notes[d.id] : ''}`); }
     lines.push('');
   }
   lines.push(`סה״כ: ${money(total())}`); return plain(lines.join('\n'));
@@ -612,7 +672,7 @@ async function sendOut(text, url, okMsg) {
 function shareLink(id) {
   const c = CONCEPTS.find(x => x.id === state.concept) || CONCEPTS[0], s = {};
   for (const d of ALL) { if (d.fixed) continue; const base = conceptPick(d, c); if (state.sel[d.id] && state.sel[d.id] !== base?.id) s[d.id] = state.sel[d.id]; }
-  return `${location.origin}${location.pathname}#s=${b64.en({ c: c.id, i: id, s })}`;
+  return `${location.origin}${location.pathname}#s=${b64.en({ c: c.id, i: id, s, ...(state.notes[id] ? { n: state.notes[id] } : {}) })}`;
 }
 async function requestApproval() {
   const d = byId[state.selected], p = prodOf(d.id);
@@ -702,7 +762,7 @@ function bind() {
     const next = items[(i + (fwd ? 1 : -1) + items.length) % items.length]; if (!next) return;
     e.preventDefault(); next.focus(); if (group.classList.contains('tabs')) next.click();
   });
-  $('#menu').addEventListener('click', e => { const b = e.target.closest('[data-menu]'); if (!b) return; $('#menu').hidePopover?.(); if (b.dataset.menu === 'brief') briefModal(); else openIntro(true); });
+  $('#menu').addEventListener('click', e => { const b = e.target.closest('[data-menu]'); if (!b) return; $('#menu').hidePopover?.(); if (b.dataset.menu === 'brief') briefModal(); else if (b.dataset.menu === 'help') helpModal(); else openIntro(true); });
   $('#totalFab').addEventListener('click', () => { setTab('budget'); if (phone() && document.body.dataset.sheet === 'peek') setDetent('half'); });
   $('#modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; stopTour(); stage.setMode(b.dataset.mode); });
   $('#rooms').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; stopTour(); stage.flyTo(b.dataset.view); });
@@ -723,9 +783,10 @@ function bind() {
   });
 
   $('#panel').addEventListener('click', e => {
-    const t = e.target.closest('[data-concept],[data-act],[data-pick],[data-zone],[data-ref],[data-goto-zone],[data-bulk],[data-render],[data-revert]'); if (!t) return;
+    const t = e.target.closest('[data-concept],[data-act],[data-pick],[data-swap],[data-zone],[data-ref],[data-goto-zone],[data-bulk],[data-render],[data-revert]'); if (!t) return;
     if (t.dataset.concept) { stopTour(); if (t.dataset.concept !== state.concept) applyConcept(t.dataset.concept); }
     else if (t.dataset.pick) select(t.dataset.pick);
+    else if (t.dataset.swap) { const p = byPid[t.dataset.swap], d = p && targetOf(p); if (d) { select(d.id); choose(d.id, p.id); } }
     else if (t.dataset.zone) { state.zone = t.dataset.zone; renderPanel(); }
     else if (t.dataset.gotoZone) { state.zone = t.dataset.gotoZone; setTab('items'); }
     else if (t.dataset.ref) { stopTour(); stage.flyTo(t.dataset.ref); }
@@ -736,15 +797,21 @@ function bind() {
       snap(`הזמנות ${t.dataset.bulk}`); ids.forEach(id => (state.status[id] = 2)); save(); renderPanel();
       toast(`${count(ids.length, 'פריט אחד סומן', 'פריטים סומנו')} כהוזמן.`, { undo: true });
     }
+    else if (t.dataset.act === 'clear-q') { state.q = ''; renderPanel(); $('#catQ')?.focus({ preventScroll: true }); }
     else if (t.dataset.act === 'tour') (state.touring ? stopTour() : startTour());
     else if (t.dataset.act === 'fit') fitBudget();
     else if (t.dataset.act === 'rules') rulesModal();
     else if (t.dataset.act === 'copy') copy(shoppingText(), 'רשימת הקניות הועתקה, עם קישור לכל מוצר.');
     else if (t.dataset.act === 'print') printSpec();
   });
+  // Escape in the search clears it first; only an empty search lets Escape go on to close things
+  $('#panel').addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.id === 'catQ' && state.q) { e.stopPropagation(); e.preventDefault(); state.q = ''; renderPanel(); } });
+  // on a phone the keyboard takes the lower half of the screen, so a search opens the sheet all the way
+  $('#panel').addEventListener('focusin', e => { if (e.target.id === 'catQ' && phone() && document.body.dataset.sheet !== 'full') setDetent('full'); });
   // a store's orders stay open across redraws once opened
   $('#panel').addEventListener('toggle', e => { const s = e.target.dataset?.storeG; if (s == null) return; e.target.open ? state.openStores.add(s) : state.openStores.delete(s); }, true);
   $('#panel').addEventListener('input', e => {
+    if (e.target.id === 'catQ') { state.q = e.target.value; const b = $('#itemsBody'); b.innerHTML = itemsBody(); fillThumbs(b); }
     if (e.target.id === 'budget') { state.budget = +e.target.value; $('#budgetOut').textContent = money(state.budget); e.target.setAttribute('aria-valuetext', plain(money(state.budget))); renderTotals(); }
     if (e.target.dataset.labor) { const v = e.target.value.replace(/[^\d]/g, ''); if (v !== e.target.value) e.target.value = v; state.labor[e.target.dataset.labor] = v; const g = $('#grand'); if (g) g.textContent = money(total() + laborTotal()); save(); }
   });
@@ -757,6 +824,7 @@ function bind() {
     const t = e.target.closest('[data-choose],[data-act],[data-sfilter],[data-accept]'); if (!t) return;
     if (t.dataset.choose) { if (performance.now() - chosenAt < 500) return; chosenAt = performance.now(); preview.pid = null; choose(state.selected, t.dataset.choose); }   // the list shifts after a swap: a second click right away is not a choice
     else if (t.dataset.accept) { const id = t.dataset.accept; snap(state.accepted[id] ? 'ביטול קבלת הערה' : 'קבלת הערה'); state.accepted[id] ? delete state.accepted[id] : (state.accepted[id] = true); refresh(); save(); }
+    else if (t.dataset.act === 'save') { const pid = prodOf(state.selected)?.id; if (!pid) return; state.saved[pid] ? delete state.saved[pid] : (state.saved[pid] = true); save(); renderSheet(); }
     else if (t.dataset.act === 'lock') { const id = state.selected; state.locked[id] ? delete state.locked[id] : (state.locked[id] = true); save(); refresh(); }
     else if (t.dataset.sfilter) { state.sheetFilter = t.dataset.sfilter; renderSheet(); }
     else if (t.dataset.act === 'close') select(null);
@@ -766,6 +834,9 @@ function bind() {
     else if (t.dataset.act === 'reply-note') replyShared(false);
     else if (t.dataset.act === 'leave-shared') location.href = location.pathname + location.search;
   });
+  // a note on an item is kept as it is typed; the list shows it once the field is left
+  $('#sheet').addEventListener('input', e => { if (e.target.id !== 'itemNote' || !state.selected) return; const v = e.target.value; v.trim() ? (state.notes[state.selected] = v) : delete state.notes[state.selected]; save(); });
+  $('#sheet').addEventListener('change', e => { if (e.target.id === 'itemNote') renderPanel(); });
   // an alternative under the pointer, or under the keyboard, stands in the room until you move on; a click keeps it
   $('#sheet').addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const a = e.target.closest('.alt'); if (a) startPreview(a.dataset.choose); });
   $('#sheet').addEventListener('pointerout', e => { if (e.pointerType !== 'mouse') return; const a = e.target.closest('.alt'); if (a && !a.contains(e.relatedTarget)) endPreview(); });
@@ -782,6 +853,7 @@ function bind() {
     if (!$('#modal').hidden || e.isComposing || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
     if ((e.metaKey || e.ctrlKey) && e.code === 'KeyZ') { e.preventDefault(); return e.shiftKey ? redo() : undo(); }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === 'Slash') { e.preventDefault(); return e.shiftKey ? helpModal() : openSearch(); }
     if (e.code === 'Digit1') stage.setMode('orbit'); if (e.code === 'Digit2') stage.setMode('walk'); if (e.code === 'Digit3') stage.setMode('plan');
   });
   addEventListener('hashchange', () => routeHash());
@@ -856,7 +928,7 @@ function clearOfSheet(id) {
 // a spec sheet on paper: every item with its code, as a studio would hand it over
 function printSpec() {
   let el = $('#print'); if (!el) { el = document.createElement('div'); el.id = 'print'; el.className = 'print'; document.body.append(el); }
-  const row = d => { const p = prodOf(d.id), q = qty(d, p); return p ? `<tr><td><bdi dir="ltr">${codeOf(d)}</bdi></td><td>${esc(d.label)}</td><td>${bdi(title(p))}<small>${bdi(p.store || '')}${p.code && p.code !== 'None' ? ' · ' + bdi(p.code) : ''}</small></td><td>${dims(p) ? bdi(dims(p)) : ''}</td><td>${d.fixed ? 'קיים' : q.text}</td><td>${d.fixed ? '' : priceText(d, p)}</td></tr>` : ''; };
+  const row = d => { const p = prodOf(d.id), q = qty(d, p); return p ? `<tr><td><bdi dir="ltr">${codeOf(d)}</bdi></td><td>${esc(d.label)}</td><td>${bdi(title(p))}<small>${bdi(p.store || '')}${p.code && p.code !== 'None' ? ' · ' + bdi(p.code) : ''}</small>${state.notes[d.id] ? `<small>הערה: ${esc(state.notes[d.id])}</small>` : ''}</td><td>${dims(p) ? bdi(dims(p)) : ''}</td><td>${d.fixed ? 'קיים' : q.text}</td><td>${d.fixed ? '' : priceText(d, p)}</td></tr>` : ''; };
   el.innerHTML = `<header><b>reno</b><span>דירה 73 · דף מפרט · ${esc(state.seenLabel)}</span></header>
     ${ZONES.map(z => `<h2>${ROOM_LABEL[z]}</h2><table><thead><tr><th>קוד</th><th>פריט</th><th>מוצר</th><th>מידות</th><th>כמות</th><th>מחיר</th></tr></thead><tbody>${ALL.filter(d => zoneOf(d) === z).map(row).join('')}</tbody></table>`).join('')}
     <footer><span>סה״כ מוצרים וחומרים${unpricedNote() ? ', בלי ' + unpricedNote() : ''}</span><b>${money(total())}</b></footer>`;
@@ -900,6 +972,7 @@ async function boot() {
   if (SHARED && CONCEPTS.some(c => c.id === SHARED.c)) {
     applyConcept(SHARED.c, { animate: false, log: false });
     for (const [id, pid] of Object.entries(SHARED.s || {})) if (byId[id] && byPid[pid] && !byId[id].fixed) { state.sel[id] = pid; show(byId[id], byPid[pid], { animate: false }); }
+    if (SHARED.n && byId[SHARED.i]) state.notes[SHARED.i] = String(SHARED.n).slice(0, 200);
   } else if (had) {
     for (const d of [...ALL].sort(surfacesFirst)) show(d, prodOf(d.id) || pickFor(d, CONCEPTS[0]), { animate: false });
     for (const d of ALL) if (!state.sel[d.id]) { const p = conceptPick(d, CONCEPTS[0]); if (p) { state.sel[d.id] = p.id; show(d, p, { animate: false }); } }
@@ -920,6 +993,7 @@ async function boot() {
   if (APPROVAL && byId[APPROVAL.i] && state.sel[APPROVAL.i] === APPROVAL.p) {
     state.approved[APPROVAL.i] = APPROVAL.p; if ((state.status[APPROVAL.i] || 0) < 1) state.status[APPROVAL.i] = 1; save(); refresh();
     setTimeout(() => toast(`${byId[APPROVAL.i].label}: אושר.`, 6000), 1200);
-  }
+  } else if (APPROVAL && byId[APPROVAL.i]) setTimeout(() => toast(`האישור שקיבלתם הוא על ${byId[APPROVAL.i].label} שכבר הוחלף, ולכן לא סומן. שלחו את הפריט הנוכחי לאישור.`, 9000), 1200);
+  else if (BAD_LINK || APPROVAL) setTimeout(() => toast('הקישור לא נפתח: חלק ממנו חסר. בקשו שישלחו אותו שוב.', 9000), 1200);
 }
 boot().catch(err => { console.error(err); window.__bootFail?.(); });
