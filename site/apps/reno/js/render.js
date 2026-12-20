@@ -99,5 +99,5 @@ export function initRender({ stage, state, prodOf, modal, toast, onLoad }) {
   stage.on('mode', paint); stage.on('view', paint);
   load(); probe();
   const forConcept = c => manifest.renders.map((r, i) => ({ r, i })).filter(x => x.r.concept === c);
-  return { open, paint, forView, forConcept, openIndex: i => open(manifest.renders[i]) };
+  return { open, paint, forView, forConcept, changed, openIndex: i => open(manifest.renders[i]) };
 }
