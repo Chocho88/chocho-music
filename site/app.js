@@ -658,11 +658,11 @@ function stageCards() {
   if (ST.one) {      // a phone: two columns of large pictures, as long as they need to be; the page scrolls through them
     const sd = 22, gp = 14, n = F.w > 560 ? 3 : 2, w = (F.w - sd * 2 - gp * (n - 1)) / n, fs = Math.max(14, Math.min(17, ST.W * .036)), hf = Math.max(19, Math.min(24, ST.W * .05)), stag = k => k % 2 ? 26 : 4; let hs = Array(n).fill(0).map((_, k) => stag(k)), gi = -1;
     list.forEach((r, i) => {
-      if (gs && gOf(i) !== gi) { gi = gOf(i); const y = i ? Math.max(...hs) + 26 : 0; ST.grp.push({ x: F.x + sd, y: ST.top0 + y, w: F.w - sd * 2 }); hs = hs.map((_, k) => y + hf * 1.3 + 14 + stag(k)) }
+      if (gs && gOf(i) !== gi) { gi = gOf(i); const y = i ? Math.max(...hs) + 26 : 0; ST.grp.push({ x: F.x + sd, y: ST.top0 + y, w: F.w - sd * 2 }); hs = hs.map((_, k) => y + (gs[gi].h ? hf * 1.3 + 14 : 0) + stag(k)) }
       let k = 0; for (let q = 1; q < n; q++) if (hs[q] < hs[k] - 1) k = q; const h = w * Math.max(.6, Math.min(1.45, r.ar || .7)), kk = ST.rtl ? n - 1 - k : k; ST.cards[i] = { x: F.x + sd + kk * (w + gp) + w / 2, y: ST.top0 + hs[k] + h / 2, w, h, col: kk, r }; hs[k] += h + 16 + lines(lang === 'he' ? r.he : r.en, w, fs) * fs * 1.25 + 12 });
     ST.max = Math.max(0, ST.top0 + Math.max(...hs) - ST.H + ST.B + 160); return
   }
-  const top = gs ? 118 : 70, bot = gs ? 118 : 46, gap = 26, fs = Math.max(13, Math.min(16, ST.W * .0115)), hf = Math.max(18, Math.min(24, ST.W * .016)), lab = (i, w) => 14 + lines(lang === 'he' ? list[i].he : list[i].en, w, fs) * fs * 1.2, side = Math.max(22, F.w * .05), ars = list.map(r => Math.max(.56, Math.min(1.35, r.ar || .7)));
+  const top = gs && gs[0].h ? 118 : 70, bot = gs ? 118 : 46, gap = 26, fs = Math.max(13, Math.min(16, ST.W * .0115)), hf = Math.max(18, Math.min(24, ST.W * .016)), lab = (i, w) => 14 + lines(lang === 'he' ? list[i].he : list[i].en, w, fs) * fs * 1.2, side = Math.max(22, F.w * .05), ars = list.map(r => Math.max(.56, Math.min(1.35, r.ar || .7)));
   let best = null; for (let n = 2; n <= 4; n++) {
     const cols = Array.from({ length: n }, () => ({ h: 0, it: [] })); ars.slice(0, A).forEach((a, i) => { let c = cols[0]; for (const x of cols) if (x.h < c.h - 1e-6) c = x; c.it.push(i); c.h += a });
     const wMax = (F.w - side * 2 - gap * (n - 1)) / n; let w = wMax; for (let k = 0; k < 3; k++) w = Math.min(wMax, ...cols.filter(c => c.it.length).map(c => (F.h - top - bot - c.it.reduce((s, i) => s + lab(i, Math.max(40, w)), 0) - (c.it.length - 1) * gap * .4) / c.h)); if (w > 0 && (!best || w > best.w)) best = { n, w, cols }
