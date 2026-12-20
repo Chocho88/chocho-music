@@ -374,6 +374,14 @@ export class Stage {
     this.tween(first ? 1300 : 900, t => { this.word.position.z = this.word.userData.z + hide * Math.pow(2, -10 * t) * (1 - t); }, () => { this._sliding = false; this._layoutFloor(); }, first ? 500 : 0);
   }
   // ── dimension lines: the selected item's real size, drawn around it in the room ──
+  // lines for the rules that concern the selected item; `quiet` when the item is about to be redrawn anyway
+  setRuleLines(list, quiet = false) { this.ruleLines = list || []; if (!quiet && this.selectedId) this._buildDims(); }
+  _ruleMat(level) {
+    const m = this._ruleMats || (this._ruleMats = {}), key = level === 'fail' ? 'fail' : 'warn';
+    if (!m[key]) { m[key] = this.dimMats[1].clone(); m[key].color.set(key === 'fail' ? '#b32d19' : '#8a5608'); m[key].opacity = 1; }
+    m[key].resolution.copy(this.dimMats[1].resolution);
+    return m[key];
+  }
   _clearDims() { if (this.dims) { this.scene.remove(this.dims); this.dims.traverse(o => o.geometry?.dispose()); this.dims = null; } this.emit('dims', []); }
   _buildDims() {
     this._clearDims();
@@ -429,9 +437,20 @@ export class Stage {
     const top = V(xf, mx.y, zf), lift = V(xf, mx.y + 0.34, zf);
     L(top, lift); labels.push({ kind: 'tag', pos: world(lift), id: def.id });
     const geo = new LineSegmentsGeometry(); geo.setPositions(seg);
-    const grp = this.dims = new THREE.Group(); grp.name = 'dims'; grp.matrixAutoUpdate = false; grp.matrix.copy(inner.matrixWorld);
+    const root = this.dims = new THREE.Group(); root.name = 'dims';
+    const grp = new THREE.Group(); grp.matrixAutoUpdate = false; grp.matrix.copy(inner.matrixWorld); root.add(grp);
     this.dimMats.forEach((m, i) => { const l = new LineSegments2(geo, m); l.renderOrder = 900 + i; l.frustumCulled = false; grp.add(l); });
-    this.scene.add(grp);
+    // a design rule that has something to say about this item is drawn the same way: the gap it measures, edge to edge, on the floor
+    for (const r of this.ruleLines || []) {
+      const a = V(r.a[0], 0.03, r.a[1]), b = V(r.b[0], 0.03, r.b[1]); if (a.distanceTo(b) < 0.04) continue;
+      const dir = b.clone().sub(a).normalize(), side = V(-dir.z, 0, dir.x), rs = [], R = (p, q) => rs.push(p.x, p.y, p.z, q.x, q.y, q.z);
+      R(a, b);
+      for (const p of [a, b]) { R(p.clone().addScaledVector(side, -0.14), p.clone().addScaledVector(side, 0.14)); const k = dir.clone().add(side).multiplyScalar(tk); R(p.clone().sub(k), p.clone().add(k)); }
+      const rg = new LineSegmentsGeometry(); rg.setPositions(rs);
+      [this.dimMats[0], this._ruleMat(r.level)].forEach((m, i) => { const l = new LineSegments2(rg, m); l.renderOrder = 902 + i; l.frustumCulled = false; root.add(l); });
+      labels.push({ kind: 'rule', level: r.level, pos: a.clone().lerp(b, 0.5), text: r.text });
+    }
+    this.scene.add(root);
     if (!this.reduceMotion) { this.dimMats[1].opacity = 0; this.dimMats[0].opacity = 0; this.tween(320, t => { const k = ease.out(t); this.dimMats[1].opacity = k; this.dimMats[0].opacity = 0.92 * k; }); }
     this.emit('dims', labels);
   }
@@ -578,13 +597,13 @@ export class Stage {
     for (const m of this.dimMats || []) m.resolution.set(w, h);
     const tall = w / h < 0.8;
     if (this.controls && tall !== this._tall && this.mode === 'orbit' && !this.flying && !this._orbited) { this.camera.position.copy(this._homePos()); this.controls.update(); }
-    this._tall = tall;
+    this._tall = tall; this._homeDist = null;
     this._applyOffset(); this._layoutFloor();
   }
   // keep the model centred in the part of the screen that panels do not cover
   _homePos() {
     const el = this.canvas.parentElement, tall = (el.clientWidth || 2) / (el.clientHeight || 2) < 0.8;
-    return this.orbitHome.target.clone().add(this.orbitHome.pos.clone().sub(this.orbitHome.target).multiplyScalar(tall ? 3.0 : 1));
+    return this.orbitHome.target.clone().add(this.orbitHome.pos.clone().sub(this.orbitHome.target).multiplyScalar(tall ? 2.5 : 1));
   }
   setInsets(left, right, animate = true, bottom = 0) {
     const to = (right - left) / 2, from = this.viewOff ?? to, toY = bottom / 2, fromY = this.viewOffY ?? toY;
@@ -634,6 +653,12 @@ export class Stage {
         if (this.quality === 0 && this.ao) this.ao.enabled = false;
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.quality === 1 ? 1.25 : 1)); this.resize();
       }
+    }
+    // the lettering belongs to the whole-building view: as the camera goes in on an item it fades, so no cut-off letters stay behind the walls
+    if (this.word?.visible) {
+      const near = this.mode === 'orbit' ? this.camera.position.distanceTo(this.orbitHome.target) / (this._homeDist || (this._homeDist = this._homePos().distanceTo(this.orbitHome.target))) : 1;
+      const to = Math.max(0, Math.min(1, (near - 0.66) / 0.2)), m = this.word.material;
+      if (Math.abs(to - m.opacity) > 0.004) m.opacity = this.reduceMotion ? to : m.opacity + (to - m.opacity) * 0.2;
     }
     this.emit('frame', this.camera);
   }
