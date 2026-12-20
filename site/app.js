@@ -781,7 +781,7 @@ function stageFrame(now) {
   }
   if (!screen) stageScreen(pos); if (clipped) sx.restore();
   // the wall fades out under the language button, so nothing sits on a picture
-  if (!ST.one && (mode === 'photos' || ST.was === 'photos' || mode === 'about' && ST.sc > 1)) { const g = sx.createLinearGradient(0, 14, 0, 104); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = mode === 'photos' || mode === 'about' ? 1 : Math.max(0, 1 - age / 700); sx.fillStyle = g; sx.fillRect(F.x - 20, 0, F.w + 40, 104); sx.globalCompositeOperation = 'source-over' }
+  if (!ST.one && (mode === 'photos' || ST.was === 'photos' || (mode === 'about' || ST.grp.length) && ST.sc > 1)) { const g = sx.createLinearGradient(0, 14, 0, 104); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = mode === 'photos' || mode === 'about' || ST.grp.length ? 1 : Math.max(0, 1 - age / 700); sx.fillStyle = g; sx.fillRect(F.x - 20, 0, F.w + 40, 104); sx.globalCompositeOperation = 'source-over' }
   // he
   const m = stageMe(mode), M = ST.me, em = eio((age - (mode ? 0 : 120)) / (calm ? 1 : 820)); if (M.fh == null) Object.assign(M, { fx: m.x, fy: ST.H + m.h * .3, fh: m.h, fa: 0 });
   M.x = mix(M.fx, m.x, em); M.y = mix(M.fy, m.y - (mode === 'about' ? ST.sc : 0), em); M.h = mix(M.fh, m.h, em); M.a = mix(M.fa, m.a, m.a ? Math.min(1, em * 1.6) : em);
@@ -790,8 +790,8 @@ function stageFrame(now) {
     const len = mode === 'photos' ? 34 : Math.min(34, ST.sc + 1), y = F.y - (mode === 'photos' ? 14 : 4), g = sx.createLinearGradient(0, y, 0, y + len); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     sx.globalCompositeOperation = 'destination-out'; sx.globalAlpha = mode === 'photos' || ST.sc > 1 ? 1 : Math.max(0, 1 - age / 500); sx.fillStyle = g; sx.fillRect(0, 0, ST.W, y + len); sx.globalCompositeOperation = 'source-over'; sx.globalAlpha = 1
   }
-  $$('.sg', rev).forEach((el, j) => { const g = ST.grp[j]; if (!g) return; const y = g.y - ST.sc; if (ST.one) { const o = ST.sc < 1 ? 1 : Math.max(0, Math.min(1, (y + 30 - F.y) / 30)); el.style.opacity = o } el.style.transform = `translate(${g.x.toFixed(1)}px,${y.toFixed(1)}px)` });
-  $$('.sc', rev).forEach((a, i) => { const c = ST.cards[i]; if (!c) return; if (ST.one) { const o = ST.sc < 1 ? 1 : Math.max(0, Math.min(1, (c.y + c.h / 2 + (c.dy || 0) - F.y) / 30)); a.style.opacity = o; a.style.pointerEvents = o < .3 ? 'none' : '' } a.style.transform = `translate(${(c.x - c.w / 2 + (c.dx || 0)).toFixed(1)}px,${(c.y - c.h / 2 + (c.dy || 0)).toFixed(1)}px)` })
+  $$('.sg', rev).forEach((el, j) => { const g = ST.grp[j]; if (!g) return; const y = g.y - ST.sc; if (ST.one) { const o = ST.sc < 1 ? 1 : Math.max(0, Math.min(1, (y + 30 - F.y) / 30)); el.style.opacity = o } else el.style.opacity = ST.sc < 1 ? '' : Math.max(0, Math.min(1, (y - 50) / 50)); el.style.transform = `translate(${g.x.toFixed(1)}px,${y.toFixed(1)}px)` });
+  $$('.sc', rev).forEach((a, i) => { const c = ST.cards[i]; if (!c) return; if (!ST.one && ST.grp.length) { const o = ST.sc < 1 ? 1 : Math.max(0, Math.min(1, (c.y + c.h / 2 + (c.dy || 0) - 60) / 50)); a.style.opacity = o === 1 ? '' : o; a.style.pointerEvents = o < .3 ? 'none' : '' } if (ST.one) { const o = ST.sc < 1 ? 1 : Math.max(0, Math.min(1, (c.y + c.h / 2 + (c.dy || 0) - F.y) / 30)); a.style.opacity = o; a.style.pointerEvents = o < .3 ? 'none' : '' } a.style.transform = `translate(${(c.x - c.w / 2 + (c.dx || 0)).toFixed(1)}px,${(c.y - c.h / 2 + (c.dy || 0)).toFixed(1)}px)` })
 }
 // the small screen at the end of the tunnel: the player itself, changing picture on every beat
 function stageScreen(pos) {
