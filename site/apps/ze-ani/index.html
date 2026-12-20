@@ -67,6 +67,25 @@ html.js .vid.ok{display:block;animation:secIn .6s var(--ease) backwards}
 .play:hover{transform:scale(1.06)}
 .play:active{transform:scale(.92)}
 .vid.on .play{opacity:0;pointer-events:none;transform:scale(.6)}
+/* the video plays itself without sound, so it reads as a film at first sight; a tap gives it sound from the start */
+.vframe .snd{position:absolute;inset-inline-start:14px;bottom:16px;display:flex;align-items:center;gap:10px;padding:9px 15px 9px 12px;border-radius:999px;background:#000;color:#fff;font:600 15px/1 var(--font);letter-spacing:-.01em;box-shadow:0 0 0 1px rgba(255,255,255,.28);cursor:pointer;transition:transform .25s var(--ease),opacity .3s}
+.vframe .snd::before{content:"";position:absolute;inset:-5px;border-radius:inherit;border:2px solid #fff;opacity:0;animation:sndRing 2.4s var(--ease) infinite}
+.vframe .snd:hover{transform:scale(1.04)}.vframe .snd:active{transform:scale(.95)}
+.snd .bars{display:flex;align-items:center;gap:3px;height:16px}
+.snd .bars i{display:block;width:3px;height:100%;border-radius:2px;background:currentColor;transform-origin:50% 50%;animation:sndBar 1s ease-in-out infinite}
+.snd .bars i:nth-child(2){animation-delay:-.75s}.snd .bars i:nth-child(3){animation-delay:-.4s}.snd .bars i:nth-child(4){animation-delay:-.9s}.snd .bars i:nth-child(5){animation-delay:-.2s}
+.snd .dur{font-weight:400;opacity:.7}
+.vframe .pl{position:absolute;inset-inline:0;bottom:0;height:4px;background:rgba(255,255,255,.22)}
+.vframe .pl i{display:block;height:100%;width:100%;background:var(--accent,#1c7a50);transform:scaleX(0);transform-origin:left}
+[dir=rtl] .vframe .pl i{transform-origin:right}
+.vid.prev .play{opacity:0;pointer-events:none;transform:scale(.6)}
+.vid.prev video{cursor:pointer}
+.vid.on .snd,.vid.on .pl{opacity:0;pointer-events:none}
+@keyframes sndBar{0%,100%{transform:scaleY(.28)}50%{transform:scaleY(1)}}
+@media (max-width:600px){.vframe .snd{inset-inline-start:9px;bottom:11px;padding:6px 11px 6px 9px;font-size:12.5px;gap:7px}.snd .bars{height:12px;gap:2px}.snd .bars i{width:2.5px}}
+@keyframes sndRing{0%{opacity:.55;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){.snd .bars i{animation:none;transform:scaleY(.6)}.vframe .snd::before{animation:none}}
+
 
 /* the text */
 .text{font-size:clamp(17px,1.5vw,19px);line-height:1.8;font-weight:400;margin-top:34px}
@@ -306,16 +325,23 @@ function mark(){var y=110,best=null;for(var i=0;i<heads.length;i++){if(heads[i].
   var a=best?links[best.id]:null;if(a!==cur){if(cur)cur.classList.remove('on');if(a)a.classList.add('on');cur=a;}}
 addEventListener('scroll',function(){requestAnimationFrame(mark);},{passive:true});mark();
 
-/* video slot: shows itself once the file answers, and stays out of the way when there is no file */
+/* video slot: shows itself once the file answers, plays itself without sound while in sight (a film, not a picture), and a tap anywhere gives it sound from the start */
 d.querySelectorAll('[data-vid]').forEach(function(fig){
-  var v=fig.querySelector('video'),play=fig.querySelector('.play');
-  function ok(){fig.classList.add('ok');}
+  var v=fig.querySelector('video'),play=fig.querySelector('.play'),fr=fig.querySelector('.vframe'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,he=d.documentElement.lang==='he';
+  var snd=d.createElement('button');snd.type='button';snd.className='snd';snd.innerHTML='<span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>'+(he?'צפייה עם קול':'Watch with sound')+'</span><span class="dur"></span>';fr.appendChild(snd);
+  var pl=d.createElement('span');pl.className='pl';pl.setAttribute('aria-hidden','true');pl.innerHTML='<i></i>';fr.appendChild(pl);var bar=pl.firstChild;
+  function ok(){fig.classList.add('ok');if(v.duration){var s=Math.round(v.duration);snd.lastChild.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}}
   function gone(){fig.remove();}
   v.addEventListener('loadedmetadata',ok);v.addEventListener('error',gone);
   if(v.readyState>=1)ok();if(v.error)gone();
-  function start(){fig.classList.add('on');v.controls=true;var p=v.play();if(p&&p.catch)p.catch(function(){});}
-  play.addEventListener('click',start);
-  v.addEventListener('click',function(){if(!fig.classList.contains('on'))start();});
+  var seen=false,on=false;
+  function prev(){if(on||calm)return;v.muted=true;v.loop=true;fig.classList.add('prev');var p=v.play();if(p&&p.catch)p.catch(function(){fig.classList.remove('prev');});}
+  if(!calm){v.muted=true;v.setAttribute('muted','');v.preload='auto';}
+  if('IntersectionObserver' in window&&!calm){new IntersectionObserver(function(es){es.forEach(function(e){seen=e.isIntersecting;if(on)return;if(seen)prev();else v.pause();});},{threshold:.35}).observe(fr);}else if(!calm)prev();
+  v.addEventListener('timeupdate',function(){if(!on&&v.duration)bar.style.transform='scaleX('+(v.currentTime/v.duration)+')';});
+  function start(){if(on)return;on=true;fig.classList.remove('prev');fig.classList.add('on');v.loop=false;v.muted=false;v.removeAttribute('muted');v.currentTime=0;v.controls=true;var p=v.play();if(p&&p.catch)p.catch(function(){});}
+  play.addEventListener('click',start);snd.addEventListener('click',start);
+  v.addEventListener('click',function(){if(!on)start();});
 });
 })();
 </script>

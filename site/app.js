@@ -5,7 +5,7 @@
 'use strict';
 const D = window.D, LINE = window.LINE, B = D.beats, PRE = D.prefix;
 // the photos: the ones he published himself, then the wall (written short in data.js, see shortPhotos in build.js)
-const P = D.ph.own.concat(D.ph.list.map(([id, w, h, g, p, c, y, r]) => ({ u: 'clips/p/' + id + '.jpg', t: 'clips/t/' + id + '.jpg', w, h, g: g.map(i => D.ph.g[i]), p: p < 0 ? null : D.ph.p[p], c: c < 0 ? null : D.ph.c[c], y, r })));
+const P = D.ph.own.concat(D.ph.list.map(([id, w, h, g, p, c, y, r, d, l]) => ({ u: 'clips/p/' + id + '.jpg', t: 'clips/t/' + id + '.jpg', w, h, g: g.map(i => D.ph.g[i]), p: p < 0 ? null : D.ph.p[p], c: c < 0 ? null : D.ph.c[c], y, r, d: d || null, l: l == null || l < 0 ? null : D.ph.p[l] })));
 const u = p => PRE + p;
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild };
@@ -1243,7 +1243,14 @@ function lbPlace() { const w = innerWidth + 14; LG.s.forEach((im, n) => { im.sty
 function lbTurn(d) {      // one photo further (d = 1) or back (-1): the three change places, only the far one gets a new photo
   const n = lbL.length; li = (((li + d) % n) + n) % n; if (d > 0) LG.s.push(LG.s.shift()); else LG.s.unshift(LG.s.pop()); lbFill(LG.s[d > 0 ? 2 : 0], li + d); lbFill(LG.s[1], li); lbSay()
 }
-function lbSay() { LG.s.forEach((im, n) => im.setAttribute('aria-hidden', n !== 1)); lb.setAttribute('aria-label', photoName(lbAt(li), li)) }
+function lbSay() { LG.s.forEach((im, n) => im.setAttribute('aria-hidden', n !== 1)); lb.setAttribute('aria-label', photoName(lbAt(li), li)); lbInfo() }
+// the small box beside an opened photo: where, the day and the time it was taken (the time only where the export has it)
+function lbInfo() {
+  const box = $('.lb-i', lb); if (!box) return; const p = P[lbAt(li)] || {}, pl = p.l || p.p, he = lang === 'he', rows = [];
+  if (pl) rows.push(`<span class="lb-pl" dir="auto">${esc(he ? pl[1] : pl[0])}</span>`);
+  if (p.d) { const [y, m, dd] = p.d.slice(0, 10).split('-').map(Number), dt = new Date(Date.UTC(y, m - 1, dd || 1)); let s = dt.toLocaleDateString(he ? 'he-IL' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); if (p.d.length > 10) s += ' · ' + p.d.slice(11, 16); rows.push(`<span class="lb-dt">${esc(s)}</span>`) }
+  box.innerHTML = rows.join(''); box.hidden = !rows.length
+}
 function lbStep(d) { lbTurn(d); LG.x = LG.y = LG.vx = LG.vy = 0; lbPlace() }
 function lbSpring(t) {
   if (!lb || LG.id !== null) return; const dt = Math.min(.032, (t - LG.t) / 1000 || .016); LG.t = t;
@@ -1266,7 +1273,7 @@ function lbUp(e) {
   if (calm) { LG.x = LG.y = LG.vx = LG.vy = 0; lbPlace(); return } LG.t = performance.now(); LG.raf = requestAnimationFrame(lbSpring)
 }
 function lbOpen(i, from) {
-  lbFrom = from; lb = h(`<div class="lb" role="dialog" aria-modal="true"><div class="lb-v"><img alt=""><img alt=""><img alt=""></div><button class="x glass" aria-label="${al('Close')}">${I.x}</button><button class="pv glass" aria-label="${al('Previous')}">${I.l}</button><button class="nx glass" aria-label="${al('Next')}">${I.r}</button></div>`);
+  lbFrom = from; lb = h(`<div class="lb" role="dialog" aria-modal="true"><div class="lb-v"><img alt=""><img alt=""><img alt=""></div><p class="lb-i glass" aria-live="polite"></p><button class="x glass" aria-label="${al('Close')}">${I.x}</button><button class="pv glass" aria-label="${al('Previous')}">${I.l}</button><button class="nx glass" aria-label="${al('Next')}">${I.r}</button></div>`);
   document.body.appendChild(lb); lbL = openId === 'photos' && PV.includes(i) ? PV.slice() : P.map((_, k) => k); li = lbL.indexOf(i); LG.s = $$('img', lb); Object.assign(LG, { x: 0, y: 0, vx: 0, vy: 0, id: null, dir: '', out: 0, moved: false });
   lbFill(LG.s[1], li); lbSay(); lbPlace(); const me = lb; setTimeout(() => { if (lb !== me) return; lbFill(LG.s[0], li - 1); lbFill(LG.s[2], li + 1) }, 180);      // first the one he asked for, then its neighbours
   lbOff = [...document.body.children].filter(el => el !== lb && !el.inert && el !== curEl); for (const el of lbOff) el.inert = true;      // nothing behind the photo can be reached while it is open

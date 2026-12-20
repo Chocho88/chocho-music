@@ -234,9 +234,13 @@ button.dd:hover,button.dd.on{color:var(--accent)}
 .yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 
 /* lightbox */
-.lb{position:fixed;inset:0;z-index:50;opacity:0;transition:opacity .25s;overflow:hidden;touch-action:pinch-zoom;-webkit-user-select:none;user-select:none;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.lb{position:fixed;inset:0;z-index:50;opacity:0;transition:opacity .25s;overflow:hidden;touch-action:pinch-zoom;-webkit-user-select:none;user-select:none;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(74px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .lb::before{content:"";position:absolute;inset:0;background:var(--veil);opacity:var(--dim,1)}
 .lb.show{opacity:1}
+/* the box under an opened photo: where, the day, the time (app.js lbInfo); the photo leaves room for it, so it never sits on the picture */
+.lb-i{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);margin:0;padding:9px 16px;border-radius:999px;display:flex;align-items:baseline;gap:10px;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:1.3;color:var(--ink);pointer-events:none;transition:opacity .2s}
+.lb-i[hidden]{display:none}.lb-pl{font-weight:600}.lb-dt{color:var(--muted)}
+@media (max-width:600px){.lb-i{font-size:13px;padding:8px 13px;gap:8px}}
 /* three photos on top of each other; lbPlace in app.js puts them side by side */
 .lb-v{position:relative;width:100%;height:100%;display:grid;place-items:center;transform:scale(.96);transition:transform .35s var(--ease)}
 .lb.show .lb-v{transform:none}

@@ -429,6 +429,8 @@ def main() -> int:
     with open(meta_path, "w") as f:
         json.dump(clip_meta, f, separators=(",", ":"))
     from PIL import Image
+    taken = {r["id"]: r["taken_at"] for r in con.execute(
+        f"SELECT id, taken_at FROM media WHERE id IN ({','.join('?' * len(gallery))})", [ph["id"] for ph in gallery])} if gallery else {}
     out_gallery = []
     for ph in gallery:
         t = OUT / f"t/{ph['id']}.jpg"
@@ -438,7 +440,7 @@ def main() -> int:
             tw, th = im.size
         out_gallery.append({"id": ph["id"], "w": tw, "h": th, "theme": ph.get("theme"), "place": ph.get("place"),
                             "date": ph.get("date"), "camera": ph.get("camera"), "tags": ph.get("tags") or [],
-                            "rating": ph.get("rating")})
+                            "rating": ph.get("rating"), "taken": str(taken[ph["id"]])[:16] if taken.get(ph["id"]) else None})
     with open(OUT / "gallery.json", "w", encoding="utf-8") as f:
         json.dump(out_gallery, f, ensure_ascii=False, separators=(",", ":"))
     with open(OUT / "index.json", "w", encoding="utf-8") as f:

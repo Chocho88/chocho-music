@@ -89,13 +89,15 @@ const photos = [
     const th = exists(`content/photos/img/thumb-${p.file}`) ? `thumb-${p.file}` : p.file;
     const place = p.loc ? cap(p.loc.split(',').pop()) : null;
     return { u: `photos/img/${p.file}`, t: `photos/img/${th}`, ...imageSize(`content/photos/img/${th}`),
-      ...(p.alt ? { a: p.alt } : {}), g: (p.tags || []).map(tagOf), p: placeOf(place), c: null, y: p.date ? +String(p.date).slice(0, 4) : null, r: typeof p.rating === 'number' ? p.rating : null };
+      ...(p.alt ? { a: p.alt } : {}), g: (p.tags || []).map(tagOf), p: placeOf(place), c: null, y: p.date ? +String(p.date).slice(0, 4) : null, r: typeof p.rating === 'number' ? p.rating : null,
+      d: p.date ? String(p.date).slice(0, 16) : null, l: p.loc ? (() => { const s = p.loc.split(',').map((x) => cap(x.trim())).reverse().join(', '); return [s, s]; })() : null };
   }),
   ...json('clips/gallery.json', []).filter((p) => MEDIA || exists(`clips/p/${p.id}.jpg`)).map((p) => ({   // with another picture host the files are not in the repo
     u: `clips/p/${p.id}.jpg`, t: `clips/t/${p.id}.jpg`, w: p.w, h: p.h,
     g: [...(p.theme ? [[p.theme, THEME_HE[p.theme] || p.theme]] : []), ...(p.tags || []).map((t) => [String(t), String(t)])],
     p: p.place ? placeOf(p.place.en, p.place.he) : null, r: typeof p.rating === 'number' ? p.rating : null,
     c: p.camera ? (/^dazz/i.test(p.camera) ? 'Dazz' : p.camera) : null, y: p.date ? +String(p.date).slice(0, 4) : null,
+    d: p.taken ? String(p.taken).replace(' ', 'T').slice(0, 16) : p.date ? String(p.date).slice(0, 10) : null, l: p.place && p.place.en ? [p.place.en, p.place.he || p.place.en] : null,      // the box beside an opened photo: the exact place, the day, the time where the export has it
   })),
 ];
 
@@ -211,7 +213,7 @@ const CHO = exists('site/logo/cho-block-animated.svg') ? read('site/logo/cho-blo
 function shortPhotos(list) {
   const g = [], p = [], c = [], key = (arr, v) => { if (v == null) return -1; const s = JSON.stringify(v); let i = arr.findIndex((x) => JSON.stringify(x) === s); if (i < 0) i = arr.push(v) - 1; return i; };
   const own = list.filter((x) => !x.u.startsWith('clips/')), wall = list.filter((x) => x.u.startsWith('clips/'));
-  return { own, g, p, c, list: wall.map((x) => [x.u.slice(8, -4), x.w, x.h, x.g.map((v) => key(g, v)), key(p, x.p), key(c, x.c), x.y, x.r]) };
+  return { own, g, p, c, list: wall.map((x) => [x.u.slice(8, -4), x.w, x.h, x.g.map((v) => key(g, v)), key(p, x.p), key(c, x.c), x.y, x.r, x.d || 0, key(p, x.l)]) };
 }
 
 /* ---------- the shell, written at every route ---------- */
