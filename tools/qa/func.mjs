@@ -67,18 +67,19 @@ const C = (p, f) => p.evaluate(f);
   t('Escape closes the list, back home', (await path(p)) === '/' && await C(p, () => document.querySelector('#sheet').hidden));
   await p.goBack(); await sleep(900); // browser back after an in-app back: forward stack; just make sure nothing breaks
   await p.goto(BASE + 'photos/', { waitUntil: 'networkidle2' }); await sleep(900);
-  t('direct load /photos/ shows the masonry', await C(p, () => document.querySelectorAll('.masonry button').length === 2488));
+  t('direct load /photos/ shows the masonry', await C(p, () => document.querySelectorAll('.masonry button').length === window.D.ph.own.length + window.D.ph.list.length));   // every photo: his own + the selected ones
   await p.click('.masonry button'); await sleep(600);
   t('lightbox opens with the full photo', await C(p, () => { const i = document.querySelector('.lb img'); return i && (/photos\/img\/(?!thumb-)/.test(i.src) || /clips\/p\//.test(i.src)) }));
   await p.keyboard.press('ArrowRight'); await p.keyboard.press('Escape'); await sleep(500);
   t('lightbox closes on Escape, page stays', await C(p, () => !document.querySelector('.lb') && !document.querySelector('#sheet').hidden));
   // filters on the photos page
+  const ALLPH = await C(p, () => window.D.ph.own.length + window.D.ph.list.length);
   await p.click('.tg[data-k="g"][data-v="street"]'); await sleep(500); const f1 = await C(p, () => document.querySelectorAll('.masonry button').length);
   await p.click('.tg[data-k="c"][data-v="Fujifilm"]'); await sleep(500); const f2 = await C(p, () => ({ n: document.querySelectorAll('.masonry button').length, on: document.querySelectorAll('.tg.on').length }));
   await p.click('.masonry button'); await sleep(500); await p.keyboard.press('ArrowRight'); await sleep(300);
   const inSet = await C(p, () => { const src = document.querySelector('.lb img').src.split('/').pop().replace('.jpg', ''); return [...document.querySelectorAll('.masonry img')].some(i => i.src.includes(src)) }); await p.keyboard.press('Escape'); await sleep(400);
   await p.click('.tg[data-k="g"][data-v="street"]'); await p.click('.tg[data-k="c"][data-v="Fujifilm"]'); await sleep(500); const f3 = await C(p, () => document.querySelectorAll('.masonry button').length);
-  t('photos: a word filters the wall, two words add up, the big view stays inside the filter, clearing brings all back', f1 > 20 && f1 < 2488 && f2.n > 0 && f2.n < f1 && f2.on === 2 && inSet && f3 === 2488, JSON.stringify([f1, f2, f3]));
+  t('photos: a word filters the wall, two words add up, the big view stays inside the filter, clearing brings all back', f1 > 20 && f1 < ALLPH && f2.n > 0 && f2.n < f1 && f2.on === 2 && inSet && f3 === ALLPH, JSON.stringify([f1, f2, f3]));
   await p.click('#back'); await sleep(1000);
   t('back arrow on a directly opened page goes home', (await path(p)) === '/');
   // built + viewer

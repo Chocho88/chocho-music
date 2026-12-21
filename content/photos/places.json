@@ -1,5 +1,5 @@
 {
- "_note": "Place words for the photos page. Key: the place name as it arrives (the automatic lookup in clips/gallery.json, or the last part of loc in photos.json). Value: [English, Hebrew] as shown in the filter row, or null for no place word. Neighbourhoods fold into their city, small places in Israel into North / Center / South, other small places into their country. Chocho left the choice to Claude on 2026-12-14 ('טפל בזה שיהיה הגיוני ולא להעמיס סתם'). Four names were placed from the photo coordinates by the BeatLife photo session on 2026-12-14 (Kinneret shore and Gilboa to North, Lahav to South, Al Jīzah is near Amman so Jordan). Majengo stays null: its latitude is exactly 0, which looks like a broken GPS reading. A name that is not in this map should be shown as it arrives. The 47 new names of batch 2 were placed the same way on 2026-12-15 (Jamaica is the one in Queens; East Jerusalem has no word). On 2026-12-15 Chocho asked: a place word that is on fewer than 100 photos is shown as its country, not its city (\"מקומות שמופיעים בפחות מ100 תמונות - תקרא להם בשם המדינה ולא בשם העיר\"). Counted on the 2,425 gallery photos plus his published ones: Athens 99 and Rhodes 32 became Greece, Kyoto 79 Japan, Haifa 41, Jaffa 22 and South 31 Israel. Tel Aviv, New York, Berlin, Center, North and Barcelona stay (over 100). Check again after a new batch.",
+ "_note": "Place words for the photos page. Key: the place name as it arrives (the automatic lookup in clips/gallery.json, or the last part of loc in photos.json). Value: [English, Hebrew] as shown in the filter row, or null for no place word. Neighbourhoods fold into their city, small places in Israel into North / Center / South, other small places into their country. Chocho left the choice to Claude on 2026-12-14 ('טפל בזה שיהיה הגיוני ולא להעמיס סתם'). Four names were placed from the photo coordinates by the BeatLife photo session on 2026-12-14 (Kinneret shore and Gilboa to North, Lahav to South, Al Jīzah is near Amman so Jordan). Majengo stays null: its latitude is exactly 0, which looks like a broken GPS reading. A name that is not in this map should be shown as it arrives. The 47 new names of batch 2 were placed the same way on 2026-12-15 (Jamaica is the one in Queens; East Jerusalem has no word). On 2026-12-15 Chocho asked: a place word that is on fewer than 100 photos is shown as its country, not its city (\"מקומות שמופיעים בפחות מ100 תמונות - תקרא להם בשם המדינה ולא בשם העיר\"). Counted on the 2,425 gallery photos plus his published ones: Athens 99 and Rhodes 32 became Greece, Kyoto 79 Japan, Haifa 41, Jaffa 22 and South 31 Israel. Tel Aviv, New York, Berlin, Center, North and Barcelona stay (over 100). Check again after a new batch. Batch 3 (2026-12-21, photos before 2023 + his Dazz picks; gallery 3,596): 82 new names placed the same way (cities under 100 photos go to their country: Prague Czechia, Amsterdam Netherlands, San Juan del Sur Nicaragua, Cusco/Lima Peru, Mexico, Guatemala, Egypt, Bolivia, Costa Rica; small places in Israel into North / Center, the south and Jerusalem into Israel; Jericho has no word, like East Jerusalem). Ambiguous names checked by coordinates (San José is Costa Rica, Miraflores is Lima, Estanzuela is Guatemala, Tala Bay is Aqaba).",
  "places": {
   "Tel Aviv": [
    "Tel Aviv",
@@ -253,7 +253,10 @@
    "Israel",
    "ישראל"
   ],
-  "Majengo": ["Tel Aviv", "תל אביב"],
+  "Majengo": [
+   "Tel Aviv",
+   "תל אביב"
+  ],
   "Al Jīzah": [
    "Jordan",
    "ירדן"
@@ -454,6 +457,331 @@
    "Greece",
    "יוון"
   ],
-  "East Jerusalem": null
+  "East Jerusalem": null,
+  "San Juan del Sur": [
+   "Nicaragua",
+   "ניקרגואה"
+  ],
+  "Prague": [
+   "Czechia",
+   "צ'כיה"
+  ],
+  "Karlovy Vary": [
+   "Czechia",
+   "צ'כיה"
+  ],
+  "Holešovice": [
+   "Czechia",
+   "צ'כיה"
+  ],
+  "Amsterdam": [
+   "Netherlands",
+   "הולנד"
+  ],
+  "Amsterdam-Zuid": [
+   "Netherlands",
+   "הולנד"
+  ],
+  "San Cristóbal de las Casas": [
+   "Mexico",
+   "מקסיקו"
+  ],
+  "Isla Mujeres": [
+   "Mexico",
+   "מקסיקו"
+  ],
+  "Playa del Carmen": [
+   "Mexico",
+   "מקסיקו"
+  ],
+  "Cozumel": [
+   "Mexico",
+   "מקסיקו"
+  ],
+  "Cancún": [
+   "Mexico",
+   "מקסיקו"
+  ],
+  "Zinacantán": [
+   "Mexico",
+   "מקסיקו"
+  ],
+  "Nuwaybi‘a": [
+   "Egypt",
+   "מצרים"
+  ],
+  "Dahab": [
+   "Egypt",
+   "מצרים"
+  ],
+  "San Pedro La Laguna": [
+   "Guatemala",
+   "גואטמלה"
+  ],
+  "Antigua Guatemala": [
+   "Guatemala",
+   "גואטמלה"
+  ],
+  "Santa Cruz La Laguna": [
+   "Guatemala",
+   "גואטמלה"
+  ],
+  "Estanzuela": [
+   "Guatemala",
+   "גואטמלה"
+  ],
+  "Paris": [
+   "France",
+   "צרפת"
+  ],
+  "Paris 16 Passy": [
+   "France",
+   "צרפת"
+  ],
+  "Cusco": [
+   "Peru",
+   "פרו"
+  ],
+  "Máncora": [
+   "Peru",
+   "פרו"
+  ],
+  "Huaraz": [
+   "Peru",
+   "פרו"
+  ],
+  "Miraflores": [
+   "Peru",
+   "פרו"
+  ],
+  "Ica": [
+   "Peru",
+   "פרו"
+  ],
+  "Puno": [
+   "Peru",
+   "פרו"
+  ],
+  "La Paz": [
+   "Bolivia",
+   "בוליביה"
+  ],
+  "Cochabamba": [
+   "Bolivia",
+   "בוליביה"
+  ],
+  "Archángelos": [
+   "Greece",
+   "יוון"
+  ],
+  "Soroní": [
+   "Greece",
+   "יוון"
+  ],
+  "Dresden": [
+   "Germany",
+   "גרמניה"
+  ],
+  "Santa Susanna": [
+   "Spain",
+   "ספרד"
+  ],
+  "Malgrat de Mar": [
+   "Spain",
+   "ספרד"
+  ],
+  "San José": [
+   "Costa Rica",
+   "קוסטה ריקה"
+  ],
+  "Tala Bay": [
+   "Jordan",
+   "ירדן"
+  ],
+  "Jerusalem": [
+   "Israel",
+   "ישראל"
+  ],
+  "West Jerusalem": [
+   "Israel",
+   "ישראל"
+  ],
+  "Be’eri": [
+   "Israel",
+   "ישראל"
+  ],
+  "Beersheba": [
+   "Israel",
+   "ישראל"
+  ],
+  "Sderot": [
+   "Israel",
+   "ישראל"
+  ],
+  "Yeroẖam": [
+   "Israel",
+   "ישראל"
+  ],
+  "Mitzpe Ramon": [
+   "Israel",
+   "ישראל"
+  ],
+  "Yavne’el": [
+   "North",
+   "צפון"
+  ],
+  "Nazareth": [
+   "North",
+   "צפון"
+  ],
+  "Gesher HaZiv": [
+   "North",
+   "צפון"
+  ],
+  "Ḥurfeish": [
+   "North",
+   "צפון"
+  ],
+  "Reshafim": [
+   "North",
+   "צפון"
+  ],
+  "Qiryat Shmona": [
+   "North",
+   "צפון"
+  ],
+  "Tel Qatsir": [
+   "North",
+   "צפון"
+  ],
+  "Shibli–Umm al-Ghanam": [
+   "North",
+   "צפון"
+  ],
+  "Shibli": [
+   "North",
+   "צפון"
+  ],
+  "Tiberias": [
+   "North",
+   "צפון"
+  ],
+  "Elon": [
+   "North",
+   "צפון"
+  ],
+  "Jīsh": [
+   "North",
+   "צפון"
+  ],
+  "Yesud HaMa‘ala": [
+   "North",
+   "צפון"
+  ],
+  "Majdal Shams": [
+   "North",
+   "צפון"
+  ],
+  "Nesher": [
+   "North",
+   "צפון"
+  ],
+  "Poriyya": [
+   "North",
+   "צפון"
+  ],
+  "maalot Tarshīhā": [
+   "North",
+   "צפון"
+  ],
+  "Fīq": [
+   "North",
+   "צפון"
+  ],
+  "Fassūta": [
+   "North",
+   "צפון"
+  ],
+  "Dafna": [
+   "North",
+   "צפון"
+  ],
+  "Kfar Yona": [
+   "Center",
+   "מרכז"
+  ],
+  "Lod": [
+   "Center",
+   "מרכז"
+  ],
+  "H̱olon": [
+   "Center",
+   "מרכז"
+  ],
+  "Sde Warburg": [
+   "Center",
+   "מרכז"
+  ],
+  "El‘ad": [
+   "Center",
+   "מרכז"
+  ],
+  "Pardesiya": [
+   "Center",
+   "מרכז"
+  ],
+  "Givatayim": [
+   "Center",
+   "מרכז"
+  ],
+  "Yehud Monosson": [
+   "Center",
+   "מרכז"
+  ],
+  "Zekharya": [
+   "Center",
+   "מרכז"
+  ],
+  "Savyon": [
+   "Center",
+   "מרכז"
+  ],
+  "Yavné": [
+   "Center",
+   "מרכז"
+  ],
+  "Rishon LeTsiyyon": [
+   "Center",
+   "מרכז"
+  ],
+  "Nes Harim": [
+   "Center",
+   "מרכז"
+  ],
+  "Ganei Tikva": [
+   "Center",
+   "מרכז"
+  ],
+  "Ramla": [
+   "Center",
+   "מרכז"
+  ],
+  "Kokhav Ya’ir": [
+   "Center",
+   "מרכז"
+  ],
+  "Kefar Vitqin": [
+   "Center",
+   "מרכז"
+  ],
+  "Neẖusha": [
+   "Center",
+   "מרכז"
+  ],
+  "Mikhmoret": [
+   "Center",
+   "מרכז"
+  ],
+  "Jericho": null
  }
 }
