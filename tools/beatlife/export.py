@@ -219,6 +219,7 @@ def main() -> int:
     ap.add_argument("--beatlife", default=str(SITE.parent / "beatlife"))
     ap.add_argument("--out", default=str(SITE / "clips"))
     ap.add_argument("--prune", action="store_true", help="delete photos and clips that no beat uses any more")
+    ap.add_argument("--gallery-only", action="store_true", help="only the photos page: make its photos and clips/gallery.json, leave the beats' files alone (flow.py's order stays)")
     args = ap.parse_args()
     BL, OUT = Path(args.beatlife), Path(args.out)
     for d in "bptah":
@@ -226,6 +227,10 @@ def main() -> int:
 
     tracks = load(SITE / "content/beats/beats.json")["tracks"]
     beat_ids = [os.path.splitext(t["file"])[0] for t in tracks]
+    if args.gallery_only:
+        if args.prune:
+            print("--prune needs the beats, not with --gallery-only"); return 1
+        beat_ids = []
 
     # the photo database, read-only (another session may be writing to it)
     con = sqlite3.connect(f"file:{BL / 'data/db/beatlife.sqlite'}?mode=ro", uri=True)
@@ -427,8 +432,9 @@ def main() -> int:
         index[bid] = entry
         with open(OUT / f"b/{bid}.json", "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    with open(meta_path, "w") as f:
-        json.dump(clip_meta, f, separators=(",", ":"))
+    if not args.gallery_only:
+        with open(meta_path, "w") as f:
+            json.dump(clip_meta, f, separators=(",", ":"))
     from PIL import Image
     taken = {r["id"]: r["taken_at"] for r in con.execute(
         f"SELECT id, taken_at FROM media WHERE id IN ({','.join('?' * len(gallery))})", [ph["id"] for ph in gallery])} if gallery else {}
@@ -444,8 +450,9 @@ def main() -> int:
                             "rating": ph.get("rating"), "taken": str(taken[ph["id"]])[:16] if taken.get(ph["id"]) else None})
     with open(OUT / "gallery.json", "w", encoding="utf-8") as f:
         json.dump(out_gallery, f, ensure_ascii=False, separators=(",", ":"))
-    with open(OUT / "index.json", "w", encoding="utf-8") as f:
-        json.dump(index, f, ensure_ascii=False, indent=0)
+    if not args.gallery_only:
+        with open(OUT / "index.json", "w", encoding="utf-8") as f:
+            json.dump(index, f, ensure_ascii=False, indent=0)
 
     if args.prune:
         gone = 0
