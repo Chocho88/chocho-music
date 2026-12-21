@@ -219,7 +219,8 @@ def main() -> int:
     args = ap.parse_args()
 
     pool = set(load(BL / "data/share/public_pool.json").get("ids", [])) if (BL / "data/share/public_pool.json").exists() else None
-    hold = set((load(HERE / "hold.json") if (HERE / "hold.json").exists() else {}).get("photos", []))
+    hp = (load(HERE / "hold.json") if (HERE / "hold.json").exists() else {}).get("photos", {})
+    hold = {i for ids in hp.values() for i in ids} if isinstance(hp, dict) else set(hp)   # {"children": [...], ...}
     up = set()
     upf = Path.home() / ".config/chocho/r2-uploaded.txt"
     if upf.exists():
