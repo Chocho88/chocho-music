@@ -278,6 +278,7 @@ button.dd:hover,button.dd.on{color:var(--accent)}
 .dial:active{cursor:grabbing}
 .dial:focus-visible{outline-offset:-3px}
 .dn{height:42px;margin-top:16px;flex:none;position:relative}
+.dn-art{position:absolute;left:0;top:50%;width:46px;height:46px;margin-top:-24px;z-index:1;pointer-events:none;opacity:0;will-change:transform,opacity}
 .dn-t{position:absolute;left:0;top:0;height:100%;display:flex;align-items:center;gap:34px;will-change:transform}
 .dn-i{flex:none;height:100%;text-align:center;white-space:nowrap;font-size:clamp(17px,2vw,23px);letter-spacing:-.015em;font-weight:260;opacity:.34;color:#fff;font-variation-settings:"opsz" 30}
 .dial canvas{flex:1;min-height:0;width:100%;display:block}

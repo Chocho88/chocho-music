@@ -69,9 +69,12 @@ function imageSize(file) {
 const light = (file, url) => (exists(file.replace(/\.\w+$/, '.webp')) ? url.replace(/\.\w+$/, '.webp') : url);
 
 /* beats: covered ones first, then newest year first */
+// a = the beat's drawing (content/beats/drawings.json, files in site/dd/), white on transparent, shown beside its name in the player
+const DRAW = json('content/beats/drawings.json', { map: {} }).map || {};
+const drawOf = (id) => (DRAW[id] && exists(`site/dd/${DRAW[id]}.webp`) ? u(`dd/${DRAW[id]}.webp`) : null);
 const tracks = beats.tracks.map((t, i) => ({
   t: t.title, f: t.file, id: t.file.replace(/\.[^.]+$/, ''), d: t.dur || 0, y: t.year || null, c: t.cover || null, i,
-  v: clipsIndex[t.file.replace(/\.[^.]+$/, '')] ? 1 : 0,
+  v: clipsIndex[t.file.replace(/\.[^.]+$/, '')] ? 1 : 0, a: drawOf(t.file.replace(/\.[^.]+$/, '')),
 })).sort((a, b) => (b.c ? 1 : 0) - (a.c ? 1 : 0) || (b.y || 0) - (a.y || 0) || a.i - b.i)
   .map(({ i, ...t }) => t);
 
@@ -306,6 +309,7 @@ if (exists('site/brand')) fs.cpSync('site/brand', path.join(OUT, 'brand'), { rec
 if (exists('site/apps')) fs.cpSync('site/apps', OUT, { recursive: true, filter: (src) => !/\.DS_Store$/.test(src) });
 if (exists('site/share')) fs.cpSync('site/share', path.join(OUT, 'share'), { recursive: true });
 if (exists('site/me')) fs.cpSync('site/me', path.join(OUT, 'me'), { recursive: true });
+if (exists('site/dd')) fs.cpSync('site/dd', path.join(OUT, 'dd'), { recursive: true });   // the beats' drawings
 for (const f of ['style.css', 'app.js', 'publish.css', 'favicon.svg']) if (exists(`site/${f}`)) fs.copyFileSync(`site/${f}`, path.join(OUT, f));
 if (exists('covers')) fs.cpSync('covers', path.join(OUT, 'covers'), { recursive: true });
 if (exists('content/photos/img')) fs.cpSync('content/photos/img', path.join(OUT, 'photos/img'), { recursive: true });

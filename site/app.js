@@ -1082,13 +1082,13 @@ function xyAnime(G, pos, rate, bpm, T = TA) {
 const dial = $('#dial'), dnames = $('#dialNames'), dcv = $('#dialCv'), dctx = dcv.getContext('2d');
 const DL = { pos: ORD.length >> 1, drag: null, wheel: 0, c: [], sp: 160, slots: [], hot: new Set(), w: 0, h: 0, k: 1 };
 dnames.innerHTML = ORD.map((b, k) => `<button class="dn-i" data-k="${k}" tabindex="-1" dir="auto">${esc(B[b].t)}</button>`).join('');
-const dItems = $$('.dn-i', dnames);
+const dItems = $$('.dn-i', dnames), dArt = $('#dnArt');
 dial.setAttribute('aria-valuemax', ORD.length);
 function dialSize() {
   DL.k = Math.min(devicePixelRatio || 1, 2); DL.w = dcv.clientWidth; DL.h = dcv.clientHeight; dcv.width = Math.round(DL.w * DL.k); dcv.height = Math.round(DL.h * DL.k);
   // every name gets the width it has at its heaviest, so it can swell without pushing its neighbours
   for (const el of dItems) { el.style.width = ''; el.style.fontWeight = 760 }
-  const ws = dItems.map(el => el.offsetWidth); dItems.forEach((el, i) => { el.style.width = (ws[i] + 2) + 'px'; el.style.fontWeight = '' });
+  const ws = dItems.map(el => el.offsetWidth); dItems.forEach((el, i) => { el.style.width = (ws[i] + 2) + 'px'; el.style.fontWeight = '' }); DL.ws = ws;
   DL.c = dItems.map(el => el.offsetLeft + el.offsetWidth / 2); DL.sp = DL.c.length > 1 ? (DL.c[DL.c.length - 1] - DL.c[0]) / (DL.c.length - 1) : 160; DL.hot.clear()
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (XY.on) dialSize() });
@@ -1104,6 +1104,11 @@ function dialFrame() {
   for (const k of DL.hot) if (!hot.has(k)) { dItems[k].style.fontWeight = ''; dItems[k].style.opacity = '' }
   for (const k of hot) { const e = Math.max(0, 1 - Math.abs(k - pos)), on = ORD[k] === cur; dItems[k].style.fontWeight = Math.round(260 + 420 * e + (on && e > .9 ? beatPulse * 80 : 0)); dItems[k].style.opacity = (.34 + .66 * e * (on && audio.paused ? .6 : 1)).toFixed(2) }
   DL.hot = hot;
+  // the beat's drawing (his Action pack), white, just before the name in the middle; it fades out while the strip is between two names
+  const kc = Math.round(pos), art = B[ORD[kc]].a, ea = Math.max(0, 1 - Math.abs(kc - pos) * 2.4);
+  if (art) { if (dArt.dataset.k !== String(kc)) { dArt.src = art; dArt.dataset.k = kc } dArt.style.opacity = (ea * ea).toFixed(2); dArt.style.transform = `translateX(${(W / 2 - (DL.ws ? DL.ws[kc] : 0) / 2 - 56).toFixed(1)}px)` } else dArt.style.opacity = 0;
+  const S = art ? Math.round(62 * Math.min(1, ea * 1.6)) : 0;        // the names before it step aside to make its room
+  if (DL.sk !== kc || DL.ss !== S) { for (let k = 0; k < n; k++) dItems[k].style.translate = k < kc && S ? `${-S}px` : ''; DL.sk = kc; DL.ss = S }
   // ticks and the open wave
   const PAD = 44, WW = Math.min(380, W * .62) + PAD * 2, wa = TS + (WW - TS) * (1 - f), wb = TS + (WW - TS) * f, xab = W / 2 + wa / 2 - f * (wa / 2 + wb / 2), k = DL.k;
   const slots = [{ k: a, x0: xab - wa, x1: xab }]; if (bI !== a) slots.push({ k: bI, x0: xab, x1: xab + wb });
