@@ -12,6 +12,8 @@ const h = html => { const t = document.createElement('template'); t.innerHTML = 
 const I = {
   out: '<svg width="18" height="18" viewBox="0 0 15 15" aria-hidden="true"><path d="M4 11 11 4M5.2 4H11v5.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   play: '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M5 2.8v12.4L15.2 9z" fill="currentColor"/></svg>',
+  // the big play on the picture: one round line drawn by hand, like his logo and the beats' drawings
+  go: '<svg width="46" height="46" viewBox="0 0 44 44" aria-hidden="true"><path pathLength="1" d="M14.4 32.4C13.6 25 13.7 17 14.8 10.8c.3-1.8 1.8-2.3 3.3-1.4 6 3.4 11.2 6.8 16 10.7 1.5 1.2 1.4 2.7-.1 3.8-5 3.7-10.4 6.9-16.3 9.8-1.8.9-3.1.4-3.3-1.3"/></svg>',
   pause: '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M4.5 3h3v12h-3zM10.5 3h3v12h-3z" fill="currentColor"/></svg>',
   next: '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3.2v11.6L11 9zM12.5 3h2.2v12h-2.2z" fill="currentColor"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l10 10M14 4 4 14"/></svg>',
@@ -357,7 +359,7 @@ $('#lang').onclick = () => { lang = lang === 'he' ? 'en' : 'he'; try { localStor
 /* ---------- audio ---------- */
 const audio = new Audio(); audio.preload = 'none'; let cur = -1, beatPulse = 0;
 const player = $('#player'), plPlay = $('#plPlay'), xyPp = $('#xyPp');
-plPlay.innerHTML = xyPp.innerHTML = $('#xyGo').innerHTML = I.play; $('#plNext').innerHTML = I.next;
+plPlay.innerHTML = xyPp.innerHTML = I.play; $('#xyGo').innerHTML = I.go; $('#plNext').innerHTML = I.next;
 function markBeat() { $$('.li[data-beat]').forEach(r => { const on = +r.dataset.beat === cur; r.classList.toggle('on', on); if (!on) r.style.removeProperty('--pr') }) }
 // the beat's own file from BeatLife: the grid on its real drum hits, loudness, the photo order and the anime deck
 function gridOf(i) {

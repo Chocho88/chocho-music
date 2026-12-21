@@ -301,7 +301,12 @@ button.dd:hover,button.dd.on{color:var(--accent)}
 .hint.out span{opacity:0}
 @keyframes hintIn{from{opacity:0;filter:blur(10px)}}
 .hint .hl{left:5.5%;top:calc(50% + var(--sat)*.5);rotate:-90deg}.hint .hr2{left:94.5%;top:calc(50% + var(--sat)*.5);rotate:90deg;animation-delay:.27s}.hint .ht{left:50%;top:calc(34px + var(--sat));animation-delay:.39s}.hint .hb{left:50%;top:calc(94.5% + var(--sat)*.25);animation-delay:.51s}
-.xy .go{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;border-radius:50%;display:grid;place-items:center;color:#000;background:#fff}
+/* the big play: the same dark glass as the buttons above it, and the sign is a line that draws itself */
+.xy .go{position:absolute;left:50%;top:calc((100% - var(--dh))/2);width:92px;height:92px;margin:-46px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:background .2s,scale .3s var(--ease);-webkit-tap-highlight-color:transparent}
+.xy .go:hover{background:rgba(0,0,0,.6)}.xy .go:active{scale:.92}
+.xy .go path{fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;animation:goDraw .8s var(--ease) backwards}
+@keyframes goDraw{from{stroke-dashoffset:1.02}}
+@media (prefers-reduced-motion:reduce){.xy .go path{animation:none}}
 
 /* the floating player: the doorway of the home page, small. One canvas draws it (app.js: miniDisc); the buttons lie on top. JS places it with transform. */
 .mini{position:fixed;left:0;top:0;z-index:45;width:var(--ms,148px);height:var(--ms,148px);color:#fff;touch-action:none;will-change:transform;direction:ltr;-webkit-user-select:none;user-select:none;pointer-events:none;transition:opacity .3s}
