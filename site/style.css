@@ -63,7 +63,7 @@ html.hascur,html.hascur *{cursor:none!important}
 .mark.cho .mk-cho{opacity:1;transform:none;filter:none;transition-delay:.25s}
 .lang{margin-inline-start:auto;min-width:44px;height:44px;padding-inline:10px;border-radius:10px;color:var(--muted);font-size:14px;font-weight:600;text-align:center;transition:background .2s,color .2s}
 .lang:hover{background:var(--hover);color:var(--ink)}
-.make{font-size:17px;color:var(--muted);margin:clamp(18px,6vh,60px) 0 clamp(14px,2.4vh,26px)}
+.home:not(.one) .hg{margin-top:clamp(24px,6vh,60px)}      /* where "i make things" stood: the words keep a breath under the logo */
 .hg{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:clamp(40px,8vw,130px);align-items:start}
 .index{display:flex;flex-direction:column;align-items:flex-start}
 .ix{display:block;font-size:clamp(34px,min(12vw,11vh),86px);line-height:1.1;letter-spacing:-.035em;font-weight:280;font-variation-settings:"opsz" 96;padding-block:.02em;cursor:pointer;transition:opacity .35s;-webkit-tap-highlight-color:transparent;white-space:normal;max-width:6.2em;text-wrap:balance}
@@ -84,7 +84,7 @@ html.hascur,html.hascur *{cursor:none!important}
 .rev .sg{position:absolute;left:0;top:0;margin:0;font-size:clamp(18px,1.6vw,24px);line-height:1.3;font-weight:560;letter-spacing:-.02em;text-align:start;pointer-events:none;will-change:transform}
 .home.one .rev .sg,.rev.one .sg{font-size:clamp(19px,5vw,24px)}
 .rev .cap{position:absolute;margin:0;font-size:clamp(16px,1.5vw,20px);line-height:1.45;font-weight:320;text-wrap:balance}
-.index,.make,.top{position:relative;z-index:2}
+.index,.top{position:relative;z-index:2}
 
 /* rows of living text, shared by the reveal and the pages */
 .rows{display:flex;flex-direction:column}
@@ -154,6 +154,8 @@ button.dd:hover,button.dd.on{color:var(--accent)}
 .sheet{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;overflow-x:clip;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;transition:clip-path .65s var(--ease)}
 .sheet-in{max-width:860px;margin-inline:auto;padding-block:calc(8px + env(safe-area-inset-top,0px)) 150px}
 .back{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin-inline-start:-10px;transition:background .2s,transform .2s var(--ease)}
+.sheet-in>.lang{float:inline-end;margin-inline-end:-10px}      /* the language switch on every page too, across from the back arrow */
+.sheet[data-id="photos"] .sheet-in>.lang{margin-inline-end:4px}
 .back:hover{background:var(--hover)}.back:active{transform:scale(.9)}
 [dir="rtl"] .back svg{transform:scaleX(-1)}
 .sheet h1{font-size:clamp(44px,9vw,84px);line-height:1.05;letter-spacing:-.035em;font-weight:640;font-variation-settings:"opsz" 96;margin:18px 0 30px}
@@ -301,9 +303,23 @@ button.dd:hover,button.dd.on{color:var(--accent)}
 .hint.out span{opacity:0}
 @keyframes hintIn{from{opacity:0;filter:blur(10px)}}
 .hint .hl{left:5.5%;top:calc(50% + var(--sat)*.5);rotate:-90deg}.hint .hr2{left:94.5%;top:calc(50% + var(--sat)*.5);rotate:90deg;animation-delay:.27s}.hint .ht{left:50%;top:calc(34px + var(--sat));animation-delay:.39s}.hint .hb{left:50%;top:calc(94.5% + var(--sat)*.25);animation-delay:.51s}
-/* the big play: the same dark glass as the buttons above it, and the sign is a line that draws itself */
-.xy .go{position:absolute;left:50%;top:calc((100% - var(--dh))/2);width:92px;height:92px;margin:-46px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:background .2s,scale .3s var(--ease);-webkit-tap-highlight-color:transparent}
-.xy .go:hover{background:rgba(0,0,0,.6)}.xy .go:active{scale:.92}
+/* the big play: a drop of liquid glass. Almost clear, it bends the picture behind it (blur + saturate), a rim of light runs around it,
+   the shine follows the mouse (app.js sets --gx/--gy), it breathes a little and squishes like jelly when pressed. The sign is a line that draws itself */
+@property --ga{syntax:'<angle>';inherits:false;initial-value:0deg}
+.xy .go{position:absolute;left:50%;top:calc((100% - var(--dh))/2);width:100px;height:100px;margin:-50px;border-radius:50%;display:grid;place-items:center;color:#fff;
+  background:radial-gradient(36% 24% at var(--gx,33%) var(--gy,20%),rgba(255,255,255,.62),rgba(255,255,255,0) 72%),radial-gradient(28% 16% at calc(100% - var(--gx,33%)) calc(100% - var(--gy,20%)),rgba(255,255,255,.2),rgba(255,255,255,0) 70%),radial-gradient(90% 70% at 50% 108%,rgba(255,255,255,.16),rgba(255,255,255,0) 62%),rgba(255,255,255,.02);
+  -webkit-backdrop-filter:blur(.6px) saturate(1.7) brightness(1.12) contrast(1.06);backdrop-filter:blur(.6px) saturate(1.7) brightness(1.12) contrast(1.06);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.3),inset 2px 0 2px -1px rgba(110,225,255,.5),inset -2px 0 2px -1px rgba(255,110,210,.45),inset 0 -14px 22px -12px rgba(255,255,255,.3),0 14px 34px rgba(0,0,0,.28),0 2px 4px rgba(0,0,0,.18);
+  animation:goBreathe 7s ease-in-out infinite;transition:scale .6s cubic-bezier(.34,1.7,.5,1);-webkit-tap-highlight-color:transparent}
+.xy .go::before,.xy .go::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+/* the edge of the drop bends the light: a ring of stronger blur and colour, clear in the middle */
+.xy .go::before{-webkit-backdrop-filter:blur(7px) saturate(2.3) brightness(1.28);backdrop-filter:blur(7px) saturate(2.3) brightness(1.28);-webkit-mask:radial-gradient(closest-side,transparent 58%,#000 86%);mask:radial-gradient(closest-side,transparent 58%,#000 86%)}
+.xy .go::after{padding:1.6px;background:conic-gradient(from var(--ga),transparent 0 18%,rgba(255,255,255,.95) 26%,transparent 34% 66%,rgba(170,235,255,.6) 74%,transparent 82%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:goRim 5s linear infinite}
+.xy .go svg{position:relative;z-index:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4)) drop-shadow(0 0 8px rgba(0,0,0,.35))}
+.xy .go:hover{scale:1.07}.xy .go:active{scale:.88;transition-duration:.12s}
+@keyframes goRim{to{--ga:360deg}}
+@keyframes goBreathe{0%,100%{border-radius:50%}25%{border-radius:52% 48% 50% 50%/49% 52% 48% 51%}50%{border-radius:49% 51% 48% 52%/52% 49% 51% 48%}75%{border-radius:51% 49% 52% 48%/48% 51% 49% 52%}}
+@media (prefers-reduced-motion:reduce){.xy .go,.xy .go::after{animation:none}}
 .xy .go path{fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;animation:goDraw .8s var(--ease) backwards}
 @keyframes goDraw{from{stroke-dashoffset:1.02}}
 @media (prefers-reduced-motion:reduce){.xy .go path{animation:none}}
@@ -337,8 +353,6 @@ body.xyon .mini{opacity:0}body.xyon .mini button{pointer-events:none}
 /* one column (phones): the page is exactly one screen. Words on top, the stage under them, and the one sentence beside him at the end of the page */
 .home.one{touch-action:none;display:flex;flex-direction:column;height:100svh;height:100lvh;padding-bottom:0;overflow:hidden}
 #stage.one{position:absolute;height:100vh;height:100lvh}
-.home.one .make{position:fixed;z-index:1;margin:0;font-size:19px;line-height:1.3;transition:opacity .35s}
-.home.one:has(.ix.foc) .make{opacity:0}
 .home.one .ix{font-size:clamp(38px,12vw,60px)}
 .home.one .sc .lt{font-size:clamp(14px,3.6vw,17px);line-height:1.25}
 .home.one .index{pointer-events:none}.home.one .ix{pointer-events:auto}

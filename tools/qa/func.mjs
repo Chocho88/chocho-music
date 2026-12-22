@@ -24,7 +24,7 @@ const C = (p, f) => p.evaluate(f);
 { // desktop flow
   const p = await mk(D); await p.goto(BASE, { waitUntil: 'networkidle2' }); await sleep(1200);
   await p.mouse.move(20, 400); await p.mouse.move(60, 500, { steps: 4 }); await sleep(1200);      // a hand on the mouse: the doorway does not open by itself
-  t('home: five words (Player first), one sentence', await C(p, () => document.querySelectorAll('.ix').length === 5 && document.querySelector('.make').textContent === 'i make things'));
+  t('home: five words (Player first), no "i make things" line', await C(p, () => document.querySelectorAll('.ix').length === 5 && !document.querySelector('.make')));
   t('home: nothing else on the page (no nav bar, footer, cards)', await C(p, () => !document.querySelector('footer,header,.card') && document.querySelector('#rev').children.length === 0));
   t('letters: every word split to letters, hidden plain copy for screen readers', await C(p, () => [...document.querySelectorAll('.ix')].every(a => a.querySelector('.sr') && a.querySelectorAll('.ch').length > 3 && a.querySelector('.wd').getAttribute('aria-hidden') === 'true')));
   const w0 = await C(p, () => getComputedStyle(document.querySelector('.ix .ch')).fontWeight);
@@ -91,7 +91,7 @@ const C = (p, f) => p.evaluate(f);
   t('Things: every row opens inside the site', await C(p, () => [...document.querySelectorAll('#sheet a.li')].every(a => a.dataset.x || a.dataset.go)));
   // language
   await p.goto(BASE, { waitUntil: 'networkidle2' }); await sleep(600); await p.click('#lang'); await sleep(600);
-  t('language switch: Hebrew, right to left, remembered', await C(p, () => document.documentElement.dir === 'rtl' && document.querySelector('.ix .sr').textContent === 'נגן' && localStorage.getItem('lang') === 'he' && document.querySelector('.make').textContent === 'אני עושה דברים'));
+  t('language switch: Hebrew, right to left, remembered', await C(p, () => document.documentElement.dir === 'rtl' && document.querySelector('.ix .sr').textContent === 'נגן' && localStorage.getItem('lang') === 'he'));
   await p.click('#lang');
   // logo
   await p.click('#mark'); await sleep(900);

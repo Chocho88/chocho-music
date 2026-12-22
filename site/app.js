@@ -149,7 +149,7 @@ function content(id, full) {
 }
 
 /* ---------- living letters ---------- */
-let lang = 'en'; try { lang = localStorage.getItem('lang') || ((navigator.language || '').startsWith('he') ? 'he' : 'en') } catch (e) { lang = (navigator.language || '').startsWith('he') ? 'he' : 'en' }
+let lang = 'en'; try { lang = localStorage.getItem('lang') || 'en' } catch (e) { }      // English first, for everyone; Hebrew only after the switch is pressed (it is remembered)
 const LV = { home: [], rev: [], sheet: [] }; let ACT = [], dirty = true, awake = 0;
 const wake = () => { awake = performance.now() };
 const HEB = /[֐-׿]/, LAT = /[A-Za-zÀ-ɏ0-9]/;
@@ -222,15 +222,17 @@ function liven(root, key) {
     text.split(' ').forEach((wd, wi, arr) => {
       const w = document.createElement('span'); w.className = 'wd'; w.setAttribute('aria-hidden', 'true');
       const wdir = HEB.test(wd) ? 'rtl' : LAT.test(wd) ? 'ltr' : null; if (wdir) w.dir = wdir;   // letters are separate boxes: each word needs its own direction
-      const kw = kws && kws[wi]; let box = w, ci = 0;
+      const kw = kws && kws[wi]; let box = w, ci = 0, run = null;
+      const mix = wdir === 'rtl' && LAT.test(wd);      // "ה-AI": the Latin letters inside a Hebrew word keep their own order (else each box flips: "IA")
+      const put = (tg, s, c) => { if (mix && LAT.test(c)) { if (!run || run.parentNode !== tg) { run = document.createElement('span'); run.dir = 'ltr'; tg.appendChild(run) } run.appendChild(s) } else { run = null; tg.appendChild(s) } };
       if (kw) w.removeAttribute('aria-hidden');
       for (const c of wd) {
         const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; s.style.setProperty('--d', d0 + (n++) * st);
         if (kw) {   // only the letters of the word itself are the link; a Hebrew prefix or a comma stays outside it
           s.setAttribute('aria-hidden', 'true');
           if (ci === kw.s) { box = document.createElement('a'); box.className = 'kw'; box.href = u(kw.k.to + '/'); box.dataset.kw = kw.k.id; if (kw.first) box.setAttribute('aria-label', kw.k[lang]); else { box.tabIndex = -1; box.setAttribute('aria-hidden', 'true') } box.style.setProperty('--d', d0 + n * st); w.appendChild(box) }
-          (ci >= kw.s && ci < kw.e ? box : w).appendChild(s); ci++
-        } else w.appendChild(s);
+          put(ci >= kw.s && ci < kw.e ? box : w, s, c); ci++
+        } else put(w, s, c);
         LV[key].push({ el: s, b, a, ix, w: 100, cx: 0, cy: 0, last: 0 })
       }
       const dq = dw.find(x => !ddSeen.has(x[0]) && x[lang === 'he' ? 2 : 1].split(' ').reverse().every((q, j) => wi - j >= 0 && bare(arr[wi - j]) === q)); if (dq) { ddSeen.add(dq[0]); w.appendChild(ddNew(dq[0])); DD[DD.length - 1].box = el }
@@ -351,10 +353,10 @@ addEventListener('keydown', e => { if (e.key !== 'Escape' || lb) return; if (vw)
 /* ---------- language ---------- */
 function applyLang() {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
-  fill(document); $$('[data-al]').forEach(el => el.setAttribute('aria-label', al(el.dataset.al))); $('#lang').textContent = lang === 'he' ? 'EN' : 'עב'; $('#lang').setAttribute('aria-label', lang === 'he' ? 'English' : 'עברית');
+  fill(document); $$('[data-al]').forEach(el => el.setAttribute('aria-label', al(el.dataset.al))); $$('.lang').forEach(b => { b.textContent = lang === 'he' ? 'EN' : 'עב'; b.setAttribute('aria-label', lang === 'he' ? 'English' : 'עברית') });
   LV.home = []; liven(index, 'home'); const f = focusId; focusId = null; setFocus(f); stageSize(); if (openId) renderSheet(); setTitle(); miniPlace(false)
 }
-$('#lang').onclick = () => { lang = lang === 'he' ? 'en' : 'he'; try { localStorage.setItem('lang', lang) } catch (e) { } applyLang() };
+$$('.lang').forEach(b => b.onclick = () => { lang = lang === 'he' ? 'en' : 'he'; try { localStorage.setItem('lang', lang) } catch (e) { } applyLang() });
 
 /* ---------- audio ---------- */
 const audio = new Audio(); audio.preload = 'none'; let cur = -1, beatPulse = 0;
@@ -396,6 +398,9 @@ audio.addEventListener('play', sync); audio.addEventListener('pause', sync);
 audio.addEventListener('ended', () => play(nextI()));
 audio.addEventListener('error', () => { if (cur >= 0 && !audio.paused) play(nextI()) });
 plPlay.onclick = xyPp.onclick = $('#xyGo').onclick = toggle; $('#plNext').onclick = () => play(nextI());
+{ const g = $('#xyGo'), st = $('#xy');      // the glass play: its shine leans toward the mouse, like the mouse is the light
+  st.addEventListener('pointermove', e => { if (g.hidden || e.pointerType !== 'mouse') return; const r = g.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 360) * 30; g.style.setProperty('--gx', (50 + dx / d * k).toFixed(1) + '%'); g.style.setProperty('--gy', (50 + dy / d * k).toFixed(1) + '%') });
+  st.addEventListener('pointerleave', () => { g.style.removeProperty('--gx'); g.style.removeProperty('--gy') }) }
 $('#plTitle').onclick = () => { if (routeOf() === 'music') up('player'); else go('music') };
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-beat]'); if (r) { const i = +r.dataset.beat; if (i === cur) toggle(); else play(i); return }
@@ -694,7 +699,6 @@ function stageSize() {
   if (ST.one) { ST.R = Math.min(F.w * .46, (F.h - ST.capH - 34) / 2); ST.py = F.y + ST.capH + 16 + ST.R + (F.h - ST.capH - 34 - ST.R * 2) * .3 } else { ST.R = Math.min(F.w * .44, F.h * .39, (F.h - ST.capH - 108) / 2); ST.py = 40 + ST.R + (F.h - ST.capH - 108 - ST.R * 2) * .4 }
   ST.px = F.x + F.w * .5;
   const tw = W <= 600 ? 96 : 124, nc = Math.max(3, Math.round(F.w / tw)), n = Math.max(36, Math.min(99, nc * Math.ceil((H - ST.top1) / (tw * 1.12) + 1.9))); ST.nc = nc; while (ST.T.length < n) { const i = ST.T.length; ST.T.push({ i, x: ST.px, y: H, w: 10, h: 10, a: 0, r: 0, z: 0, fx: 0, fy: 0, fw: 0, fh: 0, fa: 0, fr: 0, vx: 0, vy: 0, d: 0, c: 0, s: null, s2: null, m: 1, up: 0 }) } ST.T.length = n;
-  if (ST.one) { const mk = $('.make'), hM = stageMe('').h; mk.style.top = Math.round(H - hM * .93) + 'px'; mk.style.insetInlineStart = '22px'; mk.style.maxWidth = Math.round(W * .3) + 'px' } else $('.make').style.cssText = '';
   stageWall(); stageCards(); stageLabels(); ST.ready = true; ST.dirty = true
 }
 addEventListener('resize', stageSize); if (document.fonts && document.fonts.ready) document.fonts.ready.then(stageSize);
@@ -1220,7 +1224,7 @@ addEventListener('keydown', e => {
 function xyFrame(t) {
   const band = Math.min(4, Math.max(0, Math.floor(XY.y * 5))), rate = RATES[band]; XY.band = band;
   const b = cur >= 0 ? B[cur] : null, G = b && b.g, playing = b && !audio.paused;
-  const bpm = G ? G.bpm : 100, pos = playing && G ? beatPos(audio.currentTime + LEAD, G.g) : (t - XY.t0) / 1000 * bpm / 60 % 8;
+  const bpm = G ? G.bpm : 100, pos = G ? beatPos(audio.currentTime + LEAD, G.g) : (t - XY.t0) / 1000 * bpm / 60 % 8;      // paused: the pictures stop where the music stopped
   if (G && G.ph && (inCorner() || onSeam(G))) {
     const corner = inCorner(), side = corner ? (xyEgg(G, pos), 'ph') : xySeam(G, pos, bpm);
     xan.style.opacity = side === 'an' ? 1 : 0; xph.style.opacity = side === 'ph' ? 1 : 0; dialFrame();

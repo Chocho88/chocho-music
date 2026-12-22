@@ -12,7 +12,7 @@
 <link rel="icon" type="image/svg+xml" href="{{PREFIX}}favicon.svg">
 <link rel="preload" href="{{PREFIX}}fonts/BricolageGrotesque-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{PREFIX}}style.css?{{V}}">
-<script>try{var l=localStorage.getItem('lang')||((navigator.language||'').indexOf('he')===0?'he':'en');document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr'}catch(e){}</script>
+<script>try{var l=localStorage.getItem('lang')||'en';document.documentElement.lang=l;document.documentElement.dir=l==='he'?'rtl':'ltr'}catch(e){}</script>
 </head>
 <body data-route="{{ROUTE}}">
 <div class="glow" id="glow"></div>
@@ -22,11 +22,11 @@
     <button class="mark" id="mark" aria-label="Chocho"><svg class="mk-line" id="mkLine" aria-hidden="true"><path pathLength="1"/></svg><span class="mk-cho">/*CHO*/</span></button>
     <button class="lang" id="lang"></button>
   </div>
-  <p class="make" data-en="i make things" data-he="אני עושה דברים">i make things</p>
   <div class="hg"><nav class="index" id="index"></nav><div class="rev" id="rev"></div></div>
 </main>
 <div class="peek" id="peek" aria-hidden="true"><img alt=""></div>
 <div class="sheet" id="sheet" hidden><div class="sheet-in gut">
+  <button class="lang" id="lang2"></button>
   <button class="back" id="back" data-al="Back" aria-label="Back"></button>
   <h1 class="lv" id="sheetTitle" data-b="640" data-a="160" data-st="38" data-d0="90"></h1>
   <div id="sheetBody"></div>
