@@ -263,6 +263,7 @@ button.dd:hover,button.dd.on{color:var(--accent)}
 /* in-site viewer */
 .vw{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;opacity:0;transform:translateY(18px);transition:opacity .3s,transform .45s var(--ease)}
 .vw.show{opacity:1;transform:none}
+.vw:not(.show){pointer-events:none}
 .vw-bar{direction:ltr;display:flex;align-items:center;gap:10px;min-height:52px;padding:calc(4px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 4px max(10px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
 .vw-bar>:not(.vw-url){width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;transition:background .2s}
 .vw-bar button:hover,.vw-out:hover{background:var(--hover)}
@@ -270,6 +271,21 @@ button.dd:hover,button.dd.on{color:var(--accent)}
 .vw-url b{color:var(--ink);font-weight:500}
 .vw.film{background:#000;color:#f6f5f0}.vw.film .vw-url{background:none;color:#f6f5f0}.vw.film .vw-url b{color:inherit}.vw.film .vw-bar>:hover:not(.vw-url){background:#1d1d1c}.vw.film iframe{background:#000}
 .vw iframe{flex:1;min-height:0;width:100%;border:0;background:var(--bg)}
+/* the line toy: the frame is the whole screen; a dark glass dock at the bottom stays readable on all 30 materials, light or dark */
+.vw.toy{background:#fff}.vw.toy iframe{background:#fff}
+.dock{position:absolute;left:50%;bottom:max(14px,calc(env(safe-area-inset-bottom,0px) + 6px));transform:translateX(-50%);display:flex;align-items:center;gap:2px;max-width:calc(100vw - 20px);padding:4px;border-radius:999px;color:#f6f5f0;background:rgba(18,18,18,.58);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 8px 26px rgba(0,0,0,.28);font-size:14px;line-height:1;white-space:nowrap;opacity:0;translate:0 10px;transition:opacity .35s .15s,translate .5s .15s var(--ease)}
+.vw.show .dock{opacity:1;translate:none}
+.dock-x{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);transition:background .2s}
+.dock-x:hover{background:rgba(255,255,255,.22)}
+.dock-s{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:none}
+.dock-s::-webkit-scrollbar{display:none}
+.dock-s a{display:flex;align-items:center;min-height:44px;padding:0 11px;border-radius:999px;color:inherit;opacity:.82;transition:opacity .2s,background .2s}
+.dock-s a:hover{opacity:1;background:rgba(255,255,255,.1)}
+.dock-s a[aria-current]{opacity:1;font-weight:600}
+.dock :focus-visible{outline:2px solid #fff;outline-offset:-2px}
+@media (max-width:440px){.dock{font-size:13px;gap:0}.dock-s a{padding:0 6px}}
+@media (max-width:380px){.dock{font-size:12px}.dock-s a{padding:0 5px}}
+@media (max-width:340px){.dock{font-size:11px}.dock-s a{padding:0 4px}}
 
 /* the player: the whole screen is an XY pad. Always black behind. */
 .xy{position:fixed;inset:0;z-index:32;background:#000;color:#fff;overflow:hidden;touch-action:none;direction:ltr;transition:clip-path .65s var(--ease);-webkit-user-select:none;user-select:none}

@@ -95,7 +95,8 @@ const C = (p, f) => p.evaluate(f);
   await p.click('#lang');
   // logo
   await p.click('#mark'); await sleep(900);
-  t('logo: click swaps the line for the CHO block', await C(p, () => document.querySelector('#mark').classList.contains('cho') && getComputedStyle(document.querySelector('.mk-cho')).opacity === '1'));
+  t('logo: click opens the line toy', await C(p, () => !!document.querySelector('.vw.toy iframe') && location.hash === '#line'));
+  await p.click('.dock-x'); await sleep(600);
   // keyboard only
   await p.goto(BASE, { waitUntil: 'networkidle2' }); await sleep(500);
   for (let i = 0; i < 3; i++) await p.keyboard.press('Tab'); await sleep(400);

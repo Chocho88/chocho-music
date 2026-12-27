@@ -341,13 +341,36 @@ function vwOpen(id) {
   if (vw && vw.dataset.id === id) return; vwClose(); try { audio.pause() } catch (e) { }
   document.documentElement.classList.remove('hascur');
   const v = D.x[id], t = v.t[lang === 'he' ? 1 : 0];
+  if (id === TOY) return toyOpen(v, t);
   vw = h(`<div class="vw${v.film ? ' film' : ''}" role="dialog" aria-modal="true" aria-label="${esc(t)}" data-id="${esc(id)}"><div class="vw-bar"><button aria-label="${al('Close')}">${I.x}</button><span class="vw-url" dir="auto">${v.film ? `<b>${esc(t)}</b>` : esc(v.at).replace(/^(chocho\.lol\/)(.+)/, '$1<b>$2</b>')}</span>${v.out ? `<a class="vw-out" href="${esc(v.out)}" target="_blank" rel="noopener" aria-label="${al('Open in a new tab')}">${I.out}</a>` : '<i></i>'}</div><iframe src="${esc(v.src)}" title="${esc(t)}" allow="autoplay; fullscreen; gamepad; microphone; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`);
   const f = $('iframe', vw); f.addEventListener('load', () => { if (vw && v.app) f.focus() });      // a game listens to the keys at once
   document.body.appendChild(vw); requestAnimationFrame(() => vw && vw.classList.add('show'));
   $('button', vw).onclick = () => { if (history.state && history.state.x) history.back(); else { try { history.replaceState(history.state, '', location.pathname + location.search) } catch (e) { } vwClose() } };
   $('button', vw).focus();
 }
-function vwClose() { if (!vw) return; const el = vw; vw = null; el.classList.remove('show'); setTimeout(() => el.remove(), 300); if (fine) document.documentElement.classList.add('hascur') }
+function vwClose() { if (!vw) return; const el = vw; vw = null; el.classList.remove('show'); if (el.classList.contains('toy')) { const f = $('iframe', el); if (f) f.remove() }      // the toy's sound stops at once, not after the fade (a new src would add a step to the history)
+  setTimeout(() => el.remove(), 300); if (fine) document.documentElement.classList.add('hascur') }
+/* the line toy (site/apps/line/, opened from the logo): the whole screen is the toy, so no bar. A dock at the bottom, where a thumb reaches:
+   the x goes back to the same page, the words go straight on to a section */
+const TOY = 'line';
+function toyOpen(v, t) {
+  const here = routeOf(), secs = SECTIONS.map(s => `<a href="${u(s.id + '/')}" data-sec="${s.id}"${s.id === here ? ' aria-current="page"' : ''}>${esc(s[lang])}</a>`).join('');
+  vw = h(`<div class="vw toy" role="dialog" aria-modal="true" aria-label="${esc(t)}" data-id="${TOY}"><iframe src="${esc(v.src)}" title="${esc(t)}" allow="autoplay; fullscreen; clipboard-write"></iframe><nav class="dock" dir="${lang === 'he' ? 'rtl' : 'ltr'}"><button class="dock-x" aria-label="${al('Close')}">${I.x}</button><span class="dock-s">${secs}</span></nav></div>`);
+  const f = $('iframe', vw), x = $('.dock-x', vw), el = vw;
+  const close = () => { if (vw !== el) return; if (history.state && history.state.x) history.back(); else { try { history.replaceState(history.state, '', location.pathname + location.search) } catch (e) { } vwClose() } };
+  x.onclick = close;
+  $$('[data-sec]', vw).forEach(a => a.onclick = e => {
+    e.preventDefault(); e.stopPropagation(); const id = a.dataset.sec;
+    if (id === here) return close();
+    try { history.replaceState({ n: history.state && history.state.n || 0 }, '', u(id + '/')) } catch (_) { location.href = u(id + '/'); return }      // the toy's step in the history becomes the section: back then goes to where he was before the toy
+    vwClose(); fromRoute()
+  });
+  f.addEventListener('load', () => {
+    if (vw !== el) return; f.focus();
+    try { f.contentWindow.addEventListener('keydown', e => { if (e.key === 'Escape') close() }, true) } catch (_) { }      // the toy keeps the keys while it has focus: Escape still closes
+  });
+  document.body.appendChild(vw); requestAnimationFrame(() => vw && vw.classList.add('show'));
+}
 addEventListener('keydown', e => { if (e.key !== 'Escape' || lb) return; if (vw) $('button', vw).click(); else if (XY.on) $('#xyBack').click(); else if (openId) $('#back').click(); else if (focusId) setFocus(null) });
 
 /* ---------- language ---------- */
@@ -439,7 +462,7 @@ function loop() {
   }; raf = requestAnimationFrame(tick);
 }
 
-/* ---------- logo: his line, drawn as one stroke, moving like a sound wave around its own shape; click swaps it with the CHO block ---------- */
+/* ---------- logo: his line, drawn as one stroke, moving like a sound wave around its own shape; click opens the line toy ---------- */
 const mark = $('#mark'), mkLine = $('#mkLine'), mkPath = $('path', mkLine), cho = $('.mk-cho svg');
 mkLine.setAttribute('viewBox', `0 0 ${LINE.w} ${LINE.h}`); mkPath.setAttribute('stroke-width', LINE.sw * 1.15);
 const LP = LINE.p, wx0 = LINE.w * .5, wpts = LP.filter(p => p[0] > wx0), wyb = wpts.reduce((s, p) => s + p[1], 0) / Math.max(1, wpts.length);
@@ -454,8 +477,7 @@ function drawLine(t) {
 }
 drawLine(0);
 let rip = -1e9;
-mark.addEventListener('click', () => { const toCho = !mark.classList.contains('cho'); mark.classList.toggle('cho', toCho); if (cho) cho.classList.remove('play'); rip = performance.now() / 1000; wake() });
-if (!calm && cho) setInterval(() => { if (openId || !mark.classList.contains('cho') || beatPulse || document.hidden) return; cho.classList.add('play'); setTimeout(() => { if (!beatPulse) cho.classList.remove('play') }, 1400) }, 8000);
+mark.addEventListener('click', () => { if (!D.x[TOY]) return; try { history.pushState({ n: ++depth, x: 1 }, '', location.pathname + '#' + TOY) } catch (_) { } vwOpen(TOY) });      // his word (2026-12-27): the logo opens the line to play with
 
 /* ---------- drawings inside the texts: one round line each, like his logo, moving like a sound wave. They draw themselves when they come into sight, and the beat moves them ----------
    A shape gets the time in seconds, the beat (0..1) and how close the hand is (0..1) and gives back its lines, 40 units high. */
@@ -520,7 +542,7 @@ function ddNew(kind) {
   const s = SHAPES[kind], el = h(`<${s.press ? 'button' : 'span'} class="dd${s.up ? ' up' : ''}${STAY.has(kind) ? '' : ' hov'}${s.press ? '' : ' toy'}" style="width:${(s.w / 40 * 1.5).toFixed(2)}em"${s.press ? ` data-al="Play" aria-label="${al('Play')}"` : ' aria-hidden="true"'}><svg viewBox="0 0 ${s.w} 40" aria-hidden="true"><path pathLength="1"/></svg></${s.press ? 'button' : 'span'}>`);
   const d = { el, s, p: $('path', el), on: !ddSee, t0: 0, e: 0, st: {}, box: null }; d.p.setAttribute('d', pathOf(s, .1, 0, 0, d.st)); DD.push(d);
   if (s.press) { el.addEventListener('pointerdown', () => { d.st.down = 1 }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(n, () => { setTimeout(() => { d.st.down = 0 }, 110) }); el.addEventListener('click', toggle) }
-  else el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (s === SHAPES.skate) { if (!d.st.flip) d.st.flip = performance.now() / 1000 } else ddFly(d) });     // the board does a kickflip; the others leave the text and float
+  else el.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); if (s === SHAPES.skate) { if (!d.st.flip) d.st.flip = performance.now() / 1000 } else if (s === SHAPES.line && D.x[TOY]) { try { history.pushState({ n: ++depth, x: 1 }, '', location.pathname + '#' + TOY) } catch (_) { } vwOpen(TOY) } else ddFly(d) });     // the board does a kickflip; his logo opens the line toy, like the logo at the top; the others leave the text and float
   if (ddSee) ddSee.observe(el); else el.classList.add('in'); if (ddMid && !STAY.has(kind)) ddMid.observe(el); return el
 }
 const ddMid = 'IntersectionObserver' in window && matchMedia('(hover:none)').matches ? new IntersectionObserver(es => { for (const x of es) x.target.classList.toggle('mid', x.isIntersecting) }, { root: sheet, rootMargin: '-36% 0px -36% 0px' }) : null;

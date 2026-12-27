@@ -20,12 +20,12 @@ await g.evaluate(i => document.querySelectorAll('.about .dd')[i].scrollIntoView(
 const c = await g.evaluate(i => { const q = document.querySelectorAll('.about .dd')[i].getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2] }, sk); await g.mouse.click(c[0], c[1]); const seen = []; for (let k = 0; k < 9; k++) { seen.push(await ys()); await sl(90) }
 T('a click on the skateboard: a kickflip (the wheels go over the top)', seen.some(([lo, hi]) => hi - lo < 14), seen);
 // float
-const fi = await g.evaluate(() => [...document.querySelectorAll('.about .dd.toy')].findIndex(d => !d.classList.contains('hov') && !d.querySelector('svg').getAttribute('viewBox').startsWith('0 0 74')));
-await g.evaluate(() => { const d = [...document.querySelectorAll('.about .dd.toy')].find(d => !d.classList.contains('hov') && !d.querySelector('svg').getAttribute('viewBox').startsWith('0 0 74')); d.scrollIntoView({ block: 'center' }) }); await sl(300);
-const fc = await g.evaluate(() => { const d = [...document.querySelectorAll('.about .dd.toy')].find(d => !d.classList.contains('hov') && !d.querySelector('svg').getAttribute('viewBox').startsWith('0 0 74')); const q = d.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2] });
+const fi = await g.evaluate(() => [...document.querySelectorAll('.about .dd.toy')].findIndex(d => !/^0 0 (74|80) /.test(d.querySelector('svg').getAttribute('viewBox'))));
+await g.evaluate(() => { const d = [...document.querySelectorAll('.about .dd.toy')].find(d => !/^0 0 (74|80) /.test(d.querySelector('svg').getAttribute('viewBox'))); d.scrollIntoView({ block: 'center' }) }); await sl(300);
+const fc = await g.evaluate(() => { const d = [...document.querySelectorAll('.about .dd.toy')].find(d => !/^0 0 (74|80) /.test(d.querySelector('svg').getAttribute('viewBox'))); const q = d.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2] });
 await g.mouse.click(fc[0], fc[1]); await sl(2500); const fl = await g.evaluate(() => { const f = document.querySelector('.dd-fly'); if (!f) return null; const q = f.getBoundingClientRect(); return { x: q.left, y: q.top, w: q.width, gone: !!document.querySelector('.dd.gone'), d: f.querySelector('path').getAttribute('d').length } });
 await sl(800); const fl2 = await g.evaluate(() => { const q = document.querySelector('.dd-fly').getBoundingClientRect(); return { x: q.left, y: q.top } });
-T('a click on the logo drawing: it leaves the text, grows and drifts', fl && fl.gone && fl.d > 50 && fl.w > 60 && Math.hypot(fl.x - fl2.x, fl.y - fl2.y) > 5, { fl, fl2 });
+T('a click on a drawing: it leaves the text, grows and drifts (his logo opens the line toy instead)', fl && fl.gone && fl.d > 50 && fl.w > 60 && Math.hypot(fl.x - fl2.x, fl.y - fl2.y) > 5, { fl, fl2 });
 await g.screenshot({ path: '../n1/fly.png' });
 await g.evaluate(() => document.querySelector('.dd-fly').click()); await sl(1300); T('a touch on it sends it home', await g.evaluate(() => !document.querySelector('.dd-fly') && !document.querySelector('.dd.gone')));
 const lh = await g.evaluate(() => [...new Set([...document.querySelectorAll('.about .row1')].map(x => x.offsetHeight))]); T('no line changed height', lh.length === 1, lh);
