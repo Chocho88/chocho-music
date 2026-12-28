@@ -24,7 +24,7 @@ for (const [dev, vp] of [['desk', { width: 1512, height: 900 }], ['phone', { wid
     ok(dark ? lay.bg === 'rgb(0, 0, 0)' && lay.color !== 'rgb(17, 17, 17)' : lay.bg === 'rgb(255, 255, 255)', `${tag} colors follow the theme`);
     const yr = await p.evaluate(() => [...document.querySelectorAll('.tix-r[data-k="y"]')].map(b => +b.dataset.v)); ok(yr.every((y, i) => !i || y < yr[i - 1]), `${tag} years newest first`);
     const sub = await p.evaluate(() => [...document.querySelectorAll('.tix-r[data-k="g"] sup')].map(s => +s.textContent)); ok(sub.every((n, i) => !i || n <= sub[i - 1]), `${tag} subjects by count`);
-    const th = await p.evaluate(() => [...document.querySelectorAll('.tix-r')].map(r => [+r.querySelector('sup').textContent, r.querySelectorAll('img').length])); ok(th.every(([n, k]) => k >= 1 && k <= 10) && th.find(x => x[0] > 500)[1] >= 9 && th.find(x => x[0] === 1)?.[1] === 1, `${tag} strip length grows with the count`);
+    const th = await p.evaluate(() => [...document.querySelectorAll('.tix-r')].map(r => [+r.querySelector('sup').textContent, r.querySelectorAll('img').length])); ok(th.every(([n, k]) => k >= 1 && k <= 10) && th.find(x => x[0] > 500)[1] >= 9 && th.every(([n, k]) => k <= n && th.every(([m, j]) => m <= n || j >= k)), `${tag} strip length grows with the count`);
     // moving around inside, over many rows: stays open, no flicker
     const flick = []; for (let y = 0; y < 500; y += 50) { await p.mouse.move(tb.x + 300 + y, tb.y + y, { steps: 2 }); flick.push((await st(p)).on) } ok(flick.every(Boolean), `${tag} moving inside keeps it open`);
     // dim the others

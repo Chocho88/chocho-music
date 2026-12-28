@@ -85,11 +85,12 @@ const order = [7, 19, 31, 44, 3, 58, 12, 26, 39, 51, 9, 22, 35, 47, 60, 16].map(
 const PF = { g: null, p: null, c: null, y: null }; let PV = P.map((_, i) => i);
 const pMatch = p => (!PF.g || p.g.some(t => t[0] === PF.g)) && (!PF.p || (p.p && p.p[0] === PF.p)) && (!PF.c || p.c === PF.c) && (!PF.y || p.y === PF.y);
 const tagCount = (get) => { const m = new Map(); for (const p of P) for (const v of get(p)) { const e = m.get(v[0]) || [v, 0]; e[1]++; m.set(v[0], e) } return [...m.values()].sort((a, b) => b[1] - a[1]) };
+const TAGMAX = 40;      // every subject, place and year is in the rows and in the index: a photo can be found by each of its tags
 function tagRows() {
   const count = (get) => { const m = new Map(); for (const p of P) for (const v of get(p)) { const e = m.get(v[0]) || [v, 0]; e[1]++; m.set(v[0], e) } return [...m.values()].sort((a, b) => b[1] - a[1]) };
   const row = (k, list, max) => list.length > 1 ? `<div class="tgs">${list.slice(0, max).map(([v]) => `<button class="tg${PF[k] === v[0] ? ' on' : ''}" data-k="${k}" data-v="${esc(v[0])}" aria-pressed="${PF[k] === v[0]}" dir="ltr" ${bi(...Array(2).fill(k === 'g' ? v[0].toLowerCase() : k === 'y' ? v[1] : v[0]))}></button>`).join('')}</div>` : '';
-  return row('g', count(p => p.g), 16) + row('p', count(p => p.p ? [p.p] : []), 12) + row('c', count(p => p.c ? [[p.c, p.c]] : []), 6)
-    + row('y', count(p => p.y ? [[p.y, String(p.y)]] : []).sort((a, b) => b[0][0] - a[0][0]), 12)
+  return row('g', count(p => p.g), TAGMAX) + row('p', count(p => p.p ? [p.p] : []), TAGMAX) + row('c', count(p => p.c ? [[p.c, p.c]] : []), 6)
+    + row('y', count(p => p.y ? [[p.y, String(p.y)]] : []).sort((a, b) => b[0][0] - a[0][0]), TAGMAX)
 }
 const PORD = P.map((p, i) => [i, (p.r == null ? .5 : p.r) + Math.random() * .35]).sort((a, b) => b[1] - a[1]).map(x => x[0]);   // rating (0..1) plus luck
 const photoName = (i, k) => { const p = P[i]; return lang === 'en' && p.a ? p.a : al('Photo') + ' ' + (k + 1) + (p.p ? ', ' + p.p[lang === 'he' ? 1 : 0] : '') };
@@ -119,13 +120,15 @@ document.addEventListener('click', e => {
 const TIX = { on: false, t: 0, hold: false };      // hold: closed by a choice or Escape, it waits for the hand to leave the rows before it opens again
 function tixHTML() {
   const ph = innerWidth < 700, cap = ph ? 6 : 10, H = ph ? 22 : 27;
-  const lists = [['g', tagCount(p => p.g).slice(0, 16)], ['p', tagCount(p => p.p ? [p.p] : []).slice(0, 12)], ['y', tagCount(p => p.y ? [[p.y, String(p.y)]] : []).sort((a, b) => b[0][0] - a[0][0]).slice(0, 12)]].filter(l => l[1].length > 1);
+  const lists = [['g', tagCount(p => p.g).slice(0, TAGMAX)], ['p', tagCount(p => p.p ? [p.p] : []).slice(0, TAGMAX)], ['y', tagCount(p => p.y ? [[p.y, String(p.y)]] : []).sort((a, b) => b[0][0] - a[0][0]).slice(0, TAGMAX)]].filter(l => l[1].length > 1);
   const maxN = Math.max(...lists.flatMap(l => l[1].map(x => x[1])));
   const firsts = (k, v, n) => { const out = []; for (const i of PORD) { const p = P[i]; if (k === 'g' ? p.g.some(t => t[0] === v) : k === 'p' ? p.p && p.p[0] === v : p.y === v) { out.push(i); if (out.length >= n) break } } return out };
-  return lists.map(([k, L]) => `<div class="tix-l">${L.map(([v, n]) => {
+  const top = Math.max(0, $('#ptags').getBoundingClientRect().top), big = ph ? 14 : Math.max(9, Math.min(16, Math.floor((innerHeight - top - 150) / 41)));      // the big names fit the screen; the rest of a list stands under them, small
+  const small = (k, L) => L.length ? `<div class="tgs tix-m">${L.map(([v]) => `<button class="tg${PF[k] === v[0] ? ' on' : ''}" data-k="${k}" data-v="${esc(v[0])}" aria-pressed="${PF[k] === v[0]}" dir="ltr">${esc(k === 'g' ? v[0].toLowerCase() : k === 'y' ? v[1] : v[0])}</button>`).join('')}</div>` : '';
+  return lists.map(([k, L]) => `<div class="tix-l">${L.slice(0, big).map(([v, n]) => {
     const want = Math.min(cap, Math.max(1, Math.round(10 * Math.log(n + 1) / Math.log(Math.max(2, maxN))))), val = v[0], on = PF[k] === val, name = k === 'y' ? v[1] : val;
     return `<button class="tix-r${on ? ' on' : ''}" data-k="${k}" data-v="${esc(val)}" aria-pressed="${on}"><span class="tix-n" dir="ltr">${esc(name)}</span><sup>${n}</sup><span class="tix-s" aria-hidden="true">${firsts(k, val, want).map(i => `<img src="${pim(P[i], 1)}" width="${Math.round(H * P[i].w / P[i].h)}" height="${H}" alt="" decoding="async">`).join('')}</span></button>`
-  }).join('')}</div>`).join('') + tixCam()
+  }).join('')}${small(k, L.slice(big))}</div>`).join('') + tixCam()
 }
 // the camera row has no big list: it stays the small row, at the foot of the index, so a mouse can still reach it
 const tixCam = () => { const L = tagCount(p => p.c ? [[p.c, p.c]] : []).slice(0, 6); return L.length > 1 ? `<div class="tgs tix-c">${L.map(([v]) => `<button class="tg${PF.c === v[0] ? ' on' : ''}" data-k="c" data-v="${esc(v[0])}" aria-pressed="${PF.c === v[0]}" dir="ltr">${esc(v[0])}</button>`).join('')}</div>` : '' };
@@ -202,7 +205,7 @@ const KW = [
   { id: 'tools', en: 'tools', he: 'כלים', to: 'built' },
   { id: 'tlv', en: 'tel aviv', he: 'תל אביב', to: 'photos', pf: { p: 'Tel Aviv' } },
   { id: 'ny', en: 'new york', he: 'ניו יורק', to: 'photos', pf: { p: 'New York' } },
-  { id: 'skate', en: 'skateboarding', he: 'סקייטבורד', to: 'photos', pf: { g: 'Skate' } }
+  { id: 'skate', en: 'skateboarding', he: 'סקייטבורד', to: 'photos', pf: { g: 'skate' } }
 ];
 let kwSeen = new Set(), ddSeen = new Set();
 function kwFind(tokens) {

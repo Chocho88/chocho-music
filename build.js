@@ -84,20 +84,28 @@ const cap = (s) => String(s).trim().replace(/^./, (c) => c.toUpperCase());
 // content/photos/places.json: the place word shown for each automatic place name ([English, Hebrew]), or null for no word. A name that is not listed is shown as it arrives.
 const PLACES = json('content/photos/places.json', {}).places || {};
 const placeOf = (en, he) => { if (!en) return null; if (en in PLACES) return PLACES[en] ? [PLACES[en][0], PLACES[en][1] || PLACES[en][0]] : null; return [en, he || en]; };
-const THEME_HE = { street: 'רחוב', nature: 'טבע', architecture: 'ארכיטקטורה', sea: 'ים', home: 'בית', sky: 'שמיים', stage: 'במה', night: 'לילה' };
+const THEME_HE = { street: 'רחוב', nature: 'טבע', architecture: 'ארכיטקטורה', sea: 'ים', sky: 'שמיים', night: 'לילה', people: 'אנשים', dog: 'כלבים', animal: 'חיות', water: 'מים', sunset: 'שקיעה', food: 'אוכל', skate: 'סקייט', music: 'מוזיקה', art: 'אמנות', graffiti: 'גרפיטי', indoors: 'בפנים', vehicle: 'כלי רכב', sport: 'ספורט', autumn: 'סתיו' };
+const THEME_AS = { home: 'indoors', stage: 'music' };      // BeatLife themes that are not subjects here (only for a photo that is not in tags.json yet)
 // a tag he typed on his phone that is one of the wall's own subjects (Street, sea...) joins it, instead of standing beside it
 const tagOf = (t) => { const k = String(t).trim().toLowerCase(); return THEME_HE[k] ? [k, THEME_HE[k]] : [String(t), String(t)]; };
+// content/photos/tags.json: what each photo really shows, looked at one by one (2026-12-27). Key: the gallery id, or the file name of a photo he published.
+// g = subjects, instead of BeatLife's one theme per photo (that one was made for cutting videos); p = [place word, exact place] where the photo had none; y: 0 = the date is the day it was imported, so no year.
+const RETAG = json('content/photos/tags.json', {}).photos || {};
+const PLACE_HE = {}; for (const p of json('clips/gallery.json', [])) if (p.place && p.place.en) PLACE_HE[p.place.en] = p.place.he || p.place.en;
+const PLACE_WORD = {}; for (const v of Object.values(PLACES)) if (v) PLACE_WORD[v[0]] = v[1] || v[0];
+const retag = (key, o) => { const t = RETAG[key]; if (!t) return o; if (t.g) o.g = t.g.map(tagOf); if (!o.p && t.p) { o.p = [t.p[0], PLACE_WORD[t.p[0]] || t.p[0]]; o.l = t.p[1] ? [t.p[1], PLACE_HE[t.p[1]] || t.p[1]] : o.p; } if (t.y === 0) o.y = o.d = null; return o; };
+const wallIds = new Set(json('clips/gallery.json', []).map((p) => p.id)); const sameAs = (file) => wallIds.has((RETAG[file] || {}).same);      // the very same picture is on the wall too: only the wall's one is shown (it has the real date)
 const photos = [
-  ...photosIn.filter((p) => exists(`content/photos/img/${p.file}`)).map((p) => {
+  ...photosIn.filter((p) => exists(`content/photos/img/${p.file}`) && !sameAs(p.file)).map((p) => {
     const th = exists(`content/photos/img/thumb-${p.file}`) ? `thumb-${p.file}` : p.file;
     const place = p.loc ? cap(p.loc.split(',').pop()) : null;
-    return { u: `photos/img/${p.file}`, t: `photos/img/${th}`, ...imageSize(`content/photos/img/${th}`),
+    return retag(p.file, { u: `photos/img/${p.file}`, t: `photos/img/${th}`, ...imageSize(`content/photos/img/${th}`),
       ...(p.alt ? { a: p.alt } : {}), g: (p.tags || []).map(tagOf), p: placeOf(place), c: null, y: p.date ? +String(p.date).slice(0, 4) : null, r: typeof p.rating === 'number' ? p.rating : null,
-      d: p.date ? String(p.date).slice(0, 16) : null, l: p.loc ? (() => { const s = p.loc.split(',').map((x) => cap(x.trim())).reverse().join(', '); return [s, s]; })() : null };
+      d: p.date ? String(p.date).slice(0, 16) : null, l: p.loc ? (() => { const s = p.loc.split(',').map((x) => cap(x.trim())).reverse().join(', '); return [s, s]; })() : null });
   }),
-  ...json('clips/gallery.json', []).filter((p) => MEDIA || exists(`clips/p/${p.id}.jpg`)).map((p) => ({   // with another picture host the files are not in the repo
+  ...json('clips/gallery.json', []).filter((p) => MEDIA || exists(`clips/p/${p.id}.jpg`)).map((p) => retag(p.id, {   // with another picture host the files are not in the repo
     u: `clips/p/${p.id}.jpg`, t: `clips/t/${p.id}.jpg`, w: p.w, h: p.h,
-    g: [...(p.theme ? [[p.theme, THEME_HE[p.theme] || p.theme]] : []), ...(p.tags || []).map((t) => [String(t), String(t)])],
+    g: [...(p.theme ? [tagOf(THEME_AS[p.theme] || p.theme)] : []), ...(p.tags || []).map((t) => [String(t), String(t)])],
     p: p.place ? placeOf(p.place.en, p.place.he) : null, r: typeof p.rating === 'number' ? p.rating : null,
     c: p.camera ? (/^dazz/i.test(p.camera) ? 'Dazz' : p.camera) : null, y: p.date ? +String(p.date).slice(0, 4) : null,
     d: p.taken ? String(p.taken).replace(' ', 'T').slice(0, 16) : p.date ? String(p.date).slice(0, 10) : null, l: p.place && p.place.en ? [p.place.en, p.place.he || p.place.en] : null,      // the box beside an opened photo: the exact place, the day, the time where the export has it
