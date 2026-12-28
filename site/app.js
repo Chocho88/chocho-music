@@ -84,6 +84,7 @@ const order = [7, 19, 31, 44, 3, 58, 12, 26, 39, 51, 9, 22, 35, 47, 60, 16].map(
 // photos page: quiet rows of words filter the wall, in English on both sides of the site (his word, 2026-12-17). One choice per row (subject, place, camera, year); they add up.
 const PF = { g: null, p: null, c: null, y: null }; let PV = P.map((_, i) => i);
 const pMatch = p => (!PF.g || p.g.some(t => t[0] === PF.g)) && (!PF.p || (p.p && p.p[0] === PF.p)) && (!PF.c || p.c === PF.c) && (!PF.y || p.y === PF.y);
+const tagCount = (get) => { const m = new Map(); for (const p of P) for (const v of get(p)) { const e = m.get(v[0]) || [v, 0]; e[1]++; m.set(v[0], e) } return [...m.values()].sort((a, b) => b[1] - a[1]) };
 function tagRows() {
   const count = (get) => { const m = new Map(); for (const p of P) for (const v of get(p)) { const e = m.get(v[0]) || [v, 0]; e[1]++; m.set(v[0], e) } return [...m.values()].sort((a, b) => b[1] - a[1]) };
   const row = (k, list, max) => list.length > 1 ? `<div class="tgs">${list.slice(0, max).map(([v]) => `<button class="tg${PF[k] === v[0] ? ' on' : ''}" data-k="${k}" data-v="${esc(v[0])}" aria-pressed="${PF[k] === v[0]}" dir="ltr" ${bi(...Array(2).fill(k === 'g' ? v[0].toLowerCase() : k === 'y' ? v[1] : v[0]))}></button>`).join('')}</div>` : '';
@@ -102,11 +103,52 @@ function grid() {
   return cols.map(c => `<div class="mcol">${c.html}</div>`).join('')
 }
 let gridW = innerWidth; addEventListener('resize', () => { const g = $('#pgrid'); if (g && Math.abs(innerWidth - gridW) > 60) { gridW = innerWidth; g.innerHTML = grid() } });
-document.addEventListener('click', e => {
-  const b = e.target.closest('.tg'); if (!b) return; const k = b.dataset.k, v = k === 'y' ? +b.dataset.v : b.dataset.v;
+function tagSet(k, v, from) {
   PF[k] = PF[k] === v ? null : v; const tg = $('#ptags'), g = $('#pgrid'); if (!tg || !g) return;
   tg.innerHTML = tagRows(); fill(tg); g.innerHTML = grid(); psetShow(); sheet.scrollTop = Math.min(sheet.scrollTop, tg.offsetTop); const again = tg.querySelector(`.tg[data-k="${k}"][data-v="${CSS.escape(String(v))}"]`); if (again && keys) again.focus()
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.tg'); if (!b) return;
+  if (!fine && b.dataset.k !== 'c' && !TIX.on && b.closest('#ptags')) { e.preventDefault(); tixOpen(); return }
+  if (b.closest('#tix')) { TIX.hold = true; tixClose(true) }      // on a phone the first tap on the rows opens the big index (the camera row has no list there, so it works at once)
+  tagSet(b.dataset.k, b.dataset.k === 'y' ? +b.dataset.v : b.dataset.v)
 });
+/* the big index (his word, 2026-12-27, after insouts2027.com): hovering the quiet rows turns them into three big lists, subject / place / year,
+   each name followed by a strip of its photos; the strip's length grows with the number of photos. It lies over the top of the wall, so nothing jumps.
+   Built only when it opens. On a phone a tap opens it and a tap on a name or outside closes it. */
+const TIX = { on: false, t: 0, hold: false };      // hold: closed by a choice or Escape, it waits for the hand to leave the rows before it opens again
+function tixHTML() {
+  const ph = innerWidth < 700, cap = ph ? 6 : 10, H = ph ? 22 : 27;
+  const lists = [['g', tagCount(p => p.g).slice(0, 16)], ['p', tagCount(p => p.p ? [p.p] : []).slice(0, 12)], ['y', tagCount(p => p.y ? [[p.y, String(p.y)]] : []).sort((a, b) => b[0][0] - a[0][0]).slice(0, 12)]].filter(l => l[1].length > 1);
+  const maxN = Math.max(...lists.flatMap(l => l[1].map(x => x[1])));
+  const firsts = (k, v, n) => { const out = []; for (const i of PORD) { const p = P[i]; if (k === 'g' ? p.g.some(t => t[0] === v) : k === 'p' ? p.p && p.p[0] === v : p.y === v) { out.push(i); if (out.length >= n) break } } return out };
+  return lists.map(([k, L]) => `<div class="tix-l">${L.map(([v, n]) => {
+    const want = Math.min(cap, Math.max(1, Math.round(10 * Math.log(n + 1) / Math.log(Math.max(2, maxN))))), val = v[0], on = PF[k] === val, name = k === 'y' ? v[1] : val;
+    return `<button class="tix-r${on ? ' on' : ''}" data-k="${k}" data-v="${esc(val)}" aria-pressed="${on}"><span class="tix-n" dir="ltr">${esc(name)}</span><sup>${n}</sup><span class="tix-s" aria-hidden="true">${firsts(k, val, want).map(i => `<img src="${pim(P[i], 1)}" width="${Math.round(H * P[i].w / P[i].h)}" height="${H}" alt="" decoding="async">`).join('')}</span></button>`
+  }).join('')}</div>`).join('') + tixCam()
+}
+// the camera row has no big list: it stays the small row, at the foot of the index, so a mouse can still reach it
+const tixCam = () => { const L = tagCount(p => p.c ? [[p.c, p.c]] : []).slice(0, 6); return L.length > 1 ? `<div class="tgs tix-c">${L.map(([v]) => `<button class="tg${PF.c === v[0] ? ' on' : ''}" data-k="c" data-v="${esc(v[0])}" aria-pressed="${PF.c === v[0]}" dir="ltr">${esc(v[0])}</button>`).join('')}</div>` : '' };
+function tixOpen() {
+  const x = $('#tix'); clearTimeout(TIX.t); if (!x || (TIX.on && !x.hidden)) return; TIX.on = true;      // (a new page leaves no index behind: the flag alone does not count)
+  x.innerHTML = tixHTML(); x.hidden = false; void x.offsetWidth; x.classList.add('on'); peekOff();
+}
+function tixClose(now) {
+  const x = $('#tix'); clearTimeout(TIX.t); if (!x || !TIX.on) return; TIX.on = false; x.classList.remove('on');
+  const end = () => { if (!TIX.on) { x.hidden = true; x.innerHTML = '' } }; if (now || calm) end(); else setTimeout(end, 220)
+}
+document.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse' || !e.target.closest) return;
+  if (e.target.closest('#tix')) { clearTimeout(TIX.t); return }
+  if (e.target.closest('#ptags')) { if (!TIX.on && !TIX.hold) { clearTimeout(TIX.t); TIX.t = setTimeout(tixOpen, 140) } return }      // a short wait: passing over the rows on the way to the wall does not open it
+  TIX.hold = false; if (!TIX.on) clearTimeout(TIX.t); else { clearTimeout(TIX.t); TIX.t = setTimeout(() => tixClose(), 180) }
+});
+document.addEventListener('pointerdown', e => { if (TIX.on && e.pointerType !== 'mouse' && !e.target.closest('#tix')) tixClose() }, true);
+document.addEventListener('click', e => {
+  const r = e.target.closest('.tix-r'); if (!r) return; e.preventDefault(); const k = r.dataset.k;
+  TIX.hold = true; tixClose(true); tagSet(k, k === 'y' ? +r.dataset.v : r.dataset.v)
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && TIX.on) { e.stopImmediatePropagation(); TIX.hold = true; tixClose(); const f = $('#ptags .tg'); if (f && e.target.closest && e.target.closest('#tix')) f.focus() } }, true);
 // a demo: a short silent video of the thing running on sample data; the lines beside it follow the video, and a line jumps the video to its moment
 const stepLink = st => { const t = lang === 'he' ? st.he || st.en : st.en, w = lang === 'he' ? st.word_he : st.word_en, i = w ? t.indexOf(w) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + `<span class="kw">${esc(w)}</span>` + esc(t.slice(i + w.length)) };   // a line that opens a page of the site
 const stepT = st => +(lang === 'en' && st.t_en != null ? st.t_en : st.t) || 0;
@@ -134,7 +176,7 @@ function content(id, full) {
   if (id === 'player') return rows('music', false);
   if (id === 'projects' && full && D.produced) return rows(id, full) + productions();
   if (ROWS[id]) return rows(id, full);
-  if (id === 'photos') return full ? `<div class="tags" id="ptags">${tagRows()}</div><button class="pset" id="pset" hidden>${I.play}<span ${bi('play these photos', 'לנגן את התמונות האלה')}></span></button><div class="masonry" id="pgrid">${grid()}</div>`
+  if (id === 'photos') return full ? `<div class="tagw"><div class="tags" id="ptags">${tagRows()}</div><div class="tix" id="tix" hidden></div></div><button class="pset" id="pset" hidden>${I.play}<span ${bi('play these photos', 'לנגן את התמונות האלה')}></span></button><div class="masonry" id="pgrid">${grid()}</div>`
     : `<div class="thumbs">${[...new Set(order)].slice(0, 9).map((i, n) => `<button data-photo="${i}" aria-label="Photo ${i + 1}" style="--n:${n}"><img src="${pim(P[i], 1)}" alt=""></button>`).join('')}</div>`;
   if (id === 'about') {
     const A = D.about;

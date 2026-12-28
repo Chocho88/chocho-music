@@ -8,11 +8,11 @@ publish: true
 
 <div class="mock-img" data-label="profile picture"></div>
 
-i'm chocho. my real name is isac, but if you made it here we can drop the formalities.
+i'm Chocho. my real name is Isac, but if you made it here we can drop the formalities.
 
-from tel aviv, now living in new york with adi, adam and andy.
+from Tel Aviv, now living in New York with Adi, Adam and Andy.
 
-for as long as i can remember, i've pressed every button i see and opened every menu. i always had to know what each thing does.
+for as long as i can remember, i've pressed every button, opened every menu, and checked what every option changes. i always had to know what each thing does.
 
 i also loved skateboarding and street culture, and that opened me up to all kinds of music.
 
@@ -20,7 +20,7 @@ that got me into music production: i made beats, worked in studios, and produced
 
 from there i ran the sound catalog at Artlist.io, and moved from music into tech.
 
-today i work at an ai startup based in new york. my role mixes product and research, along with building internal tools, operations and project management.
+today i work at an AI startup based in New York. my role mixes product and research, along with building internal tools, operations and project management.
 
 i still make beats and music for fun, and this site was born to give them a place.
 

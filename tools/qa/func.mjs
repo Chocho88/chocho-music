@@ -74,8 +74,9 @@ const C = (p, f) => p.evaluate(f);
   t('lightbox closes on Escape, page stays', await C(p, () => !document.querySelector('.lb') && !document.querySelector('#sheet').hidden));
   // filters on the photos page
   const ALLPH = await C(p, () => window.D.ph.own.length + window.D.ph.list.length);
-  await p.click('.tg[data-k="g"][data-v="street"]'); await sleep(500); const f1 = await C(p, () => document.querySelectorAll('.masonry button').length);
-  await p.click('.tg[data-k="c"][data-v="Fujifilm"]'); await sleep(500); const f2 = await C(p, () => ({ n: document.querySelectorAll('.masonry button').length, on: document.querySelectorAll('.tg.on').length }));
+  // (with a mouse the rows turn into the big index on hover; these two check the filters themselves: tools/qa/tix.mjs checks the index)
+  await C(p, () => document.querySelector('#ptags .tg[data-k="g"][data-v="street"]').click()); await sleep(500); const f1 = await C(p, () => document.querySelectorAll('.masonry button').length);
+  await C(p, () => document.querySelector('#ptags .tg[data-k="c"][data-v="Fujifilm"]').click()); await sleep(500); const f2 = await C(p, () => ({ n: document.querySelectorAll('.masonry button').length, on: document.querySelectorAll('.tg.on').length }));
   await p.click('.masonry button'); await sleep(500); await p.keyboard.press('ArrowRight'); await sleep(300);
   const inSet = await C(p, () => { const src = document.querySelector('.lb img').src.split('/').pop().replace('.jpg', ''); return [...document.querySelectorAll('.masonry img')].some(i => i.src.includes(src)) }); await p.keyboard.press('Escape'); await sleep(400);
   await p.click('.tg[data-k="g"][data-v="street"]'); await p.click('.tg[data-k="c"][data-v="Fujifilm"]'); await sleep(500); const f3 = await C(p, () => document.querySelectorAll('.masonry button').length);
