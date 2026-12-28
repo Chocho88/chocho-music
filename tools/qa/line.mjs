@@ -1,5 +1,5 @@
 import puppeteer from 'puppeteer-core';
-const B = process.argv[2] || 'http://localhost:4181/new/';
+const B = process.argv[2] || 'http://localhost:4181/new/', PRE = new URL(B).pathname;      // / on the live site, /new/ on the trial copy
 const br = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new', args: ['--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : fail++; console.log((c ? 'ok   ' : 'FAIL ') + m) };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -12,7 +12,7 @@ for (const lang of ['en', 'he']) for (const [dev, vp] of [['phone', { width: 390
   ok(toyReq.length === 0, `${tag} the toy is not loaded with the page`);
   const pre = await p.evaluate(() => document.querySelector('.vw-bar') === null);
   await p.click('#mark'); await wait(3500);
-  let v = await vw(); ok(v && v.toy && /\/new\/line\/$/.test(v.src) && v.hash === '#line', `${tag} logo opens the toy (${JSON.stringify(v)})`);
+  let v = await vw(); ok(v && v.toy && v.src === PRE + 'line/' && v.hash === '#line', `${tag} logo opens the toy (${JSON.stringify(v)})`);
   ok(toyReq.length > 0, `${tag} the toy loads on the click`);
   const dk = await p.evaluate(() => { const d = document.querySelector('.dock'), r = d.getBoundingClientRect(), x = document.querySelector('.dock-x').getBoundingClientRect(); return { b: innerHeight - r.bottom, w: r.width, l: r.left, r: innerWidth - r.right, xw: x.width, xh: x.height, n: d.querySelectorAll('[data-sec]').length, txt: d.textContent } });
   ok(dk.b >= 10 && dk.l >= 8 && dk.r >= 8 && dk.xw >= 44 && dk.xh >= 44, `${tag} dock at the bottom, inside the screen, x is 44px (${JSON.stringify(dk)})`);
@@ -23,7 +23,7 @@ for (const lang of ['en', 'he']) for (const [dev, vp] of [['phone', { width: 390
   v = await vw(); ok(!v && await p.evaluate(() => !location.hash), `${tag} Escape closes it while the frame has focus (focus was ${inFrame})`);
   // phone back
   await p.click('#mark'); await wait(1200); await p.goBack(); await wait(500);
-  v = await vw(); ok(!v && await p.evaluate(() => location.pathname.endsWith('/new/') && !location.hash), `${tag} back closes it, same page`);
+  v = await vw(); ok(!v && await p.evaluate(pre => location.pathname === pre && !location.hash, PRE), `${tag} back closes it, same page`);
   // from About: its little logo, and the x returns to the same scroll
   await p.goto(B + 'about/', { waitUntil: 'networkidle2' }); await wait(1500);
   const has = await p.evaluate(() => { const s = document.querySelector('#sheet'); const d = [...document.querySelectorAll('#sheetBody .dd.toy')][0]; if (!d) return null; d.scrollIntoView({ block: 'center' }); return s.scrollTop });
@@ -41,7 +41,7 @@ for (const lang of ['en', 'he']) for (const [dev, vp] of [['phone', { width: 390
   ok(s2.path.endsWith('/photos/') && !s2.vw && s2.sheet === 'photos', `${tag} dock word goes straight to Photos (${JSON.stringify(s2)})`);
   await p.goBack(); await wait(900);
   const s3 = await p.evaluate(() => ({ path: location.pathname, hash: location.hash, vw: !!document.querySelector('.vw.show') }));
-  ok(s3.path.endsWith('/new/') && !s3.vw, `${tag} back from Photos goes home, not into the toy (${JSON.stringify(s3)})`);
+  ok(s3.path === PRE && !s3.vw, `${tag} back from Photos goes home, not into the toy (${JSON.stringify(s3)})`);
   // Things row
   await p.goto(B + 'built/', { waitUntil: 'networkidle2' }); await wait(1200);
   const row = await p.evaluate(() => { const a = [...document.querySelectorAll('#sheetBody a[data-x="line"]')]; return a.length ? (a[0].scrollIntoView({ block: 'center' }), [...document.querySelectorAll('#sheetBody a[data-x]')].map(x => x.dataset.x).indexOf('line') + 1) : 0 });
