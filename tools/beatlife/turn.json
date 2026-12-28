@@ -1,8 +1,10 @@
 {
- "_note": "Photos that arrive lying on their side: id -> degrees to turn, counter clockwise. f15f729385dd and 233162d96d0c were turned after they were already in the bucket (cached for a year), so the site has them as <id>r (2026-12-27): after a new export, rename these two again in clips/p, clips/t, clips/gallery.json and clips/b, or the old sideways picture shows.",
+ "_note": "Photos that arrive lying on their side: id -> degrees to turn, counter clockwise. f15f729385dd, 233162d96d0c, 16d76c10cb4e and 2a40143c2a47 were turned after they were already in the bucket (cached for a year), so the site has them as <id>r (2026-12-27): after a new export, rename these four again in clips/p, clips/t, clips/gallery.json and clips/b, or the old sideways picture shows.",
  "1010454391fe": 270,
  "31e88156bcc9": 270,
  "815408c0057b": 270,
  "f15f729385dd": 270,
- "233162d96d0c": 270
+ "233162d96d0c": 270,
+ "16d76c10cb4e": 90,
+ "2a40143c2a47": 180
 }
